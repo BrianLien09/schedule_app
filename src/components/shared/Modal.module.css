@@ -1,9 +1,21 @@
 /* ===== Modal 統一基礎樣式 ===== */
 
+/*
+ * 動畫參數集中在 .overlay 的變數，改節奏只要動這裡。
+ * 離場時間要和 Modal.tsx 的 MODAL_EXIT_DURATION 同步，不然元件會在動畫播完前被拆掉。
+ */
 .overlay {
+  --modal-enter-duration: 520ms;
+  --modal-exit-duration: 280ms;
+  /* 前段推得快、尾段拉很長：看起來是「滑進來再慢慢停住」，不會一閃就到位 */
+  --modal-enter-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --modal-exit-ease: cubic-bezier(0.4, 0, 1, 1);
+  --modal-enter-offset: 28px;
+  --modal-enter-scale: 0.96;
+
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
@@ -11,7 +23,8 @@
   z-index: 2000;
   padding: 0.75rem;
   overflow-y: auto;
-  animation: modalOverlayEnter 380ms cubic-bezier(0.33, 1, 0.68, 1) both;
+  overscroll-behavior: contain;
+  animation: modalOverlayEnter var(--modal-enter-duration) var(--modal-enter-ease) both;
 }
 
 /* 切換內容時背景已在畫面上，不重播淡入，避免閃爍 */
@@ -19,37 +32,56 @@
   animation: none;
 }
 
+/* 等待掛載完成的那兩格先藏起來，Modal.tsx 準備好後拿掉這個 class 才開始淡入 */
+.overlayPending {
+  animation: none;
+  opacity: 0;
+}
+
 @keyframes modalOverlayEnter {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
 }
 
 .overlayClosing {
-  animation: modalOverlayExit 260ms ease-in both;
+  animation: modalOverlayExit var(--modal-exit-duration) var(--modal-exit-ease) both;
 }
 
 @keyframes modalOverlayExit {
   from {
     opacity: 1;
   }
+
   to {
     opacity: 0;
   }
 }
 
+/* ===== 對話框本體 ===== */
+
 .dialog {
   width: 90%;
   box-sizing: border-box;
   padding: clamp(1rem, 2.5vw, 1.5rem);
-  animation: modalDialogEnter 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
   max-height: calc(100dvh - 1.5rem);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /* 預先升成獨立圖層，第一格動畫就不用等重新點陣化 */
+  will-change: transform, opacity;
+  animation: modalDialogEnter var(--modal-enter-duration) var(--modal-enter-ease) both;
+}
+
+/* 停在進場動畫的起點，等 class 拿掉後動畫會從同一個位置接著播，不會跳一下 */
+.dialogPending {
+  animation: none;
+  opacity: 0;
+  transform: translate3d(0, var(--modal-enter-offset), 0) scale(var(--modal-enter-scale));
 }
 
 .dialog > *:not(.header) {
@@ -59,14 +91,23 @@
   scrollbar-gutter: stable;
 }
 
+/*
+ * 透明度只在前 55% 完成，位移和縮放則走完整段：
+ * 內容很快就看得清楚，剩下的時間讓位置柔和收尾。
+ */
 @keyframes modalDialogEnter {
-  from {
+  0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
+    transform: translate3d(0, var(--modal-enter-offset), 0) scale(var(--modal-enter-scale));
   }
-  to {
+
+  55% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -76,34 +117,38 @@
 }
 
 .dialogSwap > *:not(.header) {
-  animation: modalContentSwap 340ms cubic-bezier(0.33, 1, 0.68, 1) both;
+  animation: modalContentSwap 340ms var(--modal-enter-ease) both;
 }
 
 @keyframes modalContentSwap {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translate3d(0, 6px, 0);
   }
+
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .dialogClosing {
-  animation: modalDialogExit 260ms ease-in both;
+  animation: modalDialogExit var(--modal-exit-duration) var(--modal-exit-ease) both;
 }
 
 @keyframes modalDialogExit {
   from {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
+
   to {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translate3d(0, 14px, 0) scale(0.97);
   }
 }
+
+/* ===== 標題列 ===== */
 
 .header {
   display: flex;
@@ -156,7 +201,26 @@
   background: rgba(71, 85, 105, 0.5);
 }
 
-/* 響應式 */
+/* ===== 響應式 ===== */
+
+/*
+ * 觸控裝置（手機、平板）：
+ * 全螢幕 backdrop-filter 在淡入的每一格都要重新模糊整頁，是手機卡頓的主因，
+ * 所以改成較深的純色遮罩，視覺上一樣能把背景壓下去。
+ * 動畫也縮短、位移變小，手機小螢幕上 28px 已經很明顯。
+ */
+@media (hover: none), (max-width: 640px) {
+  .overlay {
+    --modal-enter-duration: 400ms;
+    --modal-exit-duration: 240ms;
+    --modal-enter-offset: 20px;
+    --modal-enter-scale: 0.97;
+
+    background-color: rgba(0, 0, 0, 0.58);
+    backdrop-filter: none;
+  }
+}
+
 @media (max-width: 640px) {
   .overlay {
     padding: 0.5rem;

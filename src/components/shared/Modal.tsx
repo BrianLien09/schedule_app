@@ -13,8 +13,9 @@ import {
 import { createPortal } from 'react-dom';
 import styles from './Modal.module.css';
 
-// 必須與 Modal.module.css 的離場動畫時間一致，否則元件會在動畫播完前被移除
-const MODAL_EXIT_DURATION = 260;
+// 取 Modal.module.css 裡最長的離場時間（桌面 --modal-exit-duration），
+// 手機版動畫較短會先播完，靠 fill-mode both 停在透明狀態等這個計時器
+const MODAL_EXIT_DURATION = 280;
 
 const ModalCloseContext = createContext<(() => void) | null>(null);
 
@@ -61,6 +62,38 @@ export default function Modal({
   const focusFrameRef = useRef<number | null>(null);
   const titleId = useId();
   const [isClosing, setIsClosing] = useState(false);
+  const [isEnterReady, setIsEnterReady] = useState(false);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+
+  // 關閉後把進場狀態歸零，下次打開才會重新等待再播動畫。
+  // 用 render 期間比對前值的寫法，避免在 effect 裡同步 setState 多跑一輪渲染。
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
+    if (!isOpen) setIsEnterReady(false);
+  }
+
+  // 剛掛載時表單渲染、effect 補資料、第一次繪製都擠在前幾格，主執行緒會卡住幾十毫秒。
+  // 如果這時就開始播動畫，最順的前段會被吃掉，看起來像「一閃就到位」或直接卡頓，
+  // 所以等兩個 animation frame（重活做完、畫面真的能更新）後才讓進場動畫開跑。
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let secondFrame: number | null = null;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => setIsEnterReady(true));
+    });
+    // 分頁在背景時瀏覽器會暫停 rAF，加一個計時器當保險，彈窗才不會一直停在透明
+    const fallbackTimer = window.setTimeout(() => setIsEnterReady(true), 120);
+
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame !== null) window.cancelAnimationFrame(secondFrame);
+      window.clearTimeout(fallbackTimer);
+    };
+  }, [isOpen]);
+
+  // 切換內容（animateIn=false）時外框本來就在畫面上，不需要等待
+  const isEnterPending = animateIn && !isEnterReady;
 
   const clearCloseTimer = useCallback(() => {
     if (closeTimerRef.current !== null) {
@@ -168,12 +201,24 @@ export default function Modal({
 
   return createPortal(
     <div
-      className={`${styles.overlay} ${animateIn ? '' : styles.overlayStatic} ${isClosing ? styles.overlayClosing : ''}`}
+      className={[
+        styles.overlay,
+        animateIn ? '' : styles.overlayStatic,
+        isEnterPending ? styles.overlayPending : '',
+        isClosing ? styles.overlayClosing : '',
+      ].join(' ')}
       onClick={requestClose}
     >
       <div
         ref={dialogRef}
-        className={`glass ${styles.dialog} ${animateIn ? '' : styles.dialogSwap} ${isClosing ? styles.dialogClosing : ''} ${className || ''}`}
+        className={[
+          'glass',
+          styles.dialog,
+          animateIn ? '' : styles.dialogSwap,
+          isEnterPending ? styles.dialogPending : '',
+          isClosing ? styles.dialogClosing : '',
+          className || '',
+        ].join(' ')}
         style={{ maxWidth }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"

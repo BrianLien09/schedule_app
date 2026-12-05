@@ -105,6 +105,14 @@
   }
 }
 
+/* 觸控裝置：全螢幕模糊在淡入時每格都要重算，手機容易掉幀，改用較深的純色遮罩 */
+@media (hover: none), (max-width: 640px) {
+  .overlay {
+    background-color: rgba(0, 0, 0, 0.58);
+    backdrop-filter: none;
+  }
+}
+
 /* 尊重動態偏好 */
 @media (prefers-reduced-motion: reduce) {
   .overlay,
