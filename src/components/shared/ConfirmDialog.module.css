@@ -4,14 +4,15 @@
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
+  /* 只寫標準屬性：同時寫 -webkit- 版本時建置工具會把兩行一起丟掉，前綴交給它自動補 */
   backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--spacing-md);
-  animation: :global(fadeIn) 200ms ease-out both;
+  /* 不用 :global(fadeIn)：建置後整行會消失，改用模組內自己的 keyframes */
+  animation: overlayFadeIn 200ms ease-out both;
 }
 
 .overlayClosing {
@@ -78,6 +79,11 @@
 }
 
 /* 動畫 */
+@keyframes overlayFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @keyframes overlayFadeOut {
   from { opacity: 1; }
   to { opacity: 0; }
