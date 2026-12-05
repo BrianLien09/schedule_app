@@ -76,7 +76,14 @@
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: :global(spin) 0.7s linear infinite;
+  /* 不用 :global(spin)：建置後整行會消失，spinner 會變成不會轉的圓圈 */
+  animation: spinnerRotate 0.7s linear infinite;
+}
+
+@keyframes spinnerRotate {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

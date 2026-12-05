@@ -336,7 +336,18 @@
   background: rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(2px);
   z-index: 99; /* navbar 是 100，遮罩在其下 */
-  animation: :global(fadeIn) 0.3s ease;
+  /* 不用 :global(fadeIn)：建置後整行會消失，改用模組內自己的 keyframes */
+  animation: overlayFadeIn 0.3s ease;
+}
+
+@keyframes overlayFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 /* ===== Reduced Motion ===== */
