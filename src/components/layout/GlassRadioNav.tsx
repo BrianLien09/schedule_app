@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useState, useTransition } from 'react';
-import { SchoolIcon, BriefcaseIcon, GamepadIcon, CalculatorIcon } from '../shared/Icons';
+import { SchoolIcon, BriefcaseIcon, GamepadIcon, CalculatorIcon, ReceiptIcon } from '../shared/Icons';
 import styles from './GlassRadioNav.module.css';
 
 /**
@@ -22,14 +22,16 @@ export default function GlassRadioNav() {
    * 1: 學校課表
    * 2: 行程月曆
    * 3: 薪資計算
-   * 4: 遊戲攻略
+   * 4: 記帳
+   * 5: 遊戲攻略
    */
   const getGliderPosition = useCallback((path: string): number => {
     if (path === '/' || path === '/schedule/overview') return 0;
     if (path.startsWith('/schedule/school')) return 1;
     if (path.startsWith('/schedule/work')) return 2;
     if (path.startsWith('/tools/salary')) return 3;
-    if (path === '/games') return 4;
+    if (path.startsWith('/tools/expense')) return 4;
+    if (path === '/games') return 5;
     return 0;
   }, []);
 
@@ -126,6 +128,25 @@ export default function GlassRadioNav() {
         </span>
       </label>
 
+      {/* 記帳 */}
+      <input
+        type="radio"
+        name="nav"
+        id="nav-expense"
+        checked={pathname.startsWith('/tools/expense')}
+        readOnly
+        onClick={(e) => handleNavClick(e, '/tools/expense', 4)}
+      />
+      <label 
+        htmlFor="nav-expense"
+        onClick={(e) => handleNavClick(e, '/tools/expense', 4)}
+      >
+        <span>
+          <ReceiptIcon size={16} />
+          <span>記帳</span>
+        </span>
+      </label>
+
       {/* 遊戲攻略 */}
       <input
         type="radio"
@@ -133,11 +154,11 @@ export default function GlassRadioNav() {
         id="nav-games"
         checked={pathname === '/games'}
         readOnly
-        onClick={(e) => handleNavClick(e, '/games', 4)}
+        onClick={(e) => handleNavClick(e, '/games', 5)}
       />
       <label 
         htmlFor="nav-games"
-        onClick={(e) => handleNavClick(e, '/games', 4)}
+        onClick={(e) => handleNavClick(e, '/games', 5)}
       >
         <span>
           <GamepadIcon size={16} />

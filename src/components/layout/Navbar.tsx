@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { SchoolIcon, BriefcaseIcon, GamepadIcon, CalculatorIcon } from '../shared/Icons';
+import { SchoolIcon, BriefcaseIcon, GamepadIcon, CalculatorIcon, ReceiptIcon } from '../shared/Icons';
 import GlassRadioNav from './GlassRadioNav';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -335,6 +335,20 @@ export default function Navbar() {
                   <div className={styles.linkContentGroup}>
                     <CalculatorIcon size={20} />
                     <span>薪資計算</span>
+                  </div>
+                </Link>
+              </li>
+
+              {/* 記帳 */}
+              <li className={styles.mobileMenuItem}>
+                <Link
+                  href="/tools/expense"
+                  className={`${styles.mobileMenuLink} ${pathname.startsWith('/tools/expense') ? styles.mobileMenuLinkActive : ''}`}
+                  onClick={closeMenu}
+                >
+                  <div className={styles.linkContentGroup}>
+                    <ReceiptIcon size={20} />
+                    <span>記帳</span>
                   </div>
                 </Link>
               </li>

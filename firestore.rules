@@ -28,7 +28,9 @@ service cloud.firestore {
         'shiftTemplates',
         'workRoles',
         'courseNotes',
-        'todos'
+        'todos',
+        'expenseRecords',
+        'expenseAccounts'
       ];
     }
 

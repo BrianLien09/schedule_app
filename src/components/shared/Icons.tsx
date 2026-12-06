@@ -283,3 +283,42 @@ export const TagIcon = (props: IconProps) => (
     <circle cx="7.5" cy="7.5" r="1.5" />
   </StrokeIcon>
 );
+
+export const ReceiptIcon = ({ className = "", size = 24 }: IconProps) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M5 2v20l2.5-1.5L10 22l2-1.5 2 1.5 2.5-1.5L19 22V2l-2.5 1.5L14 2l-2 1.5L10 2 7.5 3.5Z" />
+    <path d="M9 8h6" />
+    <path d="M9 12h6" />
+    <path d="M9 16h4" />
+  </svg>
+);
+
+export const CreditCardIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <rect x="2" y="5" width="20" height="14" rx="2" />
+    <path d="M2 10h20" />
+    <path d="M6 15h4" />
+  </StrokeIcon>
+);
+
+export const BankIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="M3 10 12 4l9 6" />
+    <path d="M5 10v8" />
+    <path d="M10 10v8" />
+    <path d="M14 10v8" />
+    <path d="M19 10v8" />
+    <path d="M3 21h18" />
+  </StrokeIcon>
+);

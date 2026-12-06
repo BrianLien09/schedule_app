@@ -1,0 +1,184 @@
+'use client';
+
+import { useState } from 'react';
+import { useExpenseData } from '@/hooks/useExpenseData';
+import { useToast } from '@/context/ToastContext';
+import { useConfirm } from '@/context/ConfirmContext';
+import type { ExpenseAccount, ExpenseRecord } from '@/data/expenses';
+import { LoadingSpinner } from '@/components/shared/Loading';
+import DataReadError from '@/components/shared/DataReadError';
+import { EditorSegmented } from '@/components/shared/EditorForm';
+import { formatMoney } from '@/utils/expenses';
+import { monthKeyOf } from '@/utils/pickerDateTime';
+import ExpenseRecordForm from './ExpenseRecordForm';
+import ExpenseRecordEditor from './ExpenseRecordEditor';
+import ExpenseMonthView from './ExpenseMonthView';
+import ExpenseAccountEditor from './ExpenseAccountEditor';
+import ExpenseAccountPanel, { PaymentReminders, useCreditCardStatuses } from './ExpenseAccountPanel';
+import styles from './Expense.module.css';
+
+type ExpenseTab = 'records' | 'accounts';
+
+const TAB_OPTIONS: { value: ExpenseTab; label: string }[] = [
+  { value: 'records', label: '記帳' },
+  { value: 'accounts', label: '帳戶與卡片' },
+];
+
+/** 帳戶編輯彈窗的開關狀態：null 關閉、'new' 新增、帳戶物件代表編輯 */
+type AccountDialog = null | 'new' | ExpenseAccount;
+
+export default function ExpenseManager() {
+  // ========== 資料與共用服務 ==========
+  const {
+    records,
+    accounts,
+    loading,
+    loadError,
+    canEdit,
+    addRecord,
+    updateRecord,
+    deleteRecord,
+    saveAccount,
+    deleteAccount,
+    togglePaidStatement,
+  } = useExpenseData();
+  const { toast } = useToast();
+  const { confirm } = useConfirm();
+  const statuses = useCreditCardStatuses(accounts, records);
+
+  // ========== 畫面狀態 ==========
+  const [tab, setTab] = useState<ExpenseTab>('records');
+  const [monthKey, setMonthKey] = useState(() => monthKeyOf(new Date()));
+  const [editingRecord, setEditingRecord] = useState<ExpenseRecord | null>(null);
+  const [accountDialog, setAccountDialog] = useState<AccountDialog>(null);
+
+  // ========== 事件處理 ==========
+  const handleDeleteRecord = async (record: ExpenseRecord): Promise<boolean> => {
+    const confirmed = await confirm({
+      title: '刪除紀錄',
+      message: `確定要刪除這筆 ${formatMoney(record.amount)} 的紀錄嗎？`,
+      confirmText: '刪除',
+      danger: true,
+    });
+    if (!confirmed) return false;
+    try {
+      await deleteRecord(record.id);
+      toast.success('已刪除');
+      return true;
+    } catch {
+      toast.error('刪除失敗，請稍後再試');
+      return false;
+    }
+  };
+
+  const handleDeleteAccount = async (account: ExpenseAccount): Promise<boolean> => {
+    const confirmed = await confirm({
+      title: '刪除帳戶',
+      message: `確定要刪除「${account.name}」嗎？已記在這個帳戶的紀錄會保留，但會顯示為已刪除的帳戶。`,
+      confirmText: '刪除',
+      danger: true,
+    });
+    if (!confirmed) return false;
+    await deleteAccount(account.id);
+    toast.success('帳戶已刪除');
+    return true;
+  };
+
+  const handleTogglePaid = (account: ExpenseAccount, statementDate: string): void => {
+    const wasPaid = account.paidStatements.includes(statementDate);
+    togglePaidStatement(account, statementDate)
+      .then(() => toast.success(wasPaid ? '已改回未繳' : `${account.name} 已標記繳清`))
+      .catch(() => toast.error('更新失敗，請稍後再試'));
+  };
+
+  // ========== 載入中 ==========
+  if (loading) {
+    return (
+      <div key="loading" className={styles.container}>
+        <LoadingSpinner text="正在讀取帳本..." />
+      </div>
+    );
+  }
+
+  // ========== 主要畫面 ==========
+  return (
+    <div key="content" className={styles.container}>
+      <DataReadError message={loadError} />
+
+      <header className={`${styles.pageHeader} page-section-enter`}>
+        <h1 className={styles.pageTitle}>記帳</h1>
+        <EditorSegmented value={tab} options={TAB_OPTIONS} ariaLabel="切換頁面" size="compact" onChange={setTab} />
+      </header>
+
+      {tab === 'records' ? (
+        <div key="records" className={styles.stack}>
+          <PaymentReminders entries={statuses} canEdit={canEdit} onTogglePaid={handleTogglePaid} />
+
+          <section className={`${styles.panel} page-section-enter page-section-enter-delay-1`} aria-label="快速記帳">
+            <h2 className={styles.panelTitle}>快速記一筆</h2>
+            <ExpenseRecordForm
+              accounts={accounts}
+              submitLabel="記一筆"
+              keepAfterSubmit
+              compactDate
+              disabled={!canEdit}
+              onSubmit={async (input) => {
+                await addRecord(input);
+                toast.success(`已記下 ${formatMoney(input.amount)}`);
+                // 補記其他月份時，下方明細跟著跳到那個月，才看得到剛記的那筆
+                setMonthKey(input.date.slice(0, 7));
+              }}
+            />
+          </section>
+
+          <ExpenseMonthView
+            records={records}
+            accounts={accounts}
+            monthKey={monthKey}
+            onMonthChange={setMonthKey}
+            onSelectRecord={setEditingRecord}
+          />
+        </div>
+      ) : (
+        <div key="accounts" className={styles.stack}>
+          <ExpenseAccountPanel
+            accounts={accounts}
+            records={records}
+            statuses={statuses}
+            canEdit={canEdit}
+            onAdd={() => setAccountDialog('new')}
+            onEdit={setAccountDialog}
+            onTogglePaid={handleTogglePaid}
+          />
+        </div>
+      )}
+
+      {editingRecord && (
+        <ExpenseRecordEditor
+          record={editingRecord}
+          accounts={accounts}
+          canEdit={canEdit}
+          onSave={async (id, input) => {
+            await updateRecord(id, input);
+            toast.success('已更新');
+          }}
+          onDelete={handleDeleteRecord}
+          onClose={() => setEditingRecord(null)}
+        />
+      )}
+
+      {accountDialog && (
+        <ExpenseAccountEditor
+          account={accountDialog === 'new' ? undefined : accountDialog}
+          canEdit={canEdit}
+          onSave={async (input, existing) => {
+            await saveAccount(input, existing);
+            toast.success(existing ? '帳戶已更新' : '帳戶已新增');
+          }}
+          onDelete={handleDeleteAccount}
+          onClose={() => setAccountDialog(null)}
+        />
+      )}
+    </div>
+  );
+}

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ComponentType } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { BriefcaseIcon, CalculatorIcon, CalendarIcon, GamepadIcon, SchoolIcon } from '../shared/Icons';
+import { BriefcaseIcon, CalculatorIcon, CalendarIcon, GamepadIcon, ReceiptIcon, SchoolIcon } from '../shared/Icons';
 import styles from './BottomNav.module.css';
 
 interface NavEntry {
@@ -20,6 +20,7 @@ const ENTRIES: NavEntry[] = [
   { href: '/schedule/school', label: '課表', Icon: SchoolIcon },
   { href: '/schedule/work', label: '班表', Icon: BriefcaseIcon },
   { href: '/tools/salary', label: '薪資', Icon: CalculatorIcon },
+  { href: '/tools/expense', label: '記帳', Icon: ReceiptIcon },
   { href: '/games', label: '遊戲', Icon: GamepadIcon },
 ];
 

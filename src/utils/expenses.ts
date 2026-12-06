@@ -1,0 +1,241 @@
+import {
+  findExpenseCategory,
+  type ExpenseAccount,
+  type ExpenseAccountInput,
+  type ExpenseCategory,
+  type ExpenseRecord,
+  type ExpenseRecordInput,
+} from '@/data/expenses';
+import { localDateKey } from '@/utils/agenda';
+import { parseDateKey } from '@/utils/pickerDateTime';
+
+// ========== 表單驗證 ==========
+
+/** 回傳錯誤訊息；null 代表可以存。快速記帳只檢查最容易手滑的金額與日期 */
+export function validateExpenseRecord(input: ExpenseRecordInput): string | null {
+  if (!Number.isFinite(input.amount) || input.amount <= 0) return '請輸入大於 0 的金額';
+  if (!Number.isInteger(input.amount)) return '金額請輸入整數';
+  if (input.amount > 10_000_000) return '金額太大了，確認一下有沒有多按幾個 0';
+  if (!parseDateKey(input.date)) return '請選擇日期';
+  if (findExpenseCategory(input.categoryId).kind !== input.kind) return '請選擇分類';
+  return null;
+}
+
+export function validateExpenseAccount(input: ExpenseAccountInput): string | null {
+  if (!input.name.trim()) return '請輸入名稱';
+  if (input.type !== 'credit') return null;
+  // 信用卡兩個日期都要有，提醒繳款才算得出來
+  if (!isValidDay(input.statementDay)) return '請選擇結帳日（1～31）';
+  if (!isValidDay(input.dueDay)) return '請選擇繳款截止日（1～31）';
+  return null;
+}
+
+function isValidDay(day: number | null): boolean {
+  return day !== null && Number.isInteger(day) && day >= 1 && day <= 31;
+}
+
+// ========== 金額統計 ==========
+
+export interface ExpenseSummary {
+  expense: number;
+  income: number;
+  count: number;
+}
+
+export function summarizeRecords(records: ExpenseRecord[]): ExpenseSummary {
+  return records.reduce<ExpenseSummary>(
+    (summary, record) => ({
+      expense: summary.expense + (record.kind === 'expense' ? record.amount : 0),
+      income: summary.income + (record.kind === 'income' ? record.amount : 0),
+      count: summary.count + 1,
+    }),
+    { expense: 0, income: 0, count: 0 },
+  );
+}
+
+/** monthKey 為 YYYY-MM；字串前綴比對就夠，不用每筆都轉 Date */
+export function recordsInMonth(records: ExpenseRecord[], monthKey: string): ExpenseRecord[] {
+  return records.filter((record) => record.date.startsWith(`${monthKey}-`));
+}
+
+export interface CategoryBreakdownItem {
+  category: ExpenseCategory;
+  amount: number;
+  /** 佔當月支出的比例，0～1 */
+  ratio: number;
+}
+
+/** 只算支出，由大到小排，畫長條圖時最常花的在最上面 */
+export function categoryBreakdown(records: ExpenseRecord[]): CategoryBreakdownItem[] {
+  const totals = new Map<string, number>();
+  for (const record of records) {
+    if (record.kind !== 'expense') continue;
+    const category = findExpenseCategory(record.categoryId);
+    totals.set(category.id, (totals.get(category.id) ?? 0) + record.amount);
+  }
+
+  const total = [...totals.values()].reduce((sum, amount) => sum + amount, 0);
+  return [...totals.entries()]
+    .map(([id, amount]) => ({
+      category: findExpenseCategory(id),
+      amount,
+      ratio: total > 0 ? amount / total : 0,
+    }))
+    .sort((a, b) => b.amount - a.amount);
+}
+
+export interface RecordDayGroup {
+  date: string;
+  records: ExpenseRecord[];
+  expense: number;
+  income: number;
+}
+
+/** 依日期分組（新到舊），同一天內較晚記的排上面，跟記帳 App 的習慣一致 */
+export function groupRecordsByDate(records: ExpenseRecord[]): RecordDayGroup[] {
+  const sorted = [...records].sort((a, b) => (
+    a.date === b.date ? b.timestamp - a.timestamp : b.date.localeCompare(a.date)
+  ));
+
+  const groups: RecordDayGroup[] = [];
+  for (const record of sorted) {
+    let group = groups[groups.length - 1];
+    if (!group || group.date !== record.date) {
+      group = { date: record.date, records: [], expense: 0, income: 0 };
+      groups.push(group);
+    }
+    group.records.push(record);
+    if (record.kind === 'expense') group.expense += record.amount;
+    else group.income += record.amount;
+  }
+  return groups;
+}
+
+// ========== 信用卡帳單週期 ==========
+
+/** 小月沒有 31 號，結帳日設 31 時取當月最後一天，銀行實務也是這樣處理 */
+function clampedDate(year: number, monthIndex: number, day: number): Date {
+  const lastDay = new Date(year, monthIndex + 1, 0).getDate();
+  return new Date(year, monthIndex, Math.min(day, lastDay));
+}
+
+function addDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/** 今天（含）以前最近的一次結帳日 */
+function latestStatementDate(today: Date, statementDay: number): Date {
+  const thisMonth = clampedDate(today.getFullYear(), today.getMonth(), statementDay);
+  if (thisMonth.getTime() <= today.getTime()) return thisMonth;
+  return clampedDate(today.getFullYear(), today.getMonth() - 1, statementDay);
+}
+
+/** 結帳日之後第一個「繳款日」：繳款日數字比結帳日大就在同月，否則落在下個月 */
+export function dueDateAfter(statementDate: Date, dueDay: number): Date {
+  const sameMonth = clampedDate(statementDate.getFullYear(), statementDate.getMonth(), dueDay);
+  if (sameMonth.getTime() > statementDate.getTime()) return sameMonth;
+  return clampedDate(statementDate.getFullYear(), statementDate.getMonth() + 1, dueDay);
+}
+
+export interface BillingCycle {
+  /** 週期第一天 YYYY-MM-DD（上次結帳日隔天） */
+  start: string;
+  /** 結帳日 YYYY-MM-DD，週期最後一天 */
+  statementDate: string;
+  /** 繳款截止日 YYYY-MM-DD */
+  dueDate: string;
+  /** 這期刷卡金額（支出減掉退款入帳） */
+  amount: number;
+}
+
+export interface CreditCardStatus {
+  /** 還沒結帳、正在累積中的這一期 */
+  current: BillingCycle;
+  /** 已經結帳的上一期 */
+  previous: BillingCycle;
+  /** 上一期是否已標記繳清 */
+  previousPaid: boolean;
+  /** 距離上一期繳款截止日的天數；負數代表已過期 */
+  daysUntilDue: number;
+  /** 距離這一期結帳日的天數 */
+  daysUntilStatement: number;
+}
+
+function cycleAmount(records: ExpenseRecord[], accountId: string, start: string, end: string): number {
+  return records.reduce((sum, record) => {
+    if (record.accountId !== accountId || record.date < start || record.date > end) return sum;
+    // 刷退記成收入，會從當期金額扣掉
+    return sum + (record.kind === 'expense' ? record.amount : -record.amount);
+  }, 0);
+}
+
+function daysBetween(from: Date, to: Date): number {
+  // 用 UTC 換算日數，避開日光節約時間造成的 23／25 小時
+  const fromUtc = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
+  const toUtc = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
+  return Math.round((toUtc - fromUtc) / 86_400_000);
+}
+
+/**
+ * 算出信用卡目前這期與上一期的帳單狀態
+ *
+ * 只用結帳日與繳款日推算，不需要使用者每個月輸入帳單；
+ * 金額是 App 內記在這張卡上的消費加總，沒記到的消費不會出現，所以畫面上寫「已記錄」。
+ */
+export function creditCardStatus(
+  account: ExpenseAccount,
+  records: ExpenseRecord[],
+  today: Date,
+): CreditCardStatus | null {
+  if (account.type !== 'credit' || !account.statementDay || !account.dueDay) return null;
+
+  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const lastStatement = latestStatementDate(todayStart, account.statementDay);
+  const beforeLast = clampedDate(lastStatement.getFullYear(), lastStatement.getMonth() - 1, account.statementDay);
+  const nextStatement = clampedDate(lastStatement.getFullYear(), lastStatement.getMonth() + 1, account.statementDay);
+
+  const build = (previousStatement: Date, statement: Date): BillingCycle => {
+    const start = localDateKey(addDays(previousStatement, 1));
+    const statementDate = localDateKey(statement);
+    return {
+      start,
+      statementDate,
+      dueDate: localDateKey(dueDateAfter(statement, account.dueDay ?? 1)),
+      amount: cycleAmount(records, account.id, start, statementDate),
+    };
+  };
+
+  const previous = build(beforeLast, lastStatement);
+  const current = build(lastStatement, nextStatement);
+
+  return {
+    current,
+    previous,
+    previousPaid: account.paidStatements.includes(previous.statementDate),
+    daysUntilDue: daysBetween(todayStart, dueDateAfter(lastStatement, account.dueDay)),
+    daysUntilStatement: daysBetween(todayStart, nextStatement),
+  };
+}
+
+/** 需要提醒的條件：上期有金額、還沒標記繳清、截止日在 7 天內或已過期 */
+export function needsPaymentReminder(status: CreditCardStatus): boolean {
+  return status.previous.amount > 0 && !status.previousPaid && status.daysUntilDue <= 7;
+}
+
+/** 「12/5（四）」這種短日期，列表與卡片都用同一種寫法 */
+export function shortDateLabel(key: string): string {
+  const date = parseDateKey(key);
+  if (!date) return key;
+  const weekday = ['日', '一', '二', '三', '四', '五', '六'][date.getDay()];
+  return `${date.getMonth() + 1}/${date.getDate()}（${weekday}）`;
+}
+
+/** 「12/5」不含星期，給區間與括號內這種空間很窄的地方用 */
+export function monthDayLabel(key: string): string {
+  const date = parseDateKey(key);
+  return date ? `${date.getMonth() + 1}/${date.getDate()}` : key;
+}
+
+export function formatMoney(amount: number): string {
+  return `$${amount.toLocaleString('zh-TW')}`;
+}
