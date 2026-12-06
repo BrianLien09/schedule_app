@@ -60,11 +60,55 @@ export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
   { id: 'income-other', name: '其他收入', kind: 'income', icon: 'other', color: '#78716c' },
 ];
 
-/** 找不到分類時（例如舊資料）退回「其他」，畫面才不會出現空白圖示 */
-export function findExpenseCategory(id: string): ExpenseCategory {
-  return EXPENSE_CATEGORIES.find((category) => category.id === id)
+/**
+ * 找不到分類時（例如自訂分類被刪掉）退回「其他」，畫面才不會出現空白圖示
+ *
+ * categories 預設只有內建分類；有自訂分類的地方要傳入 allCategories(settings) 的結果。
+ */
+export function findExpenseCategory(id: string, categories: ExpenseCategory[] = EXPENSE_CATEGORIES): ExpenseCategory {
+  return categories.find((category) => category.id === id)
     ?? EXPENSE_CATEGORIES.find((category) => category.id === 'other')
     ?? EXPENSE_CATEGORIES[0];
+}
+
+/** 自訂分類可以挑的圖示，收入專用的薪資、生活費圖示也開放，讓收入分類有得選 */
+export const CATEGORY_ICON_CHOICES: ExpenseIconKey[] = [
+  'breakfast', 'lunch', 'dinner', 'snack', 'drink',
+  'commute', 'transport', 'phone', 'ai', 'streaming',
+  'daily', 'shopping', 'fun', 'social', 'study',
+  'medical', 'rent', 'utility', 'gift', 'other',
+  'salary', 'allowance', 'bonus',
+];
+
+/** 自訂分類的色票：取專案大地色系，跟內建分類放在一起不會突兀 */
+export const CATEGORY_COLOR_CHOICES = [
+  '#b87e6b', '#c88d55', '#d9a441', '#6e8b5e',
+  '#5d8a8a', '#5f7186', '#7a6aa8', '#b5677d',
+];
+
+/**
+ * 記帳設定（每人一份，存在 expenseSettings/config）
+ *
+ * 自訂分類、隱藏分類與預算都很小，放同一份文件一次讀完，不用多開 collection。
+ */
+export interface ExpenseSettings {
+  customCategories: ExpenseCategory[];
+  hiddenCategoryIds: string[];
+  /** 每月支出預算，0 代表沒設定 */
+  monthlyBudget: number;
+}
+
+export const DEFAULT_EXPENSE_SETTINGS: ExpenseSettings = {
+  customCategories: [],
+  hiddenCategoryIds: [],
+  monthlyBudget: 0,
+};
+
+export const EXPENSE_SETTINGS_DOC_ID = 'config';
+
+/** 內建分類＋自訂分類，自訂的排在同一種收支的最後面 */
+export function allCategories(settings: ExpenseSettings): ExpenseCategory[] {
+  return [...EXPENSE_CATEGORIES, ...settings.customCategories];
 }
 
 export interface ExpenseRecord {

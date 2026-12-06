@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ExpenseAccount, ExpenseRecord } from '../src/data/expenses';
+import { DEFAULT_EXPENSE_SETTINGS, allCategories, findExpenseCategory, type ExpenseAccount, type ExpenseCategory, type ExpenseRecord, type ExpenseSettings } from '../src/data/expenses';
 import {
+  budgetStatus,
+  canHideCategory,
   categoryBreakdown,
   creditCardStatus,
   dueDateAfter,
@@ -9,8 +11,10 @@ import {
   needsPaymentReminder,
   recordsInMonth,
   summarizeRecords,
+  validateCustomCategoryName,
   validateExpenseAccount,
   validateExpenseRecord,
+  visibleCategories,
 } from '../src/utils/expenses';
 import { localDateKey } from '../src/utils/agenda';
 
@@ -141,4 +145,80 @@ test('結帳日當天就算新帳單，結帳日 31 號遇到小月取月底', (
 
 test('非信用卡不計算帳單', () => {
   assert.equal(creditCardStatus({ ...card, type: 'bank' }, [], new Date()), null);
+});
+
+const custom: ExpenseCategory = { id: 'custom-pet', name: '寵物', kind: 'expense', icon: 'other', color: '#5f7186' };
+const settings: ExpenseSettings = { ...DEFAULT_EXPENSE_SETTINGS, customCategories: [custom], hiddenCategoryIds: ['rent'] };
+
+test('自訂分類：查得到、可記帳、統計正確；被刪掉的退回其他', () => {
+  const categories = allCategories(settings);
+  assert.equal(findExpenseCategory('custom-pet', categories).name, '寵物');
+  assert.equal(findExpenseCategory('custom-pet').id, 'other');
+  const input = { kind: 'expense' as const, amount: 300, categoryId: 'custom-pet', accountId: '', date: '2026-12-06', note: '' };
+  assert.equal(validateExpenseRecord(input, categories), null);
+  assert.equal(categoryBreakdown([record({ categoryId: 'custom-pet' })], categories)[0].category.name, '寵物');
+});
+
+test('隱藏分類不出現在表單，但編輯舊紀錄時保留原分類', () => {
+  const visible = visibleCategories(settings, 'expense').map((category) => category.id);
+  assert.ok(!visible.includes('rent'));
+  assert.ok(visible.includes('custom-pet'));
+  assert.ok(visibleCategories(settings, 'expense', 'rent').some((category) => category.id === 'rent'));
+  assert.ok(visibleCategories(settings, 'income').every((category) => category.kind === 'income'));
+});
+
+test('每種收支至少留一個分類；自訂分類名稱檢查', () => {
+  const incomeIds = allCategories(settings).filter((category) => category.kind === 'income').map((category) => category.id);
+  const almostAllHidden = { ...settings, hiddenCategoryIds: incomeIds.slice(1) };
+  assert.equal(canHideCategory(almostAllHidden, findExpenseCategory(incomeIds[0])), false);
+  assert.equal(canHideCategory(settings, findExpenseCategory('lunch')), true);
+
+  assert.ok(validateCustomCategoryName(' ', settings, 'expense'));
+  assert.ok(validateCustomCategoryName('寵物', settings, 'expense'));
+  assert.ok(validateCustomCategoryName('午餐', settings, 'expense'));
+  assert.equal(validateCustomCategoryName('午餐', settings, 'income'), null);
+  assert.ok(validateCustomCategoryName('超級長的分類名稱', settings, 'expense'));
+});
+
+test('預算：每日可花、80% 提醒、超支，過去月份不算每日可花', () => {
+  assert.equal(budgetStatus(0, 100, '2026-12', new Date(2026, 11, 6)), null);
+
+  const ok = budgetStatus(10000, 2000, '2026-12', new Date(2026, 11, 6));
+  assert.ok(ok);
+  assert.equal(ok.daysLeft, 26);
+  assert.equal(ok.dailyAllowance, Math.floor(8000 / 26));
+  assert.equal(ok.level, 'ok');
+
+  assert.equal(budgetStatus(10000, 8000, '2026-12', new Date(2026, 11, 6))?.level, 'warn');
+
+  const over = budgetStatus(10000, 12000, '2026-12', new Date(2026, 11, 31));
+  assert.ok(over);
+  assert.equal(over.level, 'over');
+  assert.equal(over.remaining, -2000);
+  assert.equal(over.dailyAllowance, null);
+  assert.equal(over.daysLeft, 1);
+
+  const past = budgetStatus(10000, 3000, '2026-11', new Date(2026, 11, 6));
+  assert.ok(past);
+  assert.equal(past.daysLeft, null);
+  assert.equal(past.dailyAllowance, null);
+});
+
+test('Excel 匯出內容：舊到新排序、支出為負數、分類合計', async () => {
+  const { buildExpenseRows, buildCategoryRows } = await import('../src/utils/expenseExport');
+  const categories = allCategories(settings);
+  const rows = buildExpenseRows([
+    record({ date: '2026-12-06', amount: 120, categoryId: 'lunch', accountId: 'card', timestamp: 2 }),
+    record({ date: '2026-12-01', kind: 'income', amount: 500, categoryId: 'salary', note: '家教' }),
+    record({ date: '2026-12-06', amount: 60, categoryId: 'custom-pet', accountId: 'gone', timestamp: 1 }),
+  ], categories, [card]);
+  assert.deepEqual(rows.map((row) => [row.日期, row.收支, row.分類, row.金額, row.付款方式]), [
+    ['2026-12-01', '收入', '薪資', 500, '現金'],
+    ['2026-12-06', '支出', '寵物', -60, '已刪除的帳戶'],
+    ['2026-12-06', '支出', '午餐', -120, '玉山 Pi 卡'],
+  ]);
+
+  const summary = buildCategoryRows([record({ amount: 300 }), record({ amount: 100, categoryId: 'drink' })], categories);
+  assert.deepEqual(summary[0], { 分類: '午餐', 金額: 300, 佔比: '75.0%' });
+  assert.deepEqual(summary.at(-1), { 分類: '結餘', 金額: -400, 佔比: '' });
 });

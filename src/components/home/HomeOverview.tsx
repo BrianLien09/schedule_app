@@ -7,6 +7,7 @@ import type { AgendaTask } from '@/data/todos';
 import { CalendarIcon } from '@/components/shared/Icons';
 import AgendaIcon from '@/components/schedule/overview/AgendaIcon';
 import HomeMonthlyWork from './HomeMonthlyWork';
+import HomeExpenseCard from './HomeExpenseCard';
 import DataReadError from '@/components/shared/DataReadError';
 import { AGENDA_LABELS, addCalendarDays, agendaHref, buildAgenda, dateLabel, getPendingTasks, isTaskOverdue, localDateKey, taskDueDate, todoDateTimeLabel } from '@/utils/agenda';
 import styles from './HomeOverview.module.css';
@@ -62,6 +63,9 @@ export default function HomeOverview({ courses, shifts, events, notes, now, load
           </div>
         </>}
       </section>
+
+      {/* 記帳摘要放在行程下面：先看今天要做什麼，再看錢花了多少 */}
+      <HomeExpenseCard now={now} />
 
       <div className={styles.columns}>
         <section className={`${styles.panel} page-section-enter page-section-enter-delay-2`} aria-labelledby="upcoming-title">

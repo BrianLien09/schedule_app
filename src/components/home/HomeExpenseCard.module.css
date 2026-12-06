@@ -1,0 +1,220 @@
+/*
+ * 首頁記帳摘要卡
+ * 跟首頁其他面板同樣的燕麥白底、18px 圓角；預算吃緊時邊框換成琥珀色、超支換成紅色。
+ */
+
+/* ========== 外框 ========== */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  background-color: var(--glass-bg);
+  transition: border-color var(--dur-base) ease;
+}
+
+.cardWarn {
+  border-color: rgba(217, 119, 6, 0.45);
+}
+
+.cardOver {
+  border-color: rgba(180, 83, 63, 0.55);
+  background-color: color-mix(in srgb, #b4533f 5%, var(--glass-bg));
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.icon {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--color-highlight) 15%, var(--glass-bg));
+  color: #a85a05;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-secondary);
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* ========== 數字與預算 ========== */
+
+.body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+
+.numbers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.spent {
+  font-size: 2rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--color-primary);
+}
+
+.meta {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.budget {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meter {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--surface-soft);
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+  animation: homeMeterGrow 900ms var(--ease-out) 200ms both;
+}
+
+.meter_ok {
+  background-color: #6e8b5e;
+}
+
+.meter_warn {
+  background-color: var(--color-highlight);
+}
+
+.meter_over {
+  background-color: #b4533f;
+}
+
+@keyframes homeMeterGrow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.budgetText {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.budgetText strong {
+  color: var(--foreground);
+}
+
+/* ========== 卡費提醒 ========== */
+
+.dues {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dues li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background-color: #fbf1e1;
+  font-size: 0.9rem;
+  color: #7a4a10;
+}
+
+.dues li > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.dueDays {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.dues .dueLate {
+  background-color: rgba(180, 83, 63, 0.12);
+  color: #8f3b2a;
+}
+
+/* ========== 減少動態 ========== */
+
+@media (prefers-reduced-motion: reduce) {
+  .meterFill {
+    animation: none;
+  }
+}
+
+/* ========== 手機版 ========== */
+
+@media (max-width: 640px) {
+  .card {
+    padding: 18px;
+  }
+
+  .body {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .spent {
+    font-size: 1.7rem;
+  }
+}

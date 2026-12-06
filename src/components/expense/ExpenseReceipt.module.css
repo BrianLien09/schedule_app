@@ -1,0 +1,722 @@
+/*
+ * 月結收據：出紙機台＋感熱紙收據
+ * 造型與配色沿用薪資單（深石板藍機台、暖白紙張、鐵鏽紅總額），兩個財務頁看起來是同一套。
+ *
+ * 動畫時間軸（全部用 CSS，換 key 就會從頭重播）：
+ *   0ms        紙張從出紙口往下吐出
+ *   450ms 起   每一行明細依 --line 依序「印」出來（由左往右露出）
+ *   最後       印章蓋下去；超支時印章再抖一下
+ */
+
+.receipt {
+  --paper: #fffdf9;
+  --paper-line: #ece4d8;
+  --ink: #2f2c29;
+  --printer-from: #46566a;
+  --printer-to: #5f7186;
+  /* 每一行之間的列印間隔，改這裡就能整體調快調慢 */
+  --line-gap: 90ms;
+  --print-start: 450ms;
+
+  position: relative;
+  /* 下方多留 12px 給鋸齒撕邊 */
+  margin-bottom: 12px;
+}
+
+/* ========== 出紙機台 ========== */
+
+.printer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.1rem 1.4rem 1.7rem;
+  border-radius: 22px;
+  background-color: var(--printer-from);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.16), transparent 45%),
+    linear-gradient(135deg, var(--printer-from), var(--printer-to));
+  box-shadow: 0 14px 30px rgba(70, 86, 106, 0.28);
+  color: #f5f2ec;
+}
+
+.printerText {
+  min-width: 0;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.15rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  opacity: 0.75;
+}
+
+/* 機台指示燈：列印時閃幾下，印完恢復常亮 */
+.led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #9fd3a8;
+  box-shadow: 0 0 6px rgba(159, 211, 168, 0.9);
+  animation: ledBlink 160ms steps(2, jump-none) 0ms 6;
+}
+
+@keyframes ledBlink {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.2;
+  }
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.printerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.exportButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #f5f2ec;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
+}
+
+.exportButton:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.exportButton:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.exportButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 出紙口：一條內凹的深色縫 */
+.slot {
+  position: absolute;
+  right: 1.4rem;
+  bottom: 0.55rem;
+  left: 1.4rem;
+  height: 8px;
+  border-radius: 999px;
+  background-color: #2f3a47;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* ========== 紙張 ========== */
+
+.feed {
+  position: relative;
+  z-index: 1;
+  margin: -0.9rem 2rem 0;
+  /* 只裁上方：紙張看起來是從出紙口後面長出來，下方鋸齒與陰影保留 */
+  clip-path: inset(0 -40px -40px -40px);
+}
+
+.paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 1.9rem 1.6rem 1.4rem;
+  background-color: var(--paper);
+  /* 極淡的橫紋，像感熱紙 */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    rgba(180, 160, 135, 0.06) 27px,
+    rgba(180, 160, 135, 0.06) 28px
+  );
+  color: var(--ink);
+  box-shadow: 0 18px 30px rgba(110, 90, 70, 0.12);
+  animation: paperFeed 650ms var(--ease-out) both;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+/* 鋸齒撕邊 */
+.paper::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -12px;
+  left: 0;
+  height: 12px;
+  background:
+    linear-gradient(135deg, var(--paper) 50%, transparent 50%) 0 0 / 16px 12px repeat-x,
+    linear-gradient(225deg, var(--paper) 50%, transparent 50%) 0 0 / 16px 12px repeat-x;
+  filter: drop-shadow(0 4px 3px rgba(110, 90, 70, 0.08));
+}
+
+.paper:hover {
+  transform: translateY(2px) rotate(-0.15deg);
+}
+
+@keyframes paperFeed {
+  from {
+    transform: translateY(-70%);
+  }
+
+  70% {
+    transform: translateY(3%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+.paperHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.serial {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #8a8178;
+}
+
+.paperTitle {
+  margin: 0.15rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 900;
+}
+
+/* ========== 印章 ========== */
+
+/* 等所有明細印完才蓋章：延遲 = 起印時間 + 總行數 × 行距 */
+.stamp {
+  flex-shrink: 0;
+  padding: 0.3rem 0.8rem;
+  border: 2.5px solid currentColor;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  transform: rotate(-8deg);
+  opacity: 0.88;
+  animation: stampDown 520ms var(--ease-spring) both;
+  animation-delay: calc(var(--print-start) + var(--total-lines, 4) * var(--line-gap));
+}
+
+.stamp_done {
+  color: #5b7d68;
+}
+
+.stamp_live {
+  color: var(--color-primary);
+}
+
+.stamp_future {
+  color: var(--color-secondary);
+}
+
+/* 超支：紅色印章，蓋下去後再左右抖兩下提醒 */
+.stamp_over {
+  color: #b4533f;
+  animation:
+    stampDown 520ms var(--ease-spring) both,
+    stampShake 420ms ease-in-out both;
+  animation-delay:
+    calc(var(--print-start) + var(--total-lines, 4) * var(--line-gap)),
+    calc(var(--print-start) + var(--total-lines, 4) * var(--line-gap) + 560ms);
+}
+
+@keyframes stampDown {
+  from {
+    opacity: 0;
+    transform: rotate(-20deg) scale(1.9);
+  }
+
+  to {
+    opacity: 0.88;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+
+@keyframes stampShake {
+  0%,
+  100% {
+    transform: rotate(-8deg) translateX(0);
+  }
+
+  25% {
+    transform: rotate(-11deg) translateX(-3px);
+  }
+
+  75% {
+    transform: rotate(-5deg) translateX(3px);
+  }
+}
+
+/* ========== 逐行列印 ========== */
+
+/*
+ * 每一行先藏起來，再由左往右露出，像感熱頭一行一行印。
+ * 用 clip-path 而不是 width，文字不會因為寬度改變而重新換行跳動。
+ */
+.line,
+.total,
+.balance,
+.budget,
+.footer,
+.emptyLine {
+  animation: printLine 300ms var(--ease-out) both;
+  animation-delay: calc(var(--print-start) + var(--line, 0) * var(--line-gap));
+}
+
+@keyframes printLine {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0.5rem 0 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lineName {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 60%;
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lineName small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #8a8178;
+}
+
+.lineIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--cat-color) 15%, transparent);
+  color: var(--cat-color);
+}
+
+/* 點點引線：撐滿名稱與金額之間的空白 */
+.leader {
+  flex: 1;
+  min-width: 1.5rem;
+  height: 2px;
+  margin-top: 0.35rem;
+  background-image: radial-gradient(circle, #cfc4b6 1px, transparent 1.2px);
+  background-size: 6px 2px;
+  background-repeat: repeat-x;
+}
+
+.lineAmount {
+  flex-shrink: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.lineIncome .lineName,
+.lineIncome .lineAmount {
+  color: #4f7a4e;
+}
+
+.emptyLine {
+  margin: 0;
+  padding: 1.2rem 0 0.6rem;
+  font-weight: 700;
+  text-align: center;
+  color: #8a8178;
+}
+
+/* ========== 合計 ========== */
+
+.tear {
+  height: 2px;
+  margin: 0.7rem 0 0;
+  background-image: linear-gradient(to right, var(--field-line-strong) 55%, transparent 55%);
+  background-size: 12px 2px;
+}
+
+.total {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.9rem;
+}
+
+.totalLabel {
+  font-weight: 900;
+}
+
+.totalValue {
+  font-size: clamp(2rem, 5vw, 2.7rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--color-primary);
+}
+
+.totalCurrency {
+  margin-right: 0.35rem;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.balance {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #8a8178;
+}
+
+.balance strong {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.positive {
+  color: #4f7a4e;
+}
+
+.negative {
+  color: #b4533f;
+}
+
+/* ========== 預算 ========== */
+
+.budget {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--paper-line);
+  border-radius: 12px;
+  background-color: rgba(244, 239, 231, 0.6);
+}
+
+.budgetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.editButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 32px;
+  padding: 0 0.7rem;
+  border: 1px solid rgba(95, 113, 134, 0.3);
+  border-radius: 999px;
+  background-color: rgba(95, 113, 134, 0.08);
+  color: var(--color-secondary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+
+.editButton:hover {
+  background-color: rgba(95, 113, 134, 0.18);
+  transform: translateY(-1px);
+}
+
+.meter {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: #ebe4d9;
+}
+
+/* 進度條等這一行印出來後才開始長，從 0 長到實際比例 */
+.meterFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+  animation: meterGrow 800ms var(--ease-out) both;
+  animation-delay: calc(var(--print-start) + var(--line, 0) * var(--line-gap) + 200ms);
+}
+
+.meter_ok {
+  background-color: #6e8b5e;
+}
+
+.meter_warn {
+  background-color: var(--color-highlight);
+}
+
+/* 超支：紅色斜紋，一眼看得出已經爆了 */
+.meter_over {
+  background-color: #b4533f;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.18) 0,
+    rgba(255, 255, 255, 0.18) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
+@keyframes meterGrow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.budgetText {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: #6b635b;
+}
+
+.budgetText strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* 超支金額要壓過上面的墨色，選擇器權重得跟著提高 */
+.budgetText .negative {
+  color: #b4533f;
+}
+
+.budgetForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.budgetPrefix {
+  font-weight: 800;
+  color: #8a8178;
+}
+
+.budgetInput {
+  flex: 1;
+  min-width: 8rem;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+
+.budgetInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(184, 126, 107, 0.2);
+}
+
+.budgetCancel,
+.budgetSave {
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.budgetCancel {
+  border: 1.5px solid var(--field-line);
+  background-color: var(--field-bg);
+  color: var(--ink);
+}
+
+.budgetSave {
+  border: 0;
+  background-color: var(--color-primary);
+  color: #f0ece1;
+}
+
+.budgetError {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #b4533f;
+}
+
+/* ========== 收據底部 ========== */
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1.2rem;
+}
+
+/* 用不等寬的漸層條紋假裝條碼 */
+.barcode {
+  width: min(220px, 70%);
+  height: 34px;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--ink) 0 2px,
+    transparent 2px 4px,
+    var(--ink) 4px 5px,
+    transparent 5px 8px,
+    var(--ink) 8px 11px,
+    transparent 11px 12px,
+    var(--ink) 12px 13px,
+    transparent 13px 16px
+  );
+  opacity: 0.8;
+}
+
+.thanks {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #8a8178;
+}
+
+/* ========== 減少動態 ========== */
+
+@media (prefers-reduced-motion: reduce) {
+  .paper,
+  .line,
+  .total,
+  .balance,
+  .budget,
+  .footer,
+  .emptyLine,
+  .meterFill,
+  .led,
+  .stamp,
+  .stamp_over {
+    animation: none;
+  }
+
+  .paper:hover {
+    transform: none;
+  }
+}
+
+/* ========== 手機版 ========== */
+
+@media (max-width: 640px) {
+  .printer {
+    padding: 1rem 1rem 1.6rem;
+    border-radius: 18px;
+  }
+
+  .printerActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .slot {
+    right: 1rem;
+    left: 1rem;
+  }
+
+  .feed {
+    margin: -0.9rem 0.75rem 0;
+  }
+
+  .paper {
+    padding: 1.7rem 1.1rem 1.2rem;
+  }
+
+  .lineName {
+    max-width: 62%;
+    font-size: 0.9rem;
+  }
+
+  .exportButton {
+    padding: 0 0.85rem;
+  }
+}

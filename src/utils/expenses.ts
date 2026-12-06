@@ -1,10 +1,13 @@
 import {
+  EXPENSE_CATEGORIES,
   findExpenseCategory,
   type ExpenseAccount,
   type ExpenseAccountInput,
   type ExpenseCategory,
   type ExpenseRecord,
+  type ExpenseKind,
   type ExpenseRecordInput,
+  type ExpenseSettings,
 } from '@/data/expenses';
 import { localDateKey } from '@/utils/agenda';
 import { parseDateKey } from '@/utils/pickerDateTime';
@@ -12,12 +15,15 @@ import { parseDateKey } from '@/utils/pickerDateTime';
 // ========== 表單驗證 ==========
 
 /** 回傳錯誤訊息；null 代表可以存。快速記帳只檢查最容易手滑的金額與日期 */
-export function validateExpenseRecord(input: ExpenseRecordInput): string | null {
+export function validateExpenseRecord(
+  input: ExpenseRecordInput,
+  categories: ExpenseCategory[] = EXPENSE_CATEGORIES,
+): string | null {
   if (!Number.isFinite(input.amount) || input.amount <= 0) return '請輸入大於 0 的金額';
   if (!Number.isInteger(input.amount)) return '金額請輸入整數';
   if (input.amount > 10_000_000) return '金額太大了，確認一下有沒有多按幾個 0';
   if (!parseDateKey(input.date)) return '請選擇日期';
-  if (findExpenseCategory(input.categoryId).kind !== input.kind) return '請選擇分類';
+  if (findExpenseCategory(input.categoryId, categories).kind !== input.kind) return '請選擇分類';
   return null;
 }
 
@@ -66,18 +72,21 @@ export interface CategoryBreakdownItem {
 }
 
 /** 只算支出，由大到小排，畫長條圖時最常花的在最上面 */
-export function categoryBreakdown(records: ExpenseRecord[]): CategoryBreakdownItem[] {
+export function categoryBreakdown(
+  records: ExpenseRecord[],
+  categories: ExpenseCategory[] = EXPENSE_CATEGORIES,
+): CategoryBreakdownItem[] {
   const totals = new Map<string, number>();
   for (const record of records) {
     if (record.kind !== 'expense') continue;
-    const category = findExpenseCategory(record.categoryId);
+    const category = findExpenseCategory(record.categoryId, categories);
     totals.set(category.id, (totals.get(category.id) ?? 0) + record.amount);
   }
 
   const total = [...totals.values()].reduce((sum, amount) => sum + amount, 0);
   return [...totals.entries()]
     .map(([id, amount]) => ({
-      category: findExpenseCategory(id),
+      category: findExpenseCategory(id, categories),
       amount,
       ratio: total > 0 ? amount / total : 0,
     }))
@@ -109,6 +118,79 @@ export function groupRecordsByDate(records: ExpenseRecord[]): RecordDayGroup[] {
     else group.income += record.amount;
   }
   return groups;
+}
+
+// ========== 分類管理 ==========
+
+/**
+ * 表單上要顯示的分類：同一種收支、沒被隱藏的
+ *
+ * keepId 是正在編輯的紀錄原本的分類，就算後來被隱藏也要留著，不然一打開編輯就被換掉。
+ */
+export function visibleCategories(
+  settings: ExpenseSettings,
+  kind: ExpenseKind,
+  keepId?: string,
+): ExpenseCategory[] {
+  return [...EXPENSE_CATEGORIES, ...settings.customCategories].filter((category) => (
+    category.kind === kind
+    && (!settings.hiddenCategoryIds.includes(category.id) || category.id === keepId)
+  ));
+}
+
+/** 隱藏前檢查：每種收支至少要留一個分類，不然快速記帳就沒得選 */
+export function canHideCategory(settings: ExpenseSettings, category: ExpenseCategory): boolean {
+  return visibleCategories(settings, category.kind).filter((item) => item.id !== category.id).length > 0;
+}
+
+export function validateCustomCategoryName(name: string, settings: ExpenseSettings, kind: ExpenseKind): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return '請輸入分類名稱';
+  if (trimmed.length > 6) return '名稱最多 6 個字，按鈕上才放得下';
+  const duplicated = [...EXPENSE_CATEGORIES, ...settings.customCategories]
+    .some((category) => category.kind === kind && category.name === trimmed);
+  return duplicated ? '已經有同名的分類了' : null;
+}
+
+// ========== 每月預算 ==========
+
+export interface BudgetStatus {
+  budget: number;
+  spent: number;
+  /** 已用比例，可能超過 1 */
+  ratio: number;
+  /** 剩餘金額，超支時為負數 */
+  remaining: number;
+  /** 本月剩下幾天（含今天）；不是當月時為 null */
+  daysLeft: number | null;
+  /** 剩餘金額平均分到剩下每一天；超支或非當月為 null */
+  dailyAllowance: number | null;
+  level: 'ok' | 'warn' | 'over';
+}
+
+/**
+ * 預算狀態：用到 80% 開始提醒，超過 100% 算超支
+ *
+ * 只有看「這個月」時才算每日可花，過去的月份已經結束，算平均沒有意義。
+ */
+export function budgetStatus(budget: number, spent: number, monthKey: string, today: Date): BudgetStatus | null {
+  if (budget <= 0) return null;
+
+  const ratio = spent / budget;
+  const remaining = budget - spent;
+  const isCurrentMonth = localDateKey(today).startsWith(`${monthKey}-`);
+  const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const daysLeft = isCurrentMonth ? lastDay - today.getDate() + 1 : null;
+
+  return {
+    budget,
+    spent,
+    ratio,
+    remaining,
+    daysLeft,
+    dailyAllowance: daysLeft && remaining > 0 ? Math.floor(remaining / daysLeft) : null,
+    level: ratio > 1 ? 'over' : ratio >= 0.8 ? 'warn' : 'ok',
+  };
 }
 
 // ========== 信用卡帳單週期 ==========

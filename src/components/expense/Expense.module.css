@@ -122,6 +122,40 @@
 
 /* ========== 分類按鈕 ========== */
 
+.categorySection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.categoryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 36px;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--color-secondary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.linkButton:hover {
+  background-color: rgba(95, 113, 134, 0.1);
+}
+
 /* 固定欄數而不是 auto-fill：每列數量穩定，手指記得住位置，越用越快 */
 .categoryGrid {
   display: grid;
@@ -144,6 +178,7 @@
   font: inherit;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  animation: chipEnter 320ms var(--ease-out) both;
   transition:
     border-color var(--dur-fast) ease,
     background-color var(--dur-fast) ease,
@@ -199,6 +234,34 @@
 .categoryChipActive .categoryIcon {
   background-color: var(--cat-color);
   color: #ffffff;
+  /* 選到的那顆圖示彈一下，手指點完有確實按到的感覺 */
+  animation: iconPop 360ms var(--ease-spring);
+}
+
+@keyframes chipEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes iconPop {
+  0% {
+    transform: scale(0.7);
+  }
+
+  60% {
+    transform: scale(1.15);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* ========== 繳款提醒 ========== */
@@ -322,7 +385,7 @@
   color: #b4533f;
 }
 
-/* ========== 每月統計 ========== */
+/* ========== 每月明細 ========== */
 
 .monthBody {
   display: flex;
@@ -332,103 +395,8 @@
   animation: monthFadeIn var(--dur-slow) var(--ease-out) both;
 }
 
-.summaryGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-
-.summaryTile {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.85rem 1rem;
-  border-radius: var(--radius-md);
-  background-color: var(--field-bg);
-}
-
-.summaryLabel {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.summaryValue {
-  overflow: hidden;
-  font-size: 1.3rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--foreground);
-}
-
 .incomeText {
   color: #4f7a4e;
-}
-
-.negativeText {
-  color: #b4533f;
-}
-
-.breakdown {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.breakdownRow {
-  display: grid;
-  grid-template-columns: 8.5rem 1fr auto;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.breakdownName {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.88rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.breakdownBar {
-  height: 10px;
-  overflow: hidden;
-  border-radius: 999px;
-  background-color: var(--surface-soft);
-}
-
-.breakdownFill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background-color: var(--cat-color);
-  transform-origin: left center;
-  animation: growBar 600ms var(--ease-out) both;
-}
-
-.breakdownAmount {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  font-size: 0.88rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.breakdownAmount small {
-  min-width: 2.4em;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-align: right;
-  color: var(--muted);
 }
 
 /* ========== 明細列表 ========== */
@@ -516,11 +484,6 @@
   color: var(--cat-color);
 }
 
-.breakdownName .recordIcon {
-  width: 26px;
-  height: 26px;
-}
-
 .recordText {
   display: flex;
   flex: 1;
@@ -542,6 +505,28 @@
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.recordNew {
+  /* 剛記的那筆：從右邊滑進來，底色閃一下再退掉 */
+  animation: recordArrive 1400ms var(--ease-out) both;
+}
+
+@keyframes recordArrive {
+  0% {
+    opacity: 0;
+    transform: translateX(24px);
+    background-color: rgba(184, 126, 107, 0.28);
+  }
+
+  20% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    background-color: transparent;
+  }
 }
 
 .recordAmount {
@@ -652,6 +637,170 @@
   color: var(--muted);
 }
 
+/* ========== 分類管理 ========== */
+
+.manageGrid {
+  display: grid;
+  /* 130px 在手機彈窗裡剛好兩欄，二十幾個分類不用滑很久 */
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.5rem;
+}
+
+.manageItem {
+  display: flex;
+  gap: 0.3rem;
+  animation: chipEnter 320ms var(--ease-out) both;
+  transition: opacity var(--dur-base) ease;
+}
+
+.manageToggle {
+  display: flex;
+  flex: 1;
+  /* 沒有 min-width: 0 的話，旁邊多一顆刪除鈕時名稱會把整格撐出去 */
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--cat-color);
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--cat-color) 8%, var(--field-bg));
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+
+.manageToggle:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.manageText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+/* 名稱與狀態上下排：兩欄時每格很窄，橫排會把「宵夜點心」截成「宵夜…」 */
+.manageName {
+  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manageState {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--cat-color);
+}
+
+/* 隱藏的分類：虛線框、變淡，跟顯示中的一眼分開 */
+.manageItemHidden .manageToggle {
+  border-style: dashed;
+  border-color: var(--field-line-strong);
+  background-color: transparent;
+  opacity: 0.55;
+}
+
+.manageItemHidden .manageState {
+  color: var(--muted);
+}
+
+/* 刪除鈕放在分類旁邊而不是浮在角落：浮出去的部分會撐出彈窗，手機上出現橫向捲軸 */
+.manageDelete {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  border: 1.5px solid rgba(180, 83, 63, 0.3);
+  border-radius: 12px;
+  background-color: #fff6f3;
+  color: #b4533f;
+  cursor: pointer;
+}
+
+.manageDelete:hover {
+  background-color: #b4533f;
+  color: #ffffff;
+}
+
+.previewChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.3rem;
+  border: 1.5px solid var(--cat-color);
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--cat-color) 10%, var(--field-bg));
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: border-color var(--dur-base) ease, background-color var(--dur-base) ease;
+}
+
+.previewChip .categoryIcon {
+  width: 26px;
+  height: 26px;
+}
+
+.iconChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 0.4rem;
+}
+
+.iconChoice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border: 1.5px solid var(--field-line);
+  border-radius: 10px;
+  background-color: var(--field-bg);
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.iconChoiceActive {
+  border-color: var(--cat-color);
+  background-color: var(--cat-color);
+  color: #ffffff;
+}
+
+.colorChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.colorChoice {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--field-bg);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--field-line);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast) ease;
+}
+
+.colorChoiceActive {
+  box-shadow: 0 0 0 2.5px var(--foreground);
+  transform: scale(1.1);
+}
+
+.addCategoryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
 /* ========== 動畫 ========== */
 
 @keyframes monthFadeIn {
@@ -666,19 +815,12 @@
   }
 }
 
-@keyframes growBar {
-  from {
-    transform: scaleX(0);
-  }
-
-  to {
-    transform: scaleX(1);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .monthBody,
-  .breakdownFill {
+  .categoryChip,
+  .categoryChipActive .categoryIcon,
+  .recordNew,
+  .manageItem {
     animation: none;
   }
 
@@ -713,19 +855,6 @@
 
   .categoryChip {
     min-height: 64px;
-  }
-
-  .summaryTile {
-    padding: 0.7rem 0.75rem;
-  }
-
-  .summaryValue {
-    font-size: 1.05rem;
-  }
-
-  .breakdownRow {
-    grid-template-columns: 6.5rem 1fr auto;
-    gap: 0.5rem;
   }
 
   .recordRow {

@@ -30,7 +30,8 @@ service cloud.firestore {
         'courseNotes',
         'todos',
         'expenseRecords',
-        'expenseAccounts'
+        'expenseAccounts',
+        'expenseSettings'
       ];
     }
 

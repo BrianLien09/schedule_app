@@ -16,6 +16,7 @@ export const PERSONAL_COLLECTIONS = {
   todos: 'todos',
   expenseRecords: 'expenseRecords',
   expenseAccounts: 'expenseAccounts',
+  expenseSettings: 'expenseSettings',
 } as const;
 
 export type PersonalCollectionName =

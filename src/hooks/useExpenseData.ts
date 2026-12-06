@@ -8,37 +8,47 @@ import {
 } from '@/services/firestoreService';
 import { PERSONAL_COLLECTIONS, type PersonalCollectionName } from '@/services/firestoreCollections';
 import { hasWriteAccess } from '@/config/permissions';
-import type {
-  ExpenseAccount,
-  ExpenseAccountInput,
-  ExpenseRecord,
-  ExpenseRecordInput,
+import {
+  DEFAULT_EXPENSE_SETTINGS,
+  EXPENSE_SETTINGS_DOC_ID,
+  type ExpenseAccount,
+  type ExpenseAccountInput,
+  type ExpenseRecord,
+  type ExpenseRecordInput,
+  type ExpenseSettings,
 } from '@/data/expenses';
+
+/** 設定文件存的欄位都可能缺（舊版本或手動刪過），讀進來時逐一補預設值 */
+type StoredSettings = Partial<ExpenseSettings> & { id: string };
 
 interface UseExpenseDataResult {
   records: ExpenseRecord[];
   accounts: ExpenseAccount[];
+  settings: ExpenseSettings;
   loading: boolean;
   loadError: string | null;
   canEdit: boolean;
-  addRecord: (input: ExpenseRecordInput) => Promise<void>;
+  /** 回傳新紀錄的 id，畫面用來替剛記的那一筆加進場動畫 */
+  addRecord: (input: ExpenseRecordInput) => Promise<string>;
   updateRecord: (id: string, input: ExpenseRecordInput) => Promise<void>;
   deleteRecord: (id: string) => Promise<void>;
   saveAccount: (input: ExpenseAccountInput, existing?: ExpenseAccount) => Promise<void>;
   deleteAccount: (id: string) => Promise<void>;
   togglePaidStatement: (account: ExpenseAccount, statementDate: string) => Promise<void>;
+  saveSettings: (patch: Partial<ExpenseSettings>) => Promise<void>;
 }
 
 /**
  * 記帳資料 Hook
  *
- * 收支與帳戶都放在 /users/{uid}/ 個人路徑，即時訂閱兩個 collection。
- * 兩邊都回來（成功或失敗）才結束 loading，避免先畫出空帳戶又跳出來。
+ * 收支、帳戶、設定都放在 /users/{uid}/ 個人路徑，即時訂閱三個 collection。
+ * 全部都回來（成功或失敗）才結束 loading，避免先畫出空帳戶又跳出來。
  */
 export function useExpenseData(): UseExpenseDataResult {
   const { user } = useAuth();
   const [records, setRecords] = useState<ExpenseRecord[]>([]);
   const [accounts, setAccounts] = useState<ExpenseAccount[]>([]);
+  const [settings, setSettings] = useState<ExpenseSettings>(DEFAULT_EXPENSE_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [loadErrors, setLoadErrors] = useState<Record<string, string>>({});
   const canEdit = hasWriteAccess(user?.email);
@@ -50,6 +60,7 @@ export function useExpenseData(): UseExpenseDataResult {
       startTransition(() => {
         setRecords([]);
         setAccounts([]);
+        setSettings(DEFAULT_EXPENSE_SETTINGS);
         setLoadErrors({});
         setLoading(false);
       });
@@ -70,7 +81,7 @@ export function useExpenseData(): UseExpenseDataResult {
     ): void => {
       const finish = (): void => {
         settled.add(collection);
-        if (settled.size === 2) setLoading(false);
+        if (settled.size === 3) setLoading(false);
       };
       const failed = (): void => {
         setLoadErrors((previous) => ({ ...previous, [collection]: `${label}讀取失敗` }));
@@ -97,6 +108,14 @@ export function useExpenseData(): UseExpenseDataResult {
       const normalized = data.map((account) => ({ ...account, paidStatements: account.paidStatements ?? [] }));
       setAccounts(normalized.sort((a, b) => a.createdAt - b.createdAt));
     });
+    subscribe<StoredSettings>(PERSONAL_COLLECTIONS.expenseSettings, '記帳設定', (data) => {
+      const stored = data.find((item) => item.id === EXPENSE_SETTINGS_DOC_ID);
+      setSettings({
+        customCategories: stored?.customCategories ?? [],
+        hiddenCategoryIds: stored?.hiddenCategoryIds ?? [],
+        monthlyBudget: stored?.monthlyBudget ?? 0,
+      });
+    });
 
     return () => subscriptions.forEach((unsubscribe) => unsubscribe());
   }, [user]);
@@ -109,10 +128,11 @@ export function useExpenseData(): UseExpenseDataResult {
   }, [user, canEdit]);
 
   // ========== 收支紀錄 ==========
-  const addRecord = useCallback(async (input: ExpenseRecordInput): Promise<void> => {
+  const addRecord = useCallback(async (input: ExpenseRecordInput): Promise<string> => {
     const uid = requireUid();
     const id = crypto.randomUUID();
     await setDocument(uid, PERSONAL_COLLECTIONS.expenseRecords, id, { ...input, id, timestamp: Date.now() });
+    return id;
   }, [requireUid]);
 
   const updateRecord = useCallback(async (id: string, input: ExpenseRecordInput): Promise<void> => {
@@ -161,9 +181,20 @@ export function useExpenseData(): UseExpenseDataResult {
     await updateDocument(requireUid(), PERSONAL_COLLECTIONS.expenseAccounts, account.id, { paidStatements: next });
   }, [requireUid]);
 
+  // ========== 記帳設定 ==========
+  // 整份覆寫而不是 updateDocument：第一次存的時候文件還不存在，update 會失敗
+  const saveSettings = useCallback(async (patch: Partial<ExpenseSettings>): Promise<void> => {
+    const next: ExpenseSettings = { ...settings, ...patch };
+    await setDocument(requireUid(), PERSONAL_COLLECTIONS.expenseSettings, EXPENSE_SETTINGS_DOC_ID, {
+      id: EXPENSE_SETTINGS_DOC_ID,
+      ...next,
+    });
+  }, [requireUid, settings]);
+
   return {
     records,
     accounts,
+    settings,
     loading,
     loadError: Object.values(loadErrors).join('、') || null,
     canEdit,
@@ -173,5 +204,6 @@ export function useExpenseData(): UseExpenseDataResult {
     saveAccount,
     deleteAccount,
     togglePaidStatement,
+    saveSettings,
   };
 }

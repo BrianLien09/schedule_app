@@ -1,19 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useExpenseData } from '@/hooks/useExpenseData';
 import { useToast } from '@/context/ToastContext';
 import { useConfirm } from '@/context/ConfirmContext';
-import type { ExpenseAccount, ExpenseRecord } from '@/data/expenses';
+import { allCategories, type ExpenseAccount, type ExpenseCategory, type ExpenseRecord } from '@/data/expenses';
 import { LoadingSpinner } from '@/components/shared/Loading';
 import DataReadError from '@/components/shared/DataReadError';
 import { EditorSegmented } from '@/components/shared/EditorForm';
 import { formatMoney } from '@/utils/expenses';
+import { exportExpenseExcel } from '@/utils/expenseExport';
 import { monthKeyOf } from '@/utils/pickerDateTime';
 import ExpenseRecordForm from './ExpenseRecordForm';
 import ExpenseRecordEditor from './ExpenseRecordEditor';
 import ExpenseMonthView from './ExpenseMonthView';
 import ExpenseAccountEditor from './ExpenseAccountEditor';
+import ExpenseCategoryManager from './ExpenseCategoryManager';
 import ExpenseAccountPanel, { PaymentReminders, useCreditCardStatuses } from './ExpenseAccountPanel';
 import styles from './Expense.module.css';
 
@@ -32,6 +34,7 @@ export default function ExpenseManager() {
   const {
     records,
     accounts,
+    settings,
     loading,
     loadError,
     canEdit,
@@ -41,16 +44,23 @@ export default function ExpenseManager() {
     saveAccount,
     deleteAccount,
     togglePaidStatement,
+    saveSettings,
   } = useExpenseData();
   const { toast } = useToast();
   const { confirm } = useConfirm();
   const statuses = useCreditCardStatuses(accounts, records);
+  const categories = useMemo(() => allCategories(settings), [settings]);
 
   // ========== 畫面狀態 ==========
   const [tab, setTab] = useState<ExpenseTab>('records');
   const [monthKey, setMonthKey] = useState(() => monthKeyOf(new Date()));
   const [editingRecord, setEditingRecord] = useState<ExpenseRecord | null>(null);
   const [accountDialog, setAccountDialog] = useState<AccountDialog>(null);
+  const [managingCategories, setManagingCategories] = useState(false);
+  // 剛記下的那筆 id 與列印次數：列表高亮、收據重新列印都靠這兩個
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [printCount, setPrintCount] = useState(0);
+  const [exporting, setExporting] = useState(false);
 
   // ========== 事件處理 ==========
   const handleDeleteRecord = async (record: ExpenseRecord): Promise<boolean> => {
@@ -82,6 +92,26 @@ export default function ExpenseManager() {
     await deleteAccount(account.id);
     toast.success('帳戶已刪除');
     return true;
+  };
+
+  const handleDeleteCategory = (category: ExpenseCategory): Promise<boolean> => confirm({
+    title: '刪除分類',
+    message: `確定要刪除「${category.name}」嗎？已經記在這個分類的紀錄會改顯示為「其他」。`,
+    confirmText: '刪除',
+    danger: true,
+  });
+
+  const handleSaveBudget = async (amount: number): Promise<void> => {
+    await saveSettings({ monthlyBudget: amount });
+    toast.success(amount > 0 ? `每月預算設為 ${formatMoney(amount)}` : '已取消每月預算');
+  };
+
+  const handleExport = (monthRecords: ExpenseRecord[]): void => {
+    setExporting(true);
+    exportExpenseExcel(monthRecords, categories, accounts, monthKey)
+      .then(() => toast.success('Excel 已下載'))
+      .catch(() => toast.error('匯出失敗，請稍後再試'))
+      .finally(() => setExporting(false));
   };
 
   const handleTogglePaid = (account: ExpenseAccount, statementDate: string): void => {
@@ -118,15 +148,19 @@ export default function ExpenseManager() {
             <h2 className={styles.panelTitle}>快速記一筆</h2>
             <ExpenseRecordForm
               accounts={accounts}
+              settings={settings}
+              onManageCategories={() => setManagingCategories(true)}
               submitLabel="記一筆"
               keepAfterSubmit
               compactDate
               disabled={!canEdit}
               onSubmit={async (input) => {
-                await addRecord(input);
+                const id = await addRecord(input);
                 toast.success(`已記下 ${formatMoney(input.amount)}`);
                 // 補記其他月份時，下方明細跟著跳到那個月，才看得到剛記的那筆
                 setMonthKey(input.date.slice(0, 7));
+                setHighlightId(id);
+                setPrintCount((count) => count + 1);
               }}
             />
           </section>
@@ -134,9 +168,17 @@ export default function ExpenseManager() {
           <ExpenseMonthView
             records={records}
             accounts={accounts}
+            categories={categories}
             monthKey={monthKey}
-            onMonthChange={setMonthKey}
+            onMonthChange={(next) => { setMonthKey(next); setHighlightId(null); }}
             onSelectRecord={setEditingRecord}
+            highlightId={highlightId}
+            printCount={printCount}
+            budget={settings.monthlyBudget}
+            canEdit={canEdit}
+            onSaveBudget={handleSaveBudget}
+            onExport={handleExport}
+            exporting={exporting}
           />
         </div>
       ) : (
@@ -157,6 +199,7 @@ export default function ExpenseManager() {
         <ExpenseRecordEditor
           record={editingRecord}
           accounts={accounts}
+          settings={settings}
           canEdit={canEdit}
           onSave={async (id, input) => {
             await updateRecord(id, input);
@@ -164,6 +207,16 @@ export default function ExpenseManager() {
           }}
           onDelete={handleDeleteRecord}
           onClose={() => setEditingRecord(null)}
+        />
+      )}
+
+      {managingCategories && (
+        <ExpenseCategoryManager
+          settings={settings}
+          canEdit={canEdit}
+          onSave={saveSettings}
+          onConfirmDelete={handleDeleteCategory}
+          onClose={() => setManagingCategories(false)}
         />
       )}
 

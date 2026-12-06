@@ -4,17 +4,19 @@ import { useRef, useState, type CSSProperties, type FormEvent, type ReactNode } 
 import {
   CASH_ACCOUNT_ID,
   CASH_ACCOUNT_LABEL,
-  EXPENSE_CATEGORIES,
+  allCategories,
   findExpenseCategory,
   type ExpenseAccount,
   type ExpenseKind,
   type ExpenseRecordInput,
+  type ExpenseSettings,
 } from '@/data/expenses';
 import { EditorField, EditorSegmented } from '@/components/shared/EditorForm';
 import DatePicker from '@/components/shared/pickers/DatePicker';
 import { PillGroup } from '@/components/shared/pickers/OptionPicker';
 import { localDateKey } from '@/utils/agenda';
-import { validateExpenseRecord } from '@/utils/expenses';
+import { validateExpenseRecord, visibleCategories } from '@/utils/expenses';
+import { TagIcon } from '@/components/shared/Icons';
 import ExpenseCategoryIcon from './ExpenseCategoryIcon';
 import formStyles from '@/components/shared/EditorForm.module.css';
 import styles from './Expense.module.css';
@@ -29,6 +31,8 @@ const KIND_OPTIONS: { value: ExpenseKind; label: string }[] = [
 
 interface ExpenseRecordFormProps {
   accounts: ExpenseAccount[];
+  /** 自訂分類與隱藏設定 */
+  settings: ExpenseSettings;
   initial?: ExpenseRecordInput;
   submitLabel: string;
   /** 快速記帳：送出後清空金額與備註，但保留分類、帳戶、日期，方便連續記好幾筆 */
@@ -39,10 +43,13 @@ interface ExpenseRecordFormProps {
   onSubmit: (input: ExpenseRecordInput) => Promise<void>;
   /** 送出按鈕左邊的額外按鈕，例如編輯彈窗的刪除 */
   extraAction?: ReactNode;
+  /** 有傳才顯示「管理分類」按鈕，編輯彈窗裡不需要 */
+  onManageCategories?: () => void;
 }
 
 export default function ExpenseRecordForm({
   accounts,
+  settings,
   initial,
   submitLabel,
   keepAfterSubmit,
@@ -50,12 +57,16 @@ export default function ExpenseRecordForm({
   disabled,
   onSubmit,
   extraAction,
+  onManageCategories,
 }: ExpenseRecordFormProps) {
   // ========== 表單狀態 ==========
   const [kind, setKind] = useState<ExpenseKind>(initial?.kind ?? 'expense');
   // 金額用字串存，輸入到一半（空白）時不會被轉成 0
   const [amountText, setAmountText] = useState(initial ? String(initial.amount) : '');
-  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? 'lunch');
+  // 預設選第一個沒被隱藏的分類，使用者把「午餐」藏起來後就不會一進來就選到它
+  const [categoryId, setCategoryId] = useState(
+    () => initial?.categoryId ?? visibleCategories(settings, 'expense')[0]?.id ?? 'other',
+  );
   const [accountId, setAccountId] = useState(initial?.accountId ?? CASH_ACCOUNT_ID);
   const [date, setDate] = useState(initial?.date ?? localDateKey(new Date()));
   const [note, setNote] = useState(initial?.note ?? '');
@@ -64,7 +75,8 @@ export default function ExpenseRecordForm({
   const [error, setError] = useState('');
   const amountRef = useRef<HTMLInputElement>(null);
 
-  const categories = EXPENSE_CATEGORIES.filter((category) => category.kind === kind);
+  const categoryList = allCategories(settings);
+  const categories = visibleCategories(settings, kind, initial?.categoryId);
   // 帳戶被刪掉的舊紀錄仍保留原本的選項，編輯時才不會被默默改成現金
   const accountOptions = [
     { value: CASH_ACCOUNT_ID, label: CASH_ACCOUNT_LABEL },
@@ -79,8 +91,8 @@ export default function ExpenseRecordForm({
   const changeKind = (next: ExpenseKind): void => {
     setKind(next);
     setError('');
-    if (findExpenseCategory(categoryId).kind !== next) {
-      setCategoryId(next === 'expense' ? 'lunch' : 'salary');
+    if (findExpenseCategory(categoryId, categoryList).kind !== next) {
+      setCategoryId(visibleCategories(settings, next)[0]?.id ?? (next === 'expense' ? 'other' : 'income-other'));
     }
   };
 
@@ -96,7 +108,7 @@ export default function ExpenseRecordForm({
       date,
       note: note.trim(),
     };
-    const failure = validateExpenseRecord(input);
+    const failure = validateExpenseRecord(input, categoryList);
     if (failure) {
       setError(failure);
       amountRef.current?.focus();
@@ -148,11 +160,20 @@ export default function ExpenseRecordForm({
         </label>
       </div>
 
-      <EditorField label="分類">
-        <div className={styles.categoryGrid} role="group" aria-label="分類">
-          {categories.map((category) => {
+      <div className={styles.categorySection}>
+        <div className={styles.categoryHeader}>
+          <span className={formStyles.label}>分類</span>
+          {onManageCategories && (
+            <button type="button" className={styles.linkButton} onClick={onManageCategories}>
+              <TagIcon size={14} />管理分類
+            </button>
+          )}
+        </div>
+        {/* 切換收支時換 key，整排按鈕重新錯開進場，看得出分類換了一組 */}
+        <div key={kind} className={styles.categoryGrid} role="group" aria-label="分類">
+          {categories.map((category, index) => {
             const selected = category.id === categoryId;
-            const style: CategoryStyle = { '--cat-color': category.color };
+            const style: CategoryStyle = { '--cat-color': category.color, animationDelay: `${Math.min(index, 12) * 18}ms` };
             return (
               <button
                 key={category.id}
@@ -171,7 +192,7 @@ export default function ExpenseRecordForm({
             );
           })}
         </div>
-      </EditorField>
+      </div>
 
       <EditorField label="付款方式" hint={accounts.length === 0 ? '到「帳戶與卡片」新增銀行帳戶或信用卡後，就能選擇用哪張卡付款' : undefined}>
         <PillGroup ariaLabel="付款方式" options={accountOptions} value={accountId} onChange={setAccountId} disabled={busy || disabled} />
