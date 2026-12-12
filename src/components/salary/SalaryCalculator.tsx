@@ -262,6 +262,7 @@ export default function SalaryCalculator() {
     const hours = parseFloat(workHours) || 0;
     const newRecord: SalaryRecord = {
       ...currentRecord,
+      shiftCategory: currentRecord.shiftCategory?.trim() ?? '',
       roleName: getWorkRoleLabel(currentRecord.role, roles, currentRecord.roleName),
       workHours: hours,
       id: Date.now().toString(),
@@ -464,6 +465,8 @@ export default function SalaryCalculator() {
     try {
       await updateRecord(editingRecord.id, {
         ...editingRecord,
+        // 臨時班別是手打的，前後空白去掉，表格才不會多出看不見的字
+        shiftCategory: editingRecord.shiftCategory?.trim() ?? '',
         workHours: hours,
       });
       toast.success('已儲存變更');
@@ -818,7 +821,6 @@ export default function SalaryCalculator() {
               workHours={workHours}
               setWorkHours={setWorkHours}
               roles={roles}
-              shiftCategoryOptions={shiftCategoryOptions}
               templates={templates}
               importMonth={importMonth}
               setImportMonth={setImportMonth}

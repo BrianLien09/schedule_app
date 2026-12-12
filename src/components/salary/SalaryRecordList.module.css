@@ -294,6 +294,12 @@
   box-shadow: 0 0 0 3px rgba(184, 126, 107, 0.2);
 }
 
+/* 套用範本的班別只顯示不給改，淡化讓人一眼看出是唯讀 */
+.recordEditGroup input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .recordEditActions {
   display: flex;
   gap: 0.75rem;

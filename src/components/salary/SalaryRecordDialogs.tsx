@@ -1,6 +1,6 @@
 'use client';
 
-import type { Dispatch, SetStateAction } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import type { SalaryRecord } from '@/hooks/useSalaryData';
 import { getWorkRoleLabel, type RoleType, type WorkRole } from '@/data/workRoles';
 import Modal, { ModalContent } from '@/components/shared/Modal';
@@ -36,6 +36,39 @@ interface SalaryRecordDialogsProps {
   onBatchEditHourlyRate: () => void;
   isSavingBatchEdit: boolean;
   onCancelBatchEdit: () => void;
+}
+
+interface ShiftCategoryEditFieldProps {
+  value: string;
+  templateNames: string[];
+  onChange: (value: string) => void;
+}
+
+/**
+ * 編輯彈窗的班別欄位
+ *
+ * 套過範本的記錄只顯示範本名稱；臨時班才給輸入框。
+ * 模式在彈窗打開時決定一次就固定，不然打字剛好打出範本名稱時，輸入框會突然變成不能改。
+ */
+function ShiftCategoryEditField({ value, templateNames, onChange }: ShiftCategoryEditFieldProps) {
+  const [isTemplateShift] = useState(() => value !== '' && templateNames.includes(value));
+
+  return (
+    <div className={styles.recordEditGroup}>
+      <label htmlFor="edit-record-shift-category">
+        {isTemplateShift ? '班別（依範本）' : '臨時班別（選填）'}
+      </label>
+      <input
+        id="edit-record-shift-category"
+        type="text"
+        maxLength={30}
+        value={value}
+        disabled={isTemplateShift}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="例：期末加課"
+      />
+    </div>
+  );
 }
 
 /** 集中管理薪資單筆與批次編輯彈窗，讓清單元件只負責列表呈現。 */
@@ -176,6 +209,12 @@ export default function SalaryRecordDialogs({
                   />
                 </div>
               </div>
+
+              <ShiftCategoryEditField
+                value={editingRecord.shiftCategory || ''}
+                templateNames={shiftCategoryOptions}
+                onChange={(shiftCategory) => setEditingRecord({ ...editingRecord, shiftCategory })}
+              />
 
               <div className={styles.recordEditActions}>
                 <button

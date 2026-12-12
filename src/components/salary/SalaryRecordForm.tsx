@@ -36,7 +36,6 @@ interface SalaryRecordFormProps {
   workHours: string;
   setWorkHours: (val: string) => void;
   roles: WorkRole[];
-  shiftCategoryOptions: string[];
   templates: ShiftTemplate[];
   importMonth: string;
   setImportMonth: (val: string) => void;
@@ -55,7 +54,6 @@ export default function SalaryRecordForm({
   workHours,
   setWorkHours,
   roles,
-  shiftCategoryOptions,
   templates,
   importMonth,
   setImportMonth,
@@ -213,21 +211,21 @@ export default function SalaryRecordForm({
         </div>
 
         <div className={styles.areaCategory}>
-          <EditorField label="班別（選填）" htmlFor="salary-shift-category">
-            <select
+          {/* 範本已經決定班別名稱，就只顯示不給改；沒套範本的臨時班才需要自己打名稱 */}
+          <EditorField label={isTemplateApplied ? '班別（依範本）' : '臨時班別（選填）'} htmlFor="salary-shift-category">
+            <input
               id="salary-shift-category"
-              className={`${editorStyles.control} ${editorStyles.select}`}
+              className={editorStyles.control}
+              type="text"
+              maxLength={30}
               value={currentRecord.shiftCategory || ''}
+              disabled={isTemplateApplied}
               onChange={(e) => {
                 const value = e.target.value;
                 setCurrentRecord((prev) => ({ ...prev, shiftCategory: value }));
               }}
-            >
-              <option value="">無班別</option>
-              {shiftCategoryOptions.map((category) => (
-                <option key={category} value={category}>{category}</option>
-              ))}
-            </select>
+              placeholder="例：期末加課"
+            />
           </EditorField>
         </div>
       </div>
