@@ -1,4 +1,4 @@
-:HL["/schedule_app/_next/static/chunks/5512a79318424caa.css","style"]
-:HL["/schedule_app/_next/static/chunks/459efb559fc763a6.css","style"]
+:HL["/schedule_app/_next/static/chunks/19b7478664a19092.css","style"]
+:HL["/schedule_app/_next/static/chunks/a13f663cb0d09702.css","style"]
 :HL["/schedule_app/_next/static/media/8495c7a64396f454-s.p.ad066a9e.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
-0:{"buildId":"HRL2VhPhQ04rCwbvX7PQO","tree":{"name":"","paramType":null,"paramKey":"","hasRuntimePrefetch":false,"slots":{"children":{"name":"schedule","paramType":null,"paramKey":"schedule","hasRuntimePrefetch":false,"slots":{"children":{"name":"__PAGE__","paramType":null,"paramKey":"__PAGE__","hasRuntimePrefetch":false,"slots":null,"isRootLayout":false}},"isRootLayout":false}},"isRootLayout":true},"staleTime":300}
+0:{"buildId":"tVyf0tAcDULzX2_el-Z0s","tree":{"name":"","paramType":null,"paramKey":"","hasRuntimePrefetch":false,"slots":{"children":{"name":"schedule","paramType":null,"paramKey":"schedule","hasRuntimePrefetch":false,"slots":{"children":{"name":"__PAGE__","paramType":null,"paramKey":"__PAGE__","hasRuntimePrefetch":false,"slots":null,"isRootLayout":false}},"isRootLayout":false}},"isRootLayout":true},"staleTime":300}
