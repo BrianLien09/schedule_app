@@ -120,6 +120,47 @@ export function groupRecordsByDate(records: ExpenseRecord[]): RecordDayGroup[] {
   return groups;
 }
 
+/**
+ * 某個分類最近一次記的金額，沒記過回傳 null
+ *
+ * 用「最後記下的那筆」（timestamp 最大）而不是日期最新的：補記上個月的帳不該蓋掉最近的習慣金額，
+ * 早餐最近都吃 65 就帶 65。
+ */
+export function lastAmountForCategory(records: ExpenseRecord[], categoryId: string): number | null {
+  let latest: ExpenseRecord | null = null;
+  for (const record of records) {
+    if (record.categoryId !== categoryId) continue;
+    if (!latest || record.timestamp > latest.timestamp) latest = record;
+  }
+  return latest ? latest.amount : null;
+}
+
+/** 點分類時建議帶入的金額，以及它是從哪來的（畫面上的小標要寫「預設」或「上次」） */
+export interface AmountSuggestion {
+  amount: number;
+  source: 'default' | 'last';
+}
+
+/** 預設金額優先；沒設定才看這個分類上一筆記了多少；兩個都沒有就不帶 */
+export function suggestedAmount(
+  categoryId: string,
+  defaultAmounts: Record<string, number>,
+  records: ExpenseRecord[],
+): AmountSuggestion | null {
+  const preset = defaultAmounts[categoryId];
+  if (preset && preset > 0) return { amount: preset, source: 'default' };
+  const last = lastAmountForCategory(records, categoryId);
+  return last === null ? null : { amount: last, source: 'last' };
+}
+
+/** 預設金額欄位的檢查：空白代表不設定，其餘要是 1 ～ 8 位數的正整數 */
+export function validateDefaultAmount(text: string): string | null {
+  if (text.trim() === '') return null;
+  if (!/^\d{1,8}$/.test(text.trim())) return '請輸入 8 位數以內的整數';
+  if (Number(text) <= 0) return '金額要大於 0，不設定就留空';
+  return null;
+}
+
 // ========== 分類管理 ==========
 
 /**

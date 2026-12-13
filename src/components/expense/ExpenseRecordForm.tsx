@@ -1,30 +1,20 @@
 'use client';
 
 import { useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import {
-  CASH_ACCOUNT_ID,
-  CASH_ACCOUNT_LABEL,
-  allCategories,
-  findExpenseCategory,
-  type ExpenseAccount,
-  type ExpenseKind,
-  type ExpenseRecordInput,
-  type ExpenseSettings,
-} from '@/data/expenses';
+import type { ExpenseAccount, ExpenseKind, ExpenseRecord, ExpenseRecordInput, ExpenseSettings } from '@/data/expenses';
+import { useExpenseDraft } from '@/hooks/useExpenseDraft';
 import { EditorField, EditorSegmented } from '@/components/shared/EditorForm';
 import DatePicker from '@/components/shared/pickers/DatePicker';
 import { PillGroup } from '@/components/shared/pickers/OptionPicker';
-import { localDateKey } from '@/utils/agenda';
-import { validateExpenseRecord, visibleCategories } from '@/utils/expenses';
-import { TagIcon } from '@/components/shared/Icons';
+import { ChevronLeftIcon, ChevronRightIcon, TagIcon, WalletIcon } from '@/components/shared/Icons';
 import ExpenseCategoryIcon from './ExpenseCategoryIcon';
 import formStyles from '@/components/shared/EditorForm.module.css';
 import styles from './Expense.module.css';
 
 /** CSS 自訂屬性不在 CSSProperties 內，交集型別讓每顆分類按鈕帶自己的顏色 */
-type CategoryStyle = CSSProperties & Record<'--cat-color', string>;
+export type CategoryStyle = CSSProperties & Record<'--cat-color', string>;
 
-const KIND_OPTIONS: { value: ExpenseKind; label: string }[] = [
+export const KIND_OPTIONS: { value: ExpenseKind; label: string }[] = [
   { value: 'expense', label: '支出' },
   { value: 'income', label: '收入' },
 ];
@@ -34,6 +24,8 @@ interface ExpenseRecordFormProps {
   /** 自訂分類與隱藏設定 */
   settings: ExpenseSettings;
   initial?: ExpenseRecordInput;
+  /** 傳入既有紀錄時，點分類會自動帶入那個分類上次的金額（快速記帳用） */
+  records?: ExpenseRecord[];
   submitLabel: string;
   /** 快速記帳：送出後清空金額與備註，但保留分類、帳戶、日期，方便連續記好幾筆 */
   keepAfterSubmit?: boolean;
@@ -45,12 +37,15 @@ interface ExpenseRecordFormProps {
   extraAction?: ReactNode;
   /** 有傳才顯示「管理分類」按鈕，編輯彈窗裡不需要 */
   onManageCategories?: () => void;
+  /** 有傳才顯示「預設金額」連結，跳到預設金額管理頁 */
+  onManageDefaults?: () => void;
 }
 
 export default function ExpenseRecordForm({
   accounts,
   settings,
   initial,
+  records,
   submitLabel,
   keepAfterSubmit,
   compactDate,
@@ -58,77 +53,22 @@ export default function ExpenseRecordForm({
   onSubmit,
   extraAction,
   onManageCategories,
+  onManageDefaults,
 }: ExpenseRecordFormProps) {
   // ========== 表單狀態 ==========
-  const [kind, setKind] = useState<ExpenseKind>(initial?.kind ?? 'expense');
-  // 金額用字串存，輸入到一半（空白）時不會被轉成 0
-  const [amountText, setAmountText] = useState(initial ? String(initial.amount) : '');
-  // 預設選第一個沒被隱藏的分類，使用者把「午餐」藏起來後就不會一進來就選到它
-  const [categoryId, setCategoryId] = useState(
-    () => initial?.categoryId ?? visibleCategories(settings, 'expense')[0]?.id ?? 'other',
-  );
-  const [accountId, setAccountId] = useState(initial?.accountId ?? CASH_ACCOUNT_ID);
-  const [date, setDate] = useState(initial?.date ?? localDateKey(new Date()));
-  const [note, setNote] = useState(initial?.note ?? '');
+  const draft = useExpenseDraft({ accounts, settings, initial, records });
   const [dateOpen, setDateOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const amountRef = useRef<HTMLInputElement>(null);
-
-  const categoryList = allCategories(settings);
-  const categories = visibleCategories(settings, kind, initial?.categoryId);
-  // 帳戶被刪掉的舊紀錄仍保留原本的選項，編輯時才不會被默默改成現金
-  const accountOptions = [
-    { value: CASH_ACCOUNT_ID, label: CASH_ACCOUNT_LABEL },
-    ...accounts.map((account) => ({ value: account.id, label: account.name })),
-    ...(accountId && !accounts.some((account) => account.id === accountId)
-      ? [{ value: accountId, label: '已刪除的帳戶' }]
-      : []),
-  ];
+  const locked = draft.busy || disabled;
 
   // ========== 事件處理 ==========
-  // 切換收支時分類一定要跟著換，不然會出現「收入／午餐」這種組合
-  const changeKind = (next: ExpenseKind): void => {
-    setKind(next);
-    setError('');
-    if (findExpenseCategory(categoryId, categoryList).kind !== next) {
-      setCategoryId(visibleCategories(settings, next)[0]?.id ?? (next === 'expense' ? 'other' : 'income-other'));
-    }
-  };
-
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
-    if (busy || disabled) return;
-
-    const input: ExpenseRecordInput = {
-      kind,
-      amount: Number(amountText),
-      categoryId,
-      accountId,
-      date,
-      note: note.trim(),
-    };
-    const failure = validateExpenseRecord(input, categoryList);
-    if (failure) {
-      setError(failure);
-      amountRef.current?.focus();
-      return;
-    }
-
-    setBusy(true);
-    setError('');
-    try {
-      await onSubmit(input);
-      if (keepAfterSubmit) {
-        setAmountText('');
-        setNote('');
-        amountRef.current?.focus();
-      }
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : '儲存失敗，請再試一次');
-    } finally {
-      setBusy(false);
-    }
+    if (disabled) return;
+    const saved = await draft.submit(onSubmit);
+    // 失敗把焦點拉回金額，成功且要連續記帳也回到金額，直接打下一筆
+    if (!saved || keepAfterSubmit) amountRef.current?.focus();
+    if (saved && keepAfterSubmit) draft.clearAmountAndNote();
   };
 
   // ========== 畫面 ==========
@@ -136,8 +76,8 @@ export default function ExpenseRecordForm({
     <form className={formStyles.form} onSubmit={(event) => { void submit(event); }}>
       {/* 金額放最上面、字最大：記帳最常改的就是這格 */}
       <div className={styles.amountRow}>
-        <EditorSegmented value={kind} options={KIND_OPTIONS} ariaLabel="收支類型" onChange={changeKind} />
-        <label className={`${styles.amountField} ${kind === 'income' ? styles.amountIncome : ''}`}>
+        <EditorSegmented value={draft.kind} options={KIND_OPTIONS} ariaLabel="收支類型" onChange={draft.changeKind} />
+        <label className={`${styles.amountField} ${draft.kind === 'income' ? styles.amountIncome : ''}`}>
           <span className={styles.amountPrefix} aria-hidden="true">$</span>
           <input
             ref={amountRef}
@@ -147,42 +87,55 @@ export default function ExpenseRecordForm({
             pattern="[0-9]*"
             aria-label="金額"
             placeholder="0"
-            value={amountText}
+            value={draft.amountText}
             // 送出中用唯讀而不是 disabled：disabled 的欄位無法 focus，記完一筆就不能直接接著輸入下一筆
-            readOnly={busy}
+            readOnly={draft.busy}
             disabled={disabled}
             onChange={(event) => {
-              // 只留數字，手機貼上「1,200」也能正確變成 1200
-              setAmountText(event.target.value.replace(/[^0-9]/g, '').slice(0, 8));
-              setError('');
+              const next = event.target.value;
+              // 金額是自動帶入的時候，接著打的數字代表新金額：65 後面打 80 要變 80，不是 6580。
+              // 不用「聚焦時全選」：滑鼠放開會把選取取消，而且欄位本來就有焦點時根本不會觸發
+              if (draft.amountAutoFilled && next.startsWith(draft.amountText) && next.length > draft.amountText.length) {
+                draft.setAmountText(next.slice(draft.amountText.length));
+                return;
+              }
+              draft.setAmountText(next);
             }}
           />
+          {draft.amountAutoFilled && <span key={draft.categoryId} className={styles.autoFillBadge}>{draft.autoFillSource === 'default' ? '預設金額' : '上次金額'}</span>}
         </label>
       </div>
 
       <div className={styles.categorySection}>
         <div className={styles.categoryHeader}>
           <span className={formStyles.label}>分類</span>
-          {onManageCategories && (
-            <button type="button" className={styles.linkButton} onClick={onManageCategories}>
-              <TagIcon size={14} />管理分類
-            </button>
-          )}
+          <span className={styles.categoryLinks}>
+            {onManageDefaults && (
+              <button type="button" className={styles.linkButton} onClick={onManageDefaults}>
+                <WalletIcon size={14} />預設金額
+              </button>
+            )}
+            {onManageCategories && (
+              <button type="button" className={styles.linkButton} onClick={onManageCategories}>
+                <TagIcon size={14} />管理分類
+              </button>
+            )}
+          </span>
         </div>
         {/* 切換收支時換 key，整排按鈕重新錯開進場，看得出分類換了一組 */}
-        <div key={kind} className={styles.categoryGrid} role="group" aria-label="分類">
-          {categories.map((category, index) => {
-            const selected = category.id === categoryId;
+        <div key={draft.kind} className={styles.categoryGrid} role="group" aria-label="分類">
+          {draft.categories.map((category, index) => {
+            const selected = category.id === draft.categoryId;
             const style: CategoryStyle = { '--cat-color': category.color, animationDelay: `${Math.min(index, 12) * 18}ms` };
             return (
               <button
                 key={category.id}
                 type="button"
                 aria-pressed={selected}
-                disabled={busy || disabled}
+                disabled={locked}
                 className={`${styles.categoryChip} ${selected ? styles.categoryChipActive : ''}`}
                 style={style}
-                onClick={() => { setCategoryId(category.id); setError(''); }}
+                onClick={() => draft.selectCategory(category.id)}
               >
                 <span className={styles.categoryIcon}>
                   <ExpenseCategoryIcon icon={category.icon} size={18} />
@@ -195,36 +148,57 @@ export default function ExpenseRecordForm({
       </div>
 
       <EditorField label="付款方式" hint={accounts.length === 0 ? '到「帳戶與卡片」新增銀行帳戶或信用卡後，就能選擇用哪張卡付款' : undefined}>
-        <PillGroup ariaLabel="付款方式" options={accountOptions} value={accountId} onChange={setAccountId} disabled={busy || disabled} />
+        <PillGroup ariaLabel="付款方式" options={draft.accountOptions} value={draft.accountId} onChange={draft.setAccountId} disabled={locked} />
       </EditorField>
 
       <div className={formStyles.row}>
-        <DatePicker
-          label="日期"
-          value={date}
-          onChange={setDate}
-          isOpen={dateOpen}
-          onOpenChange={setDateOpen}
-          compact={compactDate}
-          disabled={busy || disabled}
-        />
+        {/* 日期左右各一顆箭頭：以目前選的日期為準往前後一天，補記一整週的帳不用每次開月曆 */}
+        <div className={styles.dateStepper}>
+          <button
+            type="button"
+            className={styles.dayStep}
+            aria-label="前一天"
+            disabled={locked}
+            onClick={() => { draft.shiftDate(-1); setDateOpen(false); }}
+          >
+            <ChevronLeftIcon size={18} />
+          </button>
+          <DatePicker
+            label="日期"
+            value={draft.date}
+            onChange={draft.setDate}
+            isOpen={dateOpen}
+            onOpenChange={setDateOpen}
+            compact={compactDate}
+            disabled={locked}
+          />
+          <button
+            type="button"
+            className={styles.dayStep}
+            aria-label="後一天"
+            disabled={locked}
+            onClick={() => { draft.shiftDate(1); setDateOpen(false); }}
+          >
+            <ChevronRightIcon size={18} />
+          </button>
+        </div>
         <input
           className={formStyles.control}
           aria-label="備註"
           placeholder="備註（選填）"
           maxLength={100}
-          value={note}
-          disabled={busy || disabled}
-          onChange={(event) => setNote(event.target.value)}
+          value={draft.note}
+          disabled={locked}
+          onChange={(event) => draft.setNote(event.target.value)}
         />
       </div>
 
-      {error && <p className={formStyles.error} role="alert">{error}</p>}
+      {draft.error && <p className={formStyles.error} role="alert">{draft.error}</p>}
 
       <div className={formStyles.actions}>
         {extraAction}
-        <button type="submit" className={`${formStyles.btn} ${formStyles.btnSave}`} disabled={busy || disabled}>
-          {busy ? '儲存中…' : submitLabel}
+        <button type="submit" className={`${formStyles.btn} ${formStyles.btnSave}`} disabled={locked}>
+          {draft.busy ? '儲存中…' : submitLabel}
         </button>
       </div>
     </form>

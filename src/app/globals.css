@@ -486,9 +486,15 @@ textarea:focus-visible,
 }
 
 /* 區塊進場：用 --i 控制錯開延遲，列表項目可直接 style={{ '--i': index }} */
+/*
+ * fill-mode 用 backwards 而不是 both：
+ * both 會讓播完後仍停在 transform: translateY(0)，每個區塊都變成獨立的疊層，
+ * 裡面浮出來的月曆、下拉選單就會被下一個區塊蓋住（記帳頁電腦版月曆打不開就是這樣）。
+ * 終點本來就等於元素原本的樣子，播完放掉不會有任何視覺差異。
+ */
 .page-section-enter,
 .anim-enter {
-  animation: slideUp 420ms var(--ease-out) both;
+  animation: slideUp 420ms var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 50ms);
 }
 

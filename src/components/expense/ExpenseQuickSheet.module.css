@@ -1,0 +1,488 @@
+/*
+ * 手機版快速記帳抽屜
+ * 從底部滑上來的卡片：上面是金額與分類，下面是數字鍵盤，拇指不用離開下半部就能記完一筆。
+ */
+
+/* ========== 抽屜外框 ========== */
+
+/*
+ * 疊兩次 class 提高權重：Modal 自己的 .dialog 規則跟這裡同權重，
+ * 打包後兩份 CSS 的先後不固定，不加權重偶爾會被蓋回置中彈窗。
+ */
+.sheet.sheet {
+  /* 在 overlay 的 flex 裡把自己推到最底，看起來像從底部長出來的抽屜 */
+  margin-top: auto;
+  --modal-enter-offset: 64px;
+  --modal-enter-scale: 1;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 0.1rem 0.15rem 0.25rem;
+}
+
+/*
+ * 每一塊都不准被壓縮：膠囊列和分類列有 overflow-x，flex 會把它們當成可以縮到 0 的元素，
+ * 展開月曆後空間不夠時整列就消失了。寧可讓抽屜本身捲動。
+ */
+.body > * {
+  flex-shrink: 0;
+}
+
+/* ========== 金額 ========== */
+
+.amountRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--foreground);
+}
+
+.amountIncome {
+  color: #4f7a4e;
+}
+
+.amountEmpty {
+  color: var(--muted);
+}
+
+.amountPrefix {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.amountValue {
+  font-size: 2.3rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  animation: digitIn 220ms var(--ease-out);
+}
+
+@keyframes digitIn {
+  from {
+    opacity: 0.4;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 自動帶入上次金額的小標：提醒這個數字是帶進來的，不是自己打的 */
+.autoFillBadge {
+  flex-shrink: 0;
+  align-self: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--color-highlight) 18%, transparent);
+  color: #a85a05;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: autoFillIn 320ms var(--ease-spring);
+}
+
+@keyframes autoFillIn {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ========== 分類 ========== */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.manageLinks {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.manageLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 32px;
+  padding: 0 0.25rem;
+  border: 0;
+  background-color: transparent;
+  color: var(--color-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+/*
+ * 兩列、往右排：grid-auto-flow: column 讓分類先填滿第一欄的上下兩格再往右，
+ * 最常用的早午晚餐會排在最左邊，不用滑就點得到。
+ */
+.categoryScroller {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-columns: 68px;
+  gap: 0.4rem;
+  margin: 0 -0.15rem;
+  padding: 0.15rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.categoryScroller::-webkit-scrollbar {
+  display: none;
+}
+
+.categoryChip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 62px;
+  padding: 0.4rem 0.2rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: 14px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+  scroll-snap-align: start;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
+  animation: chipIn 320ms var(--ease-out) both;
+}
+
+.categoryChip:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.categoryChip:disabled {
+  opacity: 0.6;
+}
+
+@keyframes chipIn {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.categoryIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--cat-color) 14%, transparent);
+  color: var(--cat-color);
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.categoryName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.categoryChipActive {
+  border-color: var(--cat-color);
+  background-color: color-mix(in srgb, var(--cat-color) 10%, var(--field-bg));
+}
+
+.categoryChipActive .categoryIcon {
+  background-color: var(--cat-color);
+  color: #ffffff;
+  animation: iconPop 360ms var(--ease-spring);
+}
+
+@keyframes iconPop {
+  0% {
+    transform: scale(1);
+  }
+
+  45% {
+    transform: scale(1.22);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ========== 付款方式與日期膠囊 ========== */
+
+.chipRow {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 -0.15rem;
+  padding: 0 0.15rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chipRow::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 38px;
+  padding: 0 0.95rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: 999px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.chip:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.chipActive {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+  color: #fdfcf9;
+}
+
+.chipSoft {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.dayStep {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid var(--field-line);
+  border-radius: 50%;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.dayStep:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+/* 日期列東西多，膠囊內距和間距收緊一點，375px 寬才放得下整列不用滑 */
+.dateRow {
+  gap: 0.3rem;
+}
+
+.dateRow .chip {
+  padding: 0 0.7rem;
+}
+
+.dateChip {
+  justify-content: center;
+}
+
+/* 日期換了就從下面滑上來，連按「後一天」看得出有在動 */
+.dateLabel {
+  animation: dateIn 220ms var(--ease-out);
+}
+
+@keyframes dateIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.calendar {
+  margin-top: 0;
+}
+
+.note {
+  min-height: 46px;
+}
+
+/* ========== 數字鍵盤 ========== */
+
+/*
+ * 4 欄 × 4 列，右側一欄固定放倒退、清除、送出；
+ * 這三顆用明確位置擺好，數字鍵就會自動補進剩下的格子。
+ */
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 52px;
+  gap: 0.45rem;
+  margin-top: 0.15rem;
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 14px;
+  background-color: var(--surface-soft);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--dur-fast) ease,
+    transform 90ms var(--ease-out);
+}
+
+.key:active:not(:disabled) {
+  transform: scale(0.93);
+  background-color: var(--field-line);
+}
+
+.key:disabled {
+  opacity: 0.55;
+}
+
+.key:focus-visible {
+  outline: 3px solid rgba(184, 126, 107, 0.34);
+  outline-offset: 2px;
+}
+
+.keyZero {
+  grid-column: span 2;
+}
+
+.keyAction {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.keyBack {
+  grid-area: 1 / 4;
+}
+
+.keyClear {
+  grid-area: 2 / 4;
+}
+
+.keySubmit {
+  grid-area: 3 / 4 / 5 / 5;
+  background-color: var(--color-primary);
+  color: #fdfcf9;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.keySubmit:active:not(:disabled) {
+  background-color: var(--color-primary);
+  filter: brightness(0.92);
+}
+
+/* ========== 減少動態 ========== */
+
+@media (prefers-reduced-motion: reduce) {
+  .dateLabel {
+    animation: none;
+  }
+
+  .autoFillBadge {
+    animation: none;
+  }
+
+  .amountValue,
+  .categoryChip,
+  .categoryChipActive .categoryIcon {
+    animation: none;
+  }
+}
+
+/* ========== 手機版 ========== */
+
+@media (max-width: 640px) {
+  /* Modal 手機版預設 96% 寬，抽屜貼滿比較像原生 App 的底部面板 */
+  .sheet.sheet {
+    width: 100%;
+  }
+}
+
+@media (max-height: 700px) {
+  .keypad {
+    grid-auto-rows: 46px;
+  }
+
+  .amountValue {
+    font-size: 2rem;
+  }
+}

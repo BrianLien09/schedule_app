@@ -114,6 +114,8 @@ export function useExpenseData(): UseExpenseDataResult {
         customCategories: stored?.customCategories ?? [],
         hiddenCategoryIds: stored?.hiddenCategoryIds ?? [],
         monthlyBudget: stored?.monthlyBudget ?? 0,
+        // 舊的設定文件沒有這個欄位，補空物件，畫面就不用處理 undefined
+        defaultAmounts: stored?.defaultAmounts ?? {},
       });
     });
 

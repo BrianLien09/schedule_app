@@ -8,9 +8,11 @@ import {
   type ExpenseCategory,
   type ExpenseRecord,
 } from '@/data/expenses';
+import { useCountUp } from '@/hooks/useCountUp';
 import { EmptyState } from '@/components/shared/Loading';
+import MonthStepper from '@/components/shared/pickers/MonthStepper';
 import { ReceiptIcon } from '@/components/shared/Icons';
-import { formatMoney, groupRecordsByDate, recordsInMonth, shortDateLabel } from '@/utils/expenses';
+import { budgetStatus, formatMoney, groupRecordsByDate, recordsInMonth, shortDateLabel, summarizeRecords } from '@/utils/expenses';
 import ExpenseCategoryIcon from './ExpenseCategoryIcon';
 import ExpenseReceipt from './ExpenseReceipt';
 import styles from './Expense.module.css';
@@ -52,6 +54,9 @@ export default function ExpenseMonthView({
   // ========== 當月資料整理 ==========
   const monthRecords = useMemo(() => recordsInMonth(records, monthKey), [records, monthKey]);
   const groups = useMemo(() => groupRecordsByDate(monthRecords), [monthRecords]);
+  const summary = useMemo(() => summarizeRecords(monthRecords), [monthRecords]);
+  const budgetInfo = budgetStatus(budget, summary.expense, monthKey, new Date());
+  const animatedSpent = useCountUp(summary.expense);
 
   const accountName = (id: string): string => {
     if (!id) return CASH_ACCOUNT_LABEL;
@@ -61,7 +66,38 @@ export default function ExpenseMonthView({
   // ========== 畫面 ==========
   return (
     <>
-      <div className="page-section-enter page-section-enter-delay-2">
+      {/*
+        手機版的本月摘要：收據很長，手機一打開只想知道「這個月花多少、預算還剩多少」，
+        所以先給一張小卡，明細緊接在後，收據移到最下面當月底回顧。桌面版收據就在旁邊看得到，不顯示這張。
+      */}
+      <section className={`${styles.mobileSummary} page-section-enter`} aria-label="本月摘要">
+        <MonthStepper value={monthKey} onChange={onMonthChange} ariaLabel="切換月份" />
+        <div className={styles.summaryNumbers}>
+          <span className={styles.summaryLabel}>本月支出</span>
+          <strong className={styles.summarySpent}>{formatMoney(animatedSpent)}</strong>
+          <span className={styles.summaryMeta}>
+            收入 <span className={styles.incomeText}>{formatMoney(summary.income)}</span>・{monthRecords.length} 筆
+          </span>
+        </div>
+        {budgetInfo && (
+          <div className={styles.summaryBudget}>
+            <div className={styles.summaryMeter} aria-hidden="true">
+              <span
+                key={monthKey}
+                className={`${styles.summaryMeterFill} ${styles[`summaryMeter_${budgetInfo.level}`]}`}
+                style={{ width: `${Math.min(budgetInfo.ratio, 1) * 100}%` }}
+              />
+            </div>
+            <p className={styles.summaryBudgetText}>
+              {budgetInfo.level === 'over'
+                ? <>超出預算 <strong className={styles.overText}>{formatMoney(-budgetInfo.remaining)}</strong></>
+                : <>預算剩 <strong>{formatMoney(budgetInfo.remaining)}</strong>{budgetInfo.dailyAllowance !== null && `，每天約 ${formatMoney(budgetInfo.dailyAllowance)}`}</>}
+            </p>
+          </div>
+        )}
+      </section>
+
+      <div className={`${styles.receiptSlot} page-section-enter page-section-enter-delay-2`}>
         <ExpenseReceipt
           records={monthRecords}
           categories={categories}

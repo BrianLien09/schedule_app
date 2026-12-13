@@ -96,12 +96,15 @@ export interface ExpenseSettings {
   hiddenCategoryIds: string[];
   /** 每月支出預算，0 代表沒設定 */
   monthlyBudget: number;
+  /** 分類 id → 預設金額；點分類時優先帶入，沒設定的分類才用上一筆的金額 */
+  defaultAmounts: Record<string, number>;
 }
 
 export const DEFAULT_EXPENSE_SETTINGS: ExpenseSettings = {
   customCategories: [],
   hiddenCategoryIds: [],
   monthlyBudget: 0,
+  defaultAmounts: {},
 };
 
 export const EXPENSE_SETTINGS_DOC_ID = 'config';

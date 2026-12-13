@@ -322,3 +322,23 @@ export const BankIcon = (props: IconProps) => (
     <path d="M3 21h18" />
   </StrokeIcon>
 );
+
+// 數字鍵盤的倒退鍵：左邊尖角的標籤形狀加一個叉
+export const BackspaceIcon = ({ className = "", size = 24 }: IconProps) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" />
+    <line x1="17" y1="9" x2="12" y2="14" />
+    <line x1="12" y1="9" x2="17" y2="14" />
+  </svg>
+);

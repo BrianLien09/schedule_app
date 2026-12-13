@@ -8,6 +8,9 @@ import {
   creditCardStatus,
   dueDateAfter,
   groupRecordsByDate,
+  lastAmountForCategory,
+  suggestedAmount,
+  validateDefaultAmount,
   needsPaymentReminder,
   recordsInMonth,
   summarizeRecords,
@@ -221,4 +224,32 @@ test('Excel 匯出內容：舊到新排序、支出為負數、分類合計', as
   const summary = buildCategoryRows([record({ amount: 300 }), record({ amount: 100, categoryId: 'drink' })], categories);
   assert.deepEqual(summary[0], { 分類: '午餐', 金額: 300, 佔比: '75.0%' });
   assert.deepEqual(summary.at(-1), { 分類: '結餘', 金額: -400, 佔比: '' });
+});
+
+test('lastAmountForCategory 取最後記下的那筆，不看紀錄日期', () => {
+  const records = [
+    record({ categoryId: 'breakfast', amount: 60, date: '2026-12-10', timestamp: 1 }),
+    record({ categoryId: 'breakfast', amount: 65, date: '2026-12-01', timestamp: 3 }),
+    record({ categoryId: 'lunch', amount: 120, date: '2026-12-12', timestamp: 5 }),
+  ];
+  assert.equal(lastAmountForCategory(records, 'breakfast'), 65);
+  assert.equal(lastAmountForCategory(records, 'lunch'), 120);
+  assert.equal(lastAmountForCategory(records, 'dinner'), null);
+});
+
+test('suggestedAmount 預設金額優先，沒設定才用上一筆', () => {
+  const records = [record({ categoryId: 'breakfast', amount: 65, timestamp: 2 })];
+  assert.deepEqual(suggestedAmount('breakfast', { breakfast: 70 }, records), { amount: 70, source: 'default' });
+  assert.deepEqual(suggestedAmount('breakfast', {}, records), { amount: 65, source: 'last' });
+  // 預設存成 0 視同沒設定
+  assert.deepEqual(suggestedAmount('breakfast', { breakfast: 0 }, records), { amount: 65, source: 'last' });
+  assert.equal(suggestedAmount('dinner', {}, records), null);
+});
+
+test('validateDefaultAmount 空白可以、非整數或 0 不行', () => {
+  assert.equal(validateDefaultAmount(''), null);
+  assert.equal(validateDefaultAmount('120'), null);
+  assert.ok(validateDefaultAmount('12.5'));
+  assert.ok(validateDefaultAmount('0'));
+  assert.ok(validateDefaultAmount('123456789'));
 });

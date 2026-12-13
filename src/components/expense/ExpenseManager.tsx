@@ -1,29 +1,40 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useExpenseData } from '@/hooks/useExpenseData';
 import { useToast } from '@/context/ToastContext';
 import { useConfirm } from '@/context/ConfirmContext';
-import { allCategories, type ExpenseAccount, type ExpenseCategory, type ExpenseRecord } from '@/data/expenses';
+import {
+  allCategories,
+  type ExpenseAccount,
+  type ExpenseCategory,
+  type ExpenseRecord,
+  type ExpenseRecordInput,
+} from '@/data/expenses';
 import { LoadingSpinner } from '@/components/shared/Loading';
 import DataReadError from '@/components/shared/DataReadError';
 import { EditorSegmented } from '@/components/shared/EditorForm';
+import { PlusIcon } from '@/components/shared/Icons';
 import { formatMoney } from '@/utils/expenses';
 import { exportExpenseExcel } from '@/utils/expenseExport';
 import { monthKeyOf } from '@/utils/pickerDateTime';
 import ExpenseRecordForm from './ExpenseRecordForm';
+import ExpenseQuickSheet from './ExpenseQuickSheet';
 import ExpenseRecordEditor from './ExpenseRecordEditor';
 import ExpenseMonthView from './ExpenseMonthView';
 import ExpenseAccountEditor from './ExpenseAccountEditor';
 import ExpenseCategoryManager from './ExpenseCategoryManager';
+import ExpenseDefaultAmountPanel from './ExpenseDefaultAmountPanel';
 import ExpenseAccountPanel, { PaymentReminders, useCreditCardStatuses } from './ExpenseAccountPanel';
 import styles from './Expense.module.css';
 
-type ExpenseTab = 'records' | 'accounts';
+type ExpenseTab = 'records' | 'accounts' | 'defaults';
 
 const TAB_OPTIONS: { value: ExpenseTab; label: string }[] = [
   { value: 'records', label: '記帳' },
   { value: 'accounts', label: '帳戶與卡片' },
+  { value: 'defaults', label: '預設金額' },
 ];
 
 /** 帳戶編輯彈窗的開關狀態：null 關閉、'new' 新增、帳戶物件代表編輯 */
@@ -61,6 +72,7 @@ export default function ExpenseManager() {
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [printCount, setPrintCount] = useState(0);
   const [exporting, setExporting] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   // ========== 事件處理 ==========
   const handleDeleteRecord = async (record: ExpenseRecord): Promise<boolean> => {
@@ -106,12 +118,31 @@ export default function ExpenseManager() {
     toast.success(amount > 0 ? `每月預算設為 ${formatMoney(amount)}` : '已取消每月預算');
   };
 
+  const handleSaveDefaults = async (defaultAmounts: Record<string, number>): Promise<void> => {
+    try {
+      await saveSettings({ defaultAmounts });
+      toast.success('預設金額已儲存');
+    } catch {
+      toast.error('儲存失敗，請稍後再試');
+    }
+  };
+
   const handleExport = (monthRecords: ExpenseRecord[]): void => {
     setExporting(true);
     exportExpenseExcel(monthRecords, categories, accounts, monthKey)
       .then(() => toast.success('Excel 已下載'))
       .catch(() => toast.error('匯出失敗，請稍後再試'))
       .finally(() => setExporting(false));
+  };
+
+  // 桌面行內表單與手機抽屜共用：存檔、提示、跳到那個月並讓收據重印
+  const handleAddRecord = async (input: ExpenseRecordInput): Promise<void> => {
+    const id = await addRecord(input);
+    toast.success(`已記下 ${formatMoney(input.amount)}`);
+    // 補記其他月份時，下方明細跟著跳到那個月，才看得到剛記的那筆
+    setMonthKey(input.date.slice(0, 7));
+    setHighlightId(id);
+    setPrintCount((count) => count + 1);
   };
 
   const handleTogglePaid = (account: ExpenseAccount, statementDate: string): void => {
@@ -144,24 +175,20 @@ export default function ExpenseManager() {
         <div key="records" className={styles.stack}>
           <PaymentReminders entries={statuses} canEdit={canEdit} onTogglePaid={handleTogglePaid} />
 
-          <section className={`${styles.panel} page-section-enter page-section-enter-delay-1`} aria-label="快速記帳">
+          {/* 手機版改用底部抽屜記帳，這塊行內表單只在桌面顯示 */}
+          <section className={`${styles.panel} ${styles.quickPanel} page-section-enter page-section-enter-delay-1`} aria-label="快速記帳">
             <h2 className={styles.panelTitle}>快速記一筆</h2>
             <ExpenseRecordForm
               accounts={accounts}
               settings={settings}
+              records={records}
               onManageCategories={() => setManagingCategories(true)}
+              onManageDefaults={() => setTab('defaults')}
               submitLabel="記一筆"
               keepAfterSubmit
               compactDate
               disabled={!canEdit}
-              onSubmit={async (input) => {
-                const id = await addRecord(input);
-                toast.success(`已記下 ${formatMoney(input.amount)}`);
-                // 補記其他月份時，下方明細跟著跳到那個月，才看得到剛記的那筆
-                setMonthKey(input.date.slice(0, 7));
-                setHighlightId(id);
-                setPrintCount((count) => count + 1);
-              }}
+              onSubmit={handleAddRecord}
             />
           </section>
 
@@ -181,6 +208,10 @@ export default function ExpenseManager() {
             exporting={exporting}
           />
         </div>
+      ) : tab === 'defaults' ? (
+        <div key="defaults" className={styles.stack}>
+          <ExpenseDefaultAmountPanel settings={settings} records={records} canEdit={canEdit} onSave={handleSaveDefaults} />
+        </div>
       ) : (
         <div key="accounts" className={styles.stack}>
           <ExpenseAccountPanel
@@ -193,6 +224,30 @@ export default function ExpenseManager() {
             onTogglePaid={handleTogglePaid}
           />
         </div>
+      )}
+
+      {/*
+        手機版的「記一筆」浮動按鈕。portal 到 body：頁面外層有轉場動畫的 transform，
+        fixed 元素放在裡面會改成相對那層定位，捲動時就不會黏在畫面底部。
+      */}
+      {tab === 'records' && canEdit && !sheetOpen && typeof document !== 'undefined' && createPortal(
+        <button type="button" className={styles.fab} onClick={() => setSheetOpen(true)}>
+          <PlusIcon size={20} />記一筆
+        </button>,
+        document.body,
+      )}
+
+      {sheetOpen && (
+        <ExpenseQuickSheet
+          accounts={accounts}
+          settings={settings}
+          records={records}
+          disabled={!canEdit}
+          onSubmit={handleAddRecord}
+          onManageCategories={() => setManagingCategories(true)}
+          onManageDefaults={() => { setSheetOpen(false); setTab('defaults'); }}
+          onClose={() => setSheetOpen(false)}
+        />
       )}
 
       {editingRecord && (
