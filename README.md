@@ -114,32 +114,32 @@ NEXT_PUBLIC_FAMILY_FIREBASE_APP_ID=...
 | --- | --- |
 | `/users/{自己的 UID}/courses`、`salaryRecords`、`workShifts`、`events`、`allowanceRecords`、`allowanceSourceTypes`、`shiftTemplates`、`courseNotes`、`todos` | 只能讀寫自己的資料 |
 | `/shared/data/gameGuides` | 家庭成員可讀；只有管理帳號可寫入 |
-| family-web `/schedules` | Brian 與 lovesweet 可同步班表及自行勾選的待辦；班表維持「百頁／布丁」前綴，待辦標題不加前綴，以 UID 與待辦 ID 隔離同步記錄，不包含薪資欄位 |
+| family-web `/schedules` | 白名單帳號可同步班表及自行勾選的待辦；班表會加上對應成員前綴，待辦標題不加前綴，以 UID 與待辦 ID 隔離同步記錄，不包含薪資欄位 |
 | 其他所有路徑 | 禁止讀寫 |
 
 舊版 `/shared/data/courses` 等個人資料不會被程式自動刪除或複製；若要保留，請先手動遷移到對應使用者的 `/users/{uid}/{collection}` 路徑，再部署新規則。
 
 首頁待辦儲存在 `/users/{uid}/todos`，啟用前需將本專案的 `firestore.rules` 發布至實際使用的 Firebase 專案。起訖日期皆可選填；選擇家庭同步時至少需要一個日期，逐日同步範圍最多一年。家庭月曆需允許同步帳號讀寫 `/schedules`；編輯日期、取消同步、完成或刪除待辦時，會清理相同 UID 與待辦 ID 的舊記錄。家庭同步失敗不撤銷個人待辦的保存，可透過頁面上的同步狀態重試。
 
-family-web 同步白名單如下：`brianlien09@gmail.com` →「百頁」／「阿弟排班」、`lovesweet95170@gmail.com` →「布丁」／「布丁排班」。新增或編輯打工班表時會自動同步；行程月曆也提供按月重新同步按鈕，可用來補上既有班表的標題前綴與標籤。
+只有設定在同步白名單中的 Google 帳號會將班表同步至 family-web，並依設定自動帶上對應的成員前綴與分類標籤。新增或編輯打工班表時會自動同步；行程月曆也提供按月重新同步按鈕，可用來補上既有班表的標題前綴與標籤。
 
 ### 4. 遷移舊版共用資料
 
-可使用 [`scripts/migrate-shared-data.mjs`](./scripts/migrate-shared-data.mjs) 將舊的 `/shared/data/{collection}` 個人資料複製到 Brian 的 UID `R8kHfFPNvAhcqR5fErddUzHBNfJ2`。腳本預設只預覽，確認結果後才加上 `--apply`；它不會刪除來源資料，也不會遷移遊戲攻略。
+可使用 [`scripts/migrate-shared-data.mjs`](./scripts/migrate-shared-data.mjs) 將舊的 `/shared/data/{collection}` 個人資料複製到指定使用者的 UID。腳本預設只預覽，確認結果後才加上 `--apply`；它不會刪除來源資料，也不會遷移遊戲攻略。
 
 請先建立具備 Firestore 存取權限的 service account JSON，並只放在本機。每次只指定真正擁有資料的 UID，避免把同一份私人資料複製給所有家人：
 
 ```bash
-node scripts/migrate-shared-data.mjs --credentials <service-account.json> --project-id schedule-app-ed4c1
+node scripts/migrate-shared-data.mjs --credentials <service-account.json> --project-id <firebase-project-id>
 ```
 
 預覽結果正確後：
 
 ```bash
-node scripts/migrate-shared-data.mjs --credentials <service-account.json> --project-id schedule-app-ed4c1 --apply
+node scripts/migrate-shared-data.mjs --credentials <service-account.json> --project-id <firebase-project-id> --apply
 ```
 
-若只要遷移特定集合，可加入 `--collections courses,salaryRecords,workShifts`。完成個人資料遷移後，再由 Brian 或 lovesweet 登入行程月曆，使用月份同步按鈕建立 family-web 的「百頁／布丁」班表副本。
+若只要遷移特定集合，可加入 `--collections courses,salaryRecords,workShifts`。完成個人資料遷移後，再由同步白名單中的帳號登入行程月曆，使用月份同步按鈕建立 family-web 的班表副本。
 
 ### 5. 檢查、建置或部署
 
