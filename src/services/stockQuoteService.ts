@@ -1,4 +1,4 @@
-import type { StockListEntry, StockQuote } from '@/utils/stocks';
+import type { ChartRange, SparkLine, StockChart, StockListEntry, StockMarket, StockQuote } from '@/utils/stocks';
 
 /**
  * 台股報價 Worker 的網址
@@ -49,6 +49,9 @@ function normalizeQuote(raw: StockQuote): StockQuote {
     open: numberOrNull(raw.open),
     high: numberOrNull(raw.high),
     low: numberOrNull(raw.low),
+    volume: numberOrNull(raw.volume),
+    limitUp: numberOrNull(raw.limitUp),
+    limitDown: numberOrNull(raw.limitDown),
   };
 }
 
@@ -76,4 +79,20 @@ export function loadStockList(): Promise<StockListEntry[]> {
       throw error;
     });
   return listPromise;
+}
+
+// ========== 走勢圖 ==========
+
+/** 單檔走勢圖（Yahoo K 棒＋本益比），market 從報價拿 */
+export async function fetchChart(symbol: string, market: StockMarket, range: ChartRange): Promise<StockChart> {
+  const query = `symbol=${encodeURIComponent(symbol)}&market=${market}&range=${range}`;
+  return getJson<StockChart>(`/chart?${query}`);
+}
+
+/** 多檔當天小走勢，一次請求；沒有市場別（還沒拿到報價）的代號先略過 */
+export async function fetchSparks(items: [string, StockMarket][]): Promise<SparkLine[]> {
+  if (items.length === 0) return [];
+  const symbols = items.map(([symbol, market]) => `${symbol}:${market}`).join(',');
+  const result = await getJson<{ sparks: SparkLine[] }>(`/spark?symbols=${encodeURIComponent(symbols)}`);
+  return result.sparks ?? [];
 }

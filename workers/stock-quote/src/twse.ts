@@ -1,5 +1,5 @@
 /**
- * 證交所／櫃買中心回傳資料的解析
+ * 證交所回傳資料的解析（MIS 即時報價涵蓋上市與上櫃；每日收盤只有上市）
  *
  * 這個檔案只放純函式、不碰 Workers 的型別，schedule-app 的測試可以直接 import 進來驗證，
  * 不用另外幫 Worker 裝一套測試框架。
@@ -28,11 +28,16 @@ export interface StockQuote {
   open: number | null;
   high: number | null;
   low: number | null;
+  /** 今日累積成交量（張） */
+  volume: number | null;
+  /** 漲停、跌停價；用收盤資料補的報價沒有這兩個值 */
+  limitUp: number | null;
+  limitDown: number | null;
   /** 報價日期 YYYY-MM-DD */
   date: string;
   /** 報價時間 HH:MM:SS；用每日收盤資料補的報價沒有時間 */
   time: string;
-  /** mis = 即時報價；daily = 盤後收盤行情（即時報價抓不到時的備援） */
+  /** mis = 即時報價；daily = 上市盤後收盤行情（即時報價抓不到時的備援，上櫃沒有這層） */
   source: 'mis' | 'daily';
 }
 
@@ -58,18 +63,8 @@ export interface TwseDailyRow {
   HighestPrice?: string;
   LowestPrice?: string;
   ClosingPrice: string;
-  Change: string;
-  Date: string;
-}
-
-/** 櫃買中心 openapi「tpex_mainboard_quotes」的一筆 */
-export interface TpexDailyRow {
-  SecuritiesCompanyCode: string;
-  CompanyName: string;
-  Open?: string;
-  High?: string;
-  Low?: string;
-  Close: string;
+  /** 成交股數 */
+  TradeVolume?: string;
   Change: string;
   Date: string;
 }
@@ -84,6 +79,8 @@ export interface DailyClose {
   open: number | null;
   high: number | null;
   low: number | null;
+  /** 成交量（張） */
+  volume: number | null;
   change: number;
   date: string;
 }
@@ -102,6 +99,12 @@ function parseNumber(text: string | undefined): number | null {
   return text.trim() !== '' && Number.isFinite(value) ? value : null;
 }
 
+/** openapi 的成交量是「股」，畫面跟券商 App 一樣用「張」 */
+function sharesToLots(text: string | undefined): number | null {
+  const shares = parseNumber(text);
+  return shares === null ? null : Math.round(shares / 1000);
+}
+
 export function normalizeTwse(rows: TwseDailyRow[]): DailyClose[] {
   return rows
     .filter((row) => isListableSymbol(row.Code))
@@ -113,22 +116,7 @@ export function normalizeTwse(rows: TwseDailyRow[]): DailyClose[] {
       open: parseNumber(row.OpeningPrice),
       high: parseNumber(row.HighestPrice),
       low: parseNumber(row.LowestPrice),
-      change: parseNumber(row.Change) ?? 0,
-      date: rocDateToKey(row.Date),
-    }));
-}
-
-export function normalizeTpex(rows: TpexDailyRow[]): DailyClose[] {
-  return rows
-    .filter((row) => isListableSymbol(row.SecuritiesCompanyCode))
-    .map((row) => ({
-      symbol: row.SecuritiesCompanyCode,
-      name: row.CompanyName.trim(),
-      market: 'otc' as const,
-      close: parseNumber(row.Close),
-      open: parseNumber(row.Open),
-      high: parseNumber(row.High),
-      low: parseNumber(row.Low),
+      volume: sharesToLots(row.TradeVolume),
       change: parseNumber(row.Change) ?? 0,
       date: rocDateToKey(row.Date),
     }));
@@ -149,6 +137,9 @@ export function dailyToQuote(daily: DailyClose): StockQuote | null {
     open: daily.open,
     high: daily.high,
     low: daily.low,
+    volume: daily.volume,
+    limitUp: null,
+    limitDown: null,
     date: daily.date,
     time: '',
     source: 'daily',
@@ -179,6 +170,11 @@ export interface MisRow {
   o?: string;
   h?: string;
   l?: string;
+  /** 累積成交量（張） */
+  v?: string;
+  /** 漲停、跌停 */
+  u?: string;
+  w?: string;
   /** 日期 YYYYMMDD */
   d?: string;
   /** 時間 HH:MM:SS */
@@ -236,6 +232,9 @@ export function misToQuote(row: MisRow): StockQuote | null {
     open: positiveOrNull(row.o),
     high: positiveOrNull(row.h),
     low: positiveOrNull(row.l),
+    volume: parseNumber(row.v),
+    limitUp: positiveOrNull(row.u),
+    limitDown: positiveOrNull(row.w),
     date: /^\d{8}$/.test(day) ? `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}` : '',
     time: row.t ?? '',
     source: 'mis',

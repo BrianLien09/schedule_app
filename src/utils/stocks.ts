@@ -2,6 +2,7 @@ import { HOLDINGS_GROUP_ID, UNGROUPED_ID, type StockHolding, type StockWatch, ty
 import type { StockListEntry, StockQuote } from '../../workers/stock-quote/src/twse';
 
 export type { StockListEntry, StockMarket, StockQuote } from '../../workers/stock-quote/src/twse';
+export type { ChartPoint, ChartRange, SparkLine, StockChart, StockValuation } from '../../workers/stock-quote/src/yahoo';
 
 // ========== 代號／名稱自動補全 ==========
 
@@ -211,4 +212,79 @@ export function validateGroupName(name: string, groups: StockWatchGroup[], selfI
   if (trimmed === '庫存' || trimmed === '未分組' || trimmed === '全部') return `「${trimmed}」是內建的分類名稱，換一個吧`;
   if (groups.some((group) => group.id !== selfId && group.name === trimmed)) return `已經有「${trimmed}」群組了`;
   return null;
+}
+
+// ========== 走勢圖幾何 ==========
+
+export interface ChartDomain {
+  min: number;
+  max: number;
+}
+
+/**
+ * 走勢圖的縱軸範圍：資料最高最低，再把昨收、目標價這些參考線也包進來，上下各留 8% 空白
+ *
+ * 參考線離現價太遠時（例如目標價只有現價的一半）硬包進來會把曲線壓扁，
+ * 所以只納入離資料範圍不超過「一個資料高度」的參考值（曲線最多被壓到一半高），太遠的就不畫。
+ */
+export function chartDomain(values: number[], references: (number | null)[]): ChartDomain {
+  if (values.length === 0) return { min: 0, max: 1 };
+  let min = Math.min(...values);
+  let max = Math.max(...values);
+  const span = Math.max(max - min, max * 0.002);
+  for (const reference of references) {
+    if (reference === null || reference <= 0) continue;
+    if (reference >= min - span && reference <= max + span) {
+      min = Math.min(min, reference);
+      max = Math.max(max, reference);
+    }
+  }
+  // 一整天都同一個價（一字線）時 span 會是 0，給一點高度才畫得出線
+  const padding = Math.max(max - min, max * 0.004) * 0.08;
+  return { min: min - padding, max: max + padding };
+}
+
+/** 價格換成 0～1 的高度位置（0 在最下面） */
+export function yRatio(value: number, domain: ChartDomain): number {
+  const span = domain.max - domain.min;
+  return span > 0 ? (value - domain.min) / span : 0.5;
+}
+
+/** 台股一天 09:00～13:30，5 分鐘一根共 54 根；當日線用這個當橫軸總長，盤中只畫到一半就看得出進度 */
+export const INTRADAY_SLOTS = 54;
+
+/** 第 index 個點的 x 座標；slots 比資料多時線只畫到中間 */
+export function pointX(index: number, count: number, width: number, slots = count): number {
+  const total = Math.max(slots, count);
+  return total > 1 ? (index / (total - 1)) * width : 0;
+}
+
+/**
+ * 收盤價序列 → SVG path（座標系 width × height，y 往下）
+ *
+ * 只有一個點時畫成一小段水平線，不然 path 只有 M 沒有 L 什麼都看不到。
+ */
+export function linePath(values: number[], domain: ChartDomain, width: number, height: number, slots?: number): string {
+  if (values.length === 0) return '';
+  const points = values.map((value, index) => {
+    const x = pointX(index, values.length, width, slots);
+    const y = height - yRatio(value, domain) * height;
+    return `${x.toFixed(2)},${y.toFixed(2)}`;
+  });
+  if (values.length === 1) points.push(`${(width / 40).toFixed(2)},${points[0].split(',')[1]}`);
+  return `M${points.join('L')}`;
+}
+
+/** 線下方的漸層填色區域：沿著線走完，從最後一個點垂直落到底部再折回起點封口 */
+export function areaPath(values: number[], domain: ChartDomain, width: number, height: number, slots?: number): string {
+  const line = linePath(values, domain, width, height, slots);
+  if (!line) return '';
+  const lastX = values.length === 1 ? width / 40 : pointX(values.length - 1, values.length, width, slots);
+  return `${line}L${lastX.toFixed(2)},${height}L0,${height}Z`;
+}
+
+/** 成交量「張」加千分位；破萬張改用「萬張」，手機上才放得下 */
+export function formatVolume(lots: number): string {
+  if (lots >= 10000) return `${(lots / 10000).toLocaleString('zh-TW', { maximumFractionDigits: 1 })} 萬張`;
+  return `${lots.toLocaleString('zh-TW')} 張`;
 }

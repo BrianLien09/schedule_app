@@ -3,7 +3,12 @@ import { test } from 'node:test';
 import { HOLDINGS_GROUP_ID, UNGROUPED_ID, type StockHolding, type StockWatch } from '../src/data/expenses';
 import {
   applyQuote,
+  areaPath,
   buildWatchSections,
+  chartDomain,
+  formatVolume,
+  linePath,
+  pointX,
   dayProfit,
   dayRangePosition,
   formatPrice,
@@ -23,12 +28,21 @@ import {
   isListableSymbol,
   isMarketOpen,
   misToQuote,
-  normalizeTpex,
   normalizeTwse,
   parseSymbols,
   pickMisPrice,
   rocDateToKey,
 } from '../workers/stock-quote/src/twse';
+import {
+  isChartRange,
+  normalizeValuations,
+  parseChart,
+  parseMarketSymbols,
+  parseSpark,
+  yahooSymbol,
+  type YahooChartResult,
+} from '../workers/stock-quote/src/yahoo';
+import { latestFinmindPer, normalizeFinmindOtc } from '../workers/stock-quote/src/finmind';
 
 // ========== 共用測試資料 ==========
 
@@ -64,6 +78,9 @@ const QUOTE: StockQuote = {
   open: 2155,
   high: 2165,
   low: 2105,
+  volume: 48878,
+  limitUp: 2295,
+  limitDown: 1885,
   date: '2026-12-18',
   time: '13:30:00',
   source: 'mis',
@@ -110,7 +127,7 @@ test('MIS 轉報價：算出漲跌與日期格式', () => {
   assert.equal(misToQuote({ c: 'X', n: 'X', ex: 'xxx', z: '1' }), null);
 });
 
-test('每日收盤資料：上市與上櫃欄位不同，整理成同一格式', () => {
+test('每日收盤資料：濾掉權證、沒成交的收盤價是 null、反推昨收', () => {
   const twse = normalizeTwse([
     { Code: '2330', Name: '台積電', ClosingPrice: '2125.00', Change: '35.0000', Date: '1151218' },
     { Code: '030001', Name: '某權證', ClosingPrice: '1.2', Change: '0', Date: '1151218' },
@@ -119,15 +136,12 @@ test('每日收盤資料：上市與上櫃欄位不同，整理成同一格式',
   assert.deepEqual(twse.map((row) => row.symbol), ['2330', '00625K']);
   assert.equal(twse[1].close, null);
 
-  const tpex = normalizeTpex([
-    { SecuritiesCompanyCode: '6488', CompanyName: '環球晶', Close: '529.00', Change: '-4.00 ', Date: '1151218' },
-  ]);
-  assert.equal(tpex[0].market, 'otc');
-  assert.equal(tpex[0].change, -4);
+  assert.equal(twse[0].market, 'tse');
+  assert.equal(twse[0].change, 35);
 
-  const quote = dailyToQuote(tpex[0]);
+  const quote = dailyToQuote(twse[0]);
   assert.ok(quote);
-  assert.equal(quote.prevClose, 533);
+  assert.equal(quote.prevClose, 2090);
   assert.equal(quote.source, 'daily');
   assert.equal(dailyToQuote(twse[1]), null);
 });
@@ -275,4 +289,109 @@ test('群組名稱檢查', () => {
   assert.match(validateGroupName('金融股', groups) ?? '', /已經有/);
   assert.equal(validateGroupName('金融股', groups, 'a'), null);
   assert.match(validateGroupName('庫存', groups) ?? '', /內建/);
+});
+
+// ========== Worker：Yahoo 走勢圖解析 ==========
+
+const YAHOO_RESULT: YahooChartResult = {
+  meta: { symbol: '2330.TW', chartPreviousClose: 2090, fiftyTwoWeekHigh: 2590, fiftyTwoWeekLow: 1430 },
+  timestamp: [100, 200, 300, 400],
+  indicators: { quote: [{ close: [2100.0000001, null, 2124.999999, 0] }] },
+};
+
+test('Yahoo 代號：上市 .TW、上櫃 .TWO', () => {
+  assert.equal(yahooSymbol('2330', 'tse'), '2330.TW');
+  assert.equal(yahooSymbol('6488', 'otc'), '6488.TWO');
+});
+
+test('走勢圖解析：跳過 null 與 0、浮點數修到兩位、帶出昨收與 52 週高低', () => {
+  const chart = parseChart('2330', '1d', { chart: { result: [YAHOO_RESULT] } }, null);
+  assert.ok(chart);
+  assert.deepEqual(chart.points, [[100, 2100], [300, 2125]]);
+  assert.equal(chart.prevClose, 2090);
+  assert.equal(chart.high52, 2590);
+  assert.equal(chart.low52, 1430);
+  assert.equal(parseChart('2330', '1d', { chart: { result: null } }, null), null);
+});
+
+test('小走勢解析：代號去掉 .TW／.TWO', () => {
+  const sparks = parseSpark({
+    spark: { result: [{ symbol: '6488.TWO', response: [{ ...YAHOO_RESULT, meta: { symbol: '6488.TWO', previousClose: 500 } }] }] },
+  });
+  assert.equal(sparks[0].symbol, '6488');
+  assert.deepEqual(sparks[0].closes, [2100, 2125]);
+  assert.equal(sparks[0].prevClose, 500);
+});
+
+test('代號＋市場參數：丟掉錯的市場、去重、限制數量', () => {
+  assert.deepEqual(parseMarketSymbols('2330:tse,6488:otc,1234:xx,2330:tse', 10), [['2330', 'tse'], ['6488', 'otc']]);
+  assert.deepEqual(parseMarketSymbols('2330:tse,6488:otc', 1), [['2330', 'tse']]);
+  assert.deepEqual(parseMarketSymbols(null, 10), []);
+  assert.equal(isChartRange('1y'), true);
+  assert.equal(isChartRange('10y'), false);
+});
+
+test('估值：0 與「-」視為沒有資料，民國日期轉西元', () => {
+  const map = normalizeValuations([
+    { Code: '2330', PEratio: '21.63', DividendYield: '1.04', PBratio: '7.87', Date: '1151218' },
+    { Code: '2888', PEratio: '0.00', DividendYield: '-', PBratio: '0.9', Date: '1151218' },
+  ]);
+  assert.deepEqual(map.get('2330'), { pe: 21.63, dividendYield: 1.04, pb: 7.87, date: '2026-12-18' });
+  assert.deepEqual(map.get('2888'), { pe: null, dividendYield: null, pb: 0.9, date: '2026-12-18' });
+});
+
+// ========== 走勢圖幾何 ==========
+
+test('縱軸範圍：包含附近的參考線，太遠的不納入', () => {
+  const near = chartDomain([100, 110], [95]);
+  assert.ok(near.min < 95 && near.max > 110);
+  const far = chartDomain([100, 110], [10]);
+  assert.ok(far.min > 90);
+  // 一字線也要有高度
+  const flat = chartDomain([50, 50], []);
+  assert.ok(flat.max > flat.min);
+});
+
+test('當日線：橫軸用固定根數，盤中只畫到一部分', () => {
+  assert.equal(pointX(0, 3, 100, 54), 0);
+  assert.ok(pointX(2, 3, 100, 54) < 10);
+  assert.equal(pointX(2, 3, 100), 100);
+  const domain = chartDomain([1, 2, 3], []);
+  assert.match(linePath([1, 2, 3], domain, 100, 40), /^M0\.00,[\d.]+L50\.00,[\d.]+L100\.00,/);
+  assert.match(areaPath([1, 2, 3], domain, 100, 40), /L100\.00,40L0,40Z$/);
+  // 只有一個點時也要畫得出一小段線
+  assert.match(linePath([5], chartDomain([5], []), 100, 40), /L/);
+});
+
+test('成交量：破萬張改用萬張', () => {
+  assert.equal(formatVolume(4887), '4,887 張');
+  assert.equal(formatVolume(48878), '4.9 萬張');
+});
+
+// ========== Worker：FinMind 備援 ==========
+
+test('FinMind 上櫃清單：只留上櫃股票與 ETF、同代號取最新、濾掉已下櫃', () => {
+  const list = normalizeFinmindOtc([
+    { stock_id: '00679B', stock_name: '元大美債20年', type: 'tpex', industry_category: '上櫃指數股票型基金(ETF)', date: '2024-12-30' },
+    { stock_id: '00679B', stock_name: '元大美債20年', type: 'tpex', industry_category: '上櫃ETF', date: '2026-12-19' },
+    { stock_id: '6488', stock_name: '環球晶 ', type: 'tpex', industry_category: '半導體業', date: '2026-12-19' },
+    { stock_id: '2330', stock_name: '台積電', type: 'twse', industry_category: '半導體業', date: '2026-12-19' },
+    { stock_id: '7777', stock_name: '興櫃股', type: 'emerging', industry_category: '其他', date: '2026-12-19' },
+    { stock_id: '730001', stock_name: '某權證', type: 'tpex', industry_category: '權證', date: '2026-12-19' },
+    { stock_id: '5555', stock_name: '已下櫃', type: 'tpex', industry_category: '其他', date: '2025-03-01' },
+  ]);
+  assert.deepEqual(list, [['00679B', '元大美債20年', 'otc'], ['6488', '環球晶', 'otc']]);
+  assert.deepEqual(normalizeFinmindOtc([]), []);
+});
+
+test('FinMind 本益比：取最近一天，0 視為沒有資料，全沒有回 null', () => {
+  assert.deepEqual(
+    latestFinmindPer([
+      { date: '2026-12-18', stock_id: '6488', dividend_yield: 1.63, PER: 26.63, PBR: 2.1 },
+      { date: '2026-12-15', stock_id: '6488', dividend_yield: 1.5, PER: 25, PBR: 2 },
+    ]),
+    { pe: 26.63, dividendYield: 1.63, pb: 2.1, date: '2026-12-18' },
+  );
+  assert.equal(latestFinmindPer([{ date: '2026-12-18', stock_id: '6488', dividend_yield: 0, PER: 0, PBR: 0 }]), null);
+  assert.equal(latestFinmindPer([]), null);
 });
