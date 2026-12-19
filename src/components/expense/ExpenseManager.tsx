@@ -1,8 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, m } from 'motion/react';
 import { useExpenseData } from '@/hooks/useExpenseData';
+import { useAccountBalances } from '@/hooks/useAccountBalances';
 import { useToast } from '@/context/ToastContext';
 import { useConfirm } from '@/context/ConfirmContext';
 import {
@@ -19,32 +22,31 @@ import { PlusIcon } from '@/components/shared/Icons';
 import { formatMoney } from '@/utils/expenses';
 import { exportExpenseExcel } from '@/utils/expenseExport';
 import { monthKeyOf } from '@/utils/pickerDateTime';
+import { tabContent } from '@/lib/motion';
 import ExpenseRecordForm from './ExpenseRecordForm';
 import ExpenseQuickSheet from './ExpenseQuickSheet';
 import ExpenseRecordEditor from './ExpenseRecordEditor';
 import ExpenseMonthView from './ExpenseMonthView';
-import ExpenseAccountEditor from './ExpenseAccountEditor';
 import ExpenseCategoryManager from './ExpenseCategoryManager';
 import ExpenseDefaultAmountPanel from './ExpenseDefaultAmountPanel';
-import ExpenseAccountPanel, { PaymentReminders, useCreditCardStatuses } from './ExpenseAccountPanel';
+import ExpenseAnalysis from './ExpenseAnalysis';
+import { PaymentReminders, useCreditCardStatuses } from './ExpenseAccountPanel';
 import styles from './Expense.module.css';
 
-type ExpenseTab = 'records' | 'accounts' | 'defaults';
+type ExpenseTab = 'records' | 'analysis' | 'defaults';
 
 const TAB_OPTIONS: { value: ExpenseTab; label: string }[] = [
   { value: 'records', label: '記帳' },
-  { value: 'accounts', label: '帳戶與卡片' },
+  { value: 'analysis', label: '分析' },
   { value: 'defaults', label: '預設金額' },
 ];
-
-/** 帳戶編輯彈窗的開關狀態：null 關閉、'new' 新增、帳戶物件代表編輯 */
-type AccountDialog = null | 'new' | ExpenseAccount;
 
 export default function ExpenseManager() {
   // ========== 資料與共用服務 ==========
   const {
     records,
     accounts,
+    transfers,
     settings,
     loading,
     loadError,
@@ -52,8 +54,6 @@ export default function ExpenseManager() {
     addRecord,
     updateRecord,
     deleteRecord,
-    saveAccount,
-    deleteAccount,
     togglePaidStatement,
     saveSettings,
   } = useExpenseData();
@@ -61,12 +61,13 @@ export default function ExpenseManager() {
   const { confirm } = useConfirm();
   const statuses = useCreditCardStatuses(accounts, records);
   const categories = useMemo(() => allCategories(settings), [settings]);
+  // 扣款提醒要知道扣款帳戶夠不夠錢，所以記帳頁也要算餘額
+  const { balances } = useAccountBalances(accounts, records, transfers, settings.cashOpeningBalance);
 
   // ========== 畫面狀態 ==========
   const [tab, setTab] = useState<ExpenseTab>('records');
   const [monthKey, setMonthKey] = useState(() => monthKeyOf(new Date()));
   const [editingRecord, setEditingRecord] = useState<ExpenseRecord | null>(null);
-  const [accountDialog, setAccountDialog] = useState<AccountDialog>(null);
   const [managingCategories, setManagingCategories] = useState(false);
   // 剛記下的那筆 id 與列印次數：列表高亮、收據重新列印都靠這兩個
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -91,19 +92,6 @@ export default function ExpenseManager() {
       toast.error('刪除失敗，請稍後再試');
       return false;
     }
-  };
-
-  const handleDeleteAccount = async (account: ExpenseAccount): Promise<boolean> => {
-    const confirmed = await confirm({
-      title: '刪除帳戶',
-      message: `確定要刪除「${account.name}」嗎？已記在這個帳戶的紀錄會保留，但會顯示為已刪除的帳戶。`,
-      confirmText: '刪除',
-      danger: true,
-    });
-    if (!confirmed) return false;
-    await deleteAccount(account.id);
-    toast.success('帳戶已刪除');
-    return true;
   };
 
   const handleDeleteCategory = (category: ExpenseCategory): Promise<boolean> => confirm({
@@ -168,12 +156,25 @@ export default function ExpenseManager() {
 
       <header className={`${styles.pageHeader} page-section-enter`}>
         <h1 className={styles.pageTitle}>記帳</h1>
-        <EditorSegmented value={tab} options={TAB_OPTIONS} ariaLabel="切換頁面" size="compact" onChange={setTab} />
+        <EditorSegmented value={tab} options={TAB_OPTIONS} ariaLabel="切換頁面" size="compact" animated onChange={setTab} />
       </header>
 
+      {/* 帳戶、轉帳、股票搬到資產頁了，留一個入口給習慣從這裡找的人 */}
+      <Link href="/tools/assets" className={`${styles.assetLink} page-section-enter`}>
+        帳戶餘額、轉帳、股票庫存都在「資產」頁 →
+      </Link>
+
+      {/* 分頁切換：舊內容淡出、新內容淡入上升，mode="wait" 避免兩頁疊在一起 */}
+      <AnimatePresence mode="wait" initial={false}>
       {tab === 'records' ? (
-        <div key="records" className={styles.stack}>
-          <PaymentReminders entries={statuses} canEdit={canEdit} onTogglePaid={handleTogglePaid} />
+        <m.div key="records" className={styles.stack} variants={tabContent} initial="hidden" animate="show" exit="exit">
+          <PaymentReminders
+            entries={statuses}
+            accounts={accounts}
+            balances={balances}
+            canEdit={canEdit}
+            onTogglePaid={handleTogglePaid}
+          />
 
           {/* 手機版改用底部抽屜記帳，這塊行內表單只在桌面顯示 */}
           <section className={`${styles.panel} ${styles.quickPanel} page-section-enter page-section-enter-delay-1`} aria-label="快速記帳">
@@ -207,24 +208,25 @@ export default function ExpenseManager() {
             onExport={handleExport}
             exporting={exporting}
           />
-        </div>
-      ) : tab === 'defaults' ? (
-        <div key="defaults" className={styles.stack}>
-          <ExpenseDefaultAmountPanel settings={settings} records={records} canEdit={canEdit} onSave={handleSaveDefaults} />
-        </div>
-      ) : (
-        <div key="accounts" className={styles.stack}>
-          <ExpenseAccountPanel
-            accounts={accounts}
+        </m.div>
+      ) : tab === 'analysis' ? (
+        <m.div key="analysis" className={styles.stack} variants={tabContent} initial="hidden" animate="show" exit="exit">
+          <ExpenseAnalysis
             records={records}
-            statuses={statuses}
-            canEdit={canEdit}
-            onAdd={() => setAccountDialog('new')}
-            onEdit={setAccountDialog}
-            onTogglePaid={handleTogglePaid}
+            accounts={accounts}
+            categories={categories}
+            monthKey={monthKey}
+            budget={settings.monthlyBudget}
+            onMonthChange={setMonthKey}
+            onSelectRecord={setEditingRecord}
           />
-        </div>
+        </m.div>
+      ) : (
+        <m.div key="defaults" className={styles.stack} variants={tabContent} initial="hidden" animate="show" exit="exit">
+          <ExpenseDefaultAmountPanel settings={settings} records={records} canEdit={canEdit} onSave={handleSaveDefaults} />
+        </m.div>
       )}
+      </AnimatePresence>
 
       {/*
         手機版的「記一筆」浮動按鈕。portal 到 body：頁面外層有轉場動畫的 transform，
@@ -272,19 +274,6 @@ export default function ExpenseManager() {
           onSave={saveSettings}
           onConfirmDelete={handleDeleteCategory}
           onClose={() => setManagingCategories(false)}
-        />
-      )}
-
-      {accountDialog && (
-        <ExpenseAccountEditor
-          account={accountDialog === 'new' ? undefined : accountDialog}
-          canEdit={canEdit}
-          onSave={async (input, existing) => {
-            await saveAccount(input, existing);
-            toast.success(existing ? '帳戶已更新' : '帳戶已新增');
-          }}
-          onDelete={handleDeleteAccount}
-          onClose={() => setAccountDialog(null)}
         />
       )}
     </div>

@@ -1,0 +1,86 @@
+/*
+ * 餘額走勢小圖
+ * 上升用石板藍、下降用鐵鏽紅，跟卡片其他元素同一組色；
+ * 數字本身在卡片上方已經寫出來，顏色只是輔助。
+ */
+
+/* ========== 容器 ========== */
+
+.spark {
+  position: relative;
+  height: 44px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.spark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.up {
+  --spark-color: #2f6fb0;
+}
+
+.down {
+  --spark-color: #b4533f;
+}
+
+/* ========== 線與面積 ========== */
+
+.line {
+  fill: none;
+  stroke: var(--spark-color);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.area {
+  fill: var(--spark-color);
+  fill-opacity: 0.1;
+}
+
+/* ========== 滑過提示 ========== */
+
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: rgba(61, 58, 54, 0.25);
+  pointer-events: none;
+}
+
+.dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--field-bg);
+  border-radius: 50%;
+  background-color: var(--spark-color);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background-color: var(--foreground);
+  color: #fdfcf9;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transform: translateX(-10%);
+}
+
+/* 指到右半邊時提示往左長，才不會超出卡片 */
+.tipLeft {
+  transform: translateX(-90%);
+}

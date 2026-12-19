@@ -11,12 +11,17 @@ import { hasWriteAccess } from '@/config/permissions';
 import {
   DEFAULT_EXPENSE_SETTINGS,
   EXPENSE_SETTINGS_DOC_ID,
+  hasBalance,
+  type AccountTransfer,
+  type AccountTransferInput,
   type ExpenseAccount,
   type ExpenseAccountInput,
   type ExpenseRecord,
   type ExpenseRecordInput,
   type ExpenseSettings,
 } from '@/data/expenses';
+import { localDateKey } from '@/utils/agenda';
+import { cashOpeningFor, openingBalanceFor } from '@/utils/expenses';
 
 /** 設定文件存的欄位都可能缺（舊版本或手動刪過），讀進來時逐一補預設值 */
 type StoredSettings = Partial<ExpenseSettings> & { id: string };
@@ -24,6 +29,7 @@ type StoredSettings = Partial<ExpenseSettings> & { id: string };
 interface UseExpenseDataResult {
   records: ExpenseRecord[];
   accounts: ExpenseAccount[];
+  transfers: AccountTransfer[];
   settings: ExpenseSettings;
   loading: boolean;
   loadError: string | null;
@@ -36,18 +42,24 @@ interface UseExpenseDataResult {
   deleteAccount: (id: string) => Promise<void>;
   togglePaidStatement: (account: ExpenseAccount, statementDate: string) => Promise<void>;
   saveSettings: (patch: Partial<ExpenseSettings>) => Promise<void>;
+  /** 回傳新轉帳的 id，畫面用來高亮剛轉的那一筆 */
+  saveTransfer: (input: AccountTransferInput, existing?: AccountTransfer) => Promise<string>;
+  deleteTransfer: (id: string) => Promise<void>;
+  /** 使用者輸入目前手上有多少現金，反推成現金基準存起來 */
+  setCashBalance: (target: number) => Promise<void>;
 }
 
 /**
  * 記帳資料 Hook
  *
- * 收支、帳戶、設定都放在 /users/{uid}/ 個人路徑，即時訂閱三個 collection。
+ * 收支、帳戶、轉帳、設定都放在 /users/{uid}/ 個人路徑，即時訂閱四個 collection。
  * 全部都回來（成功或失敗）才結束 loading，避免先畫出空帳戶又跳出來。
  */
 export function useExpenseData(): UseExpenseDataResult {
   const { user } = useAuth();
   const [records, setRecords] = useState<ExpenseRecord[]>([]);
   const [accounts, setAccounts] = useState<ExpenseAccount[]>([]);
+  const [transfers, setTransfers] = useState<AccountTransfer[]>([]);
   const [settings, setSettings] = useState<ExpenseSettings>(DEFAULT_EXPENSE_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [loadErrors, setLoadErrors] = useState<Record<string, string>>({});
@@ -60,6 +72,7 @@ export function useExpenseData(): UseExpenseDataResult {
       startTransition(() => {
         setRecords([]);
         setAccounts([]);
+        setTransfers([]);
         setSettings(DEFAULT_EXPENSE_SETTINGS);
         setLoadErrors({});
         setLoading(false);
@@ -81,7 +94,7 @@ export function useExpenseData(): UseExpenseDataResult {
     ): void => {
       const finish = (): void => {
         settled.add(collection);
-        if (settled.size === 3) setLoading(false);
+        if (settled.size === 4) setLoading(false);
       };
       const failed = (): void => {
         setLoadErrors((previous) => ({ ...previous, [collection]: `${label}讀取失敗` }));
@@ -104,10 +117,17 @@ export function useExpenseData(): UseExpenseDataResult {
 
     subscribe<ExpenseRecord>(PERSONAL_COLLECTIONS.expenseRecords, '記帳紀錄', setRecords);
     subscribe<ExpenseAccount>(PERSONAL_COLLECTIONS.expenseAccounts, '帳戶', (data) => {
-      // 舊文件可能缺 paidStatements，補成空陣列，畫面就不用到處判斷
-      const normalized = data.map((account) => ({ ...account, paidStatements: account.paidStatements ?? [] }));
+      // 舊文件可能缺這幾個後來才加的欄位，補預設值，畫面就不用到處判斷 undefined
+      const normalized = data.map((account) => ({
+        ...account,
+        paidStatements: account.paidStatements ?? [],
+        openingBalance: account.openingBalance ?? 0,
+        autopayAccountId: account.autopayAccountId ?? null,
+        autopaySince: account.autopaySince ?? null,
+      }));
       setAccounts(normalized.sort((a, b) => a.createdAt - b.createdAt));
     });
+    subscribe<AccountTransfer>(PERSONAL_COLLECTIONS.accountTransfers, '轉帳紀錄', setTransfers);
     subscribe<StoredSettings>(PERSONAL_COLLECTIONS.expenseSettings, '記帳設定', (data) => {
       const stored = data.find((item) => item.id === EXPENSE_SETTINGS_DOC_ID);
       setSettings({
@@ -116,6 +136,7 @@ export function useExpenseData(): UseExpenseDataResult {
         monthlyBudget: stored?.monthlyBudget ?? 0,
         // 舊的設定文件沒有這個欄位，補空物件，畫面就不用處理 undefined
         defaultAmounts: stored?.defaultAmounts ?? {},
+        cashOpeningBalance: stored?.cashOpeningBalance ?? 0,
       });
     });
 
@@ -148,31 +169,54 @@ export function useExpenseData(): UseExpenseDataResult {
   // ========== 帳戶 ==========
   const saveAccount = useCallback(async (input: ExpenseAccountInput, existing?: ExpenseAccount): Promise<void> => {
     const uid = requireUid();
-    // 非信用卡不需要日期，存成 null，切換類型後不會殘留舊的結帳日
-    const cleaned: ExpenseAccountInput = {
-      ...input,
+    const now = new Date();
+    const isCredit = input.type === 'credit';
+    const autopayAccountId = isCredit ? input.autopayAccountId : null;
+
+    // 自動扣繳帳戶沒變就沿用原本的起始日；新設定或換帳戶從今天開始算，過去的帳單不回頭扣
+    const autopaySince = !autopayAccountId
+      ? null
+      : existing?.autopayAccountId === autopayAccountId
+        ? existing.autopaySince ?? localDateKey(now)
+        : localDateKey(now);
+
+    // 使用者輸入的是「目前餘額」，反推成基準值存起來；沒輸入就保留原本的基準
+    const draft: ExpenseAccount = {
+      id: existing?.id ?? crypto.randomUUID(),
+      createdAt: existing?.createdAt ?? Date.now(),
+      paidStatements: existing?.paidStatements ?? [],
+      openingBalance: existing?.openingBalance ?? 0,
       name: input.name.trim(),
+      type: input.type,
       note: input.note.trim(),
-      statementDay: input.type === 'credit' ? input.statementDay : null,
-      dueDay: input.type === 'credit' ? input.dueDay : null,
+      // 非信用卡不需要日期，存成 null，切換類型後不會殘留舊的結帳日
+      statementDay: isCredit ? input.statementDay : null,
+      dueDay: isCredit ? input.dueDay : null,
+      autopayAccountId,
+      autopaySince,
     };
+    if (!hasBalance(input.type)) draft.openingBalance = 0;
+    else if (input.currentBalance !== null) {
+      draft.openingBalance = openingBalanceFor(input.currentBalance, draft, accounts, records, transfers, now);
+    }
 
     if (existing) {
-      await updateDocument(uid, PERSONAL_COLLECTIONS.expenseAccounts, existing.id, { ...cleaned });
+      await updateDocument(uid, PERSONAL_COLLECTIONS.expenseAccounts, existing.id, { ...draft });
       return;
     }
-    const id = crypto.randomUUID();
-    await setDocument(uid, PERSONAL_COLLECTIONS.expenseAccounts, id, {
-      ...cleaned,
-      id,
-      paidStatements: [],
-      createdAt: Date.now(),
-    });
-  }, [requireUid]);
+    await setDocument(uid, PERSONAL_COLLECTIONS.expenseAccounts, draft.id, { ...draft });
+  }, [requireUid, accounts, records, transfers]);
 
   const deleteAccount = useCallback(async (id: string): Promise<void> => {
-    await deleteDocument(requireUid(), PERSONAL_COLLECTIONS.expenseAccounts, id);
-  }, [requireUid]);
+    const uid = requireUid();
+    // 被刪掉的帳戶如果是某張卡的扣款帳戶，順便把那張卡改回手動繳，不留指向不存在帳戶的設定
+    const linkedCards = accounts.filter((account) => account.autopayAccountId === id);
+    await Promise.all(linkedCards.map((card) => updateDocument(uid, PERSONAL_COLLECTIONS.expenseAccounts, card.id, {
+      autopayAccountId: null,
+      autopaySince: null,
+    })));
+    await deleteDocument(uid, PERSONAL_COLLECTIONS.expenseAccounts, id);
+  }, [requireUid, accounts]);
 
   const togglePaidStatement = useCallback(async (account: ExpenseAccount, statementDate: string): Promise<void> => {
     const paid = account.paidStatements.includes(statementDate);
@@ -193,9 +237,31 @@ export function useExpenseData(): UseExpenseDataResult {
     });
   }, [requireUid, settings]);
 
+  // ========== 轉帳 ==========
+  const saveTransfer = useCallback(async (input: AccountTransferInput, existing?: AccountTransfer): Promise<string> => {
+    const uid = requireUid();
+    const cleaned: AccountTransferInput = { ...input, note: input.note.trim() };
+    if (existing) {
+      await updateDocument(uid, PERSONAL_COLLECTIONS.accountTransfers, existing.id, { ...cleaned });
+      return existing.id;
+    }
+    const id = crypto.randomUUID();
+    await setDocument(uid, PERSONAL_COLLECTIONS.accountTransfers, id, { ...cleaned, id, timestamp: Date.now() });
+    return id;
+  }, [requireUid]);
+
+  const deleteTransfer = useCallback(async (id: string): Promise<void> => {
+    await deleteDocument(requireUid(), PERSONAL_COLLECTIONS.accountTransfers, id);
+  }, [requireUid]);
+
+  const setCashBalance = useCallback(async (target: number): Promise<void> => {
+    await saveSettings({ cashOpeningBalance: cashOpeningFor(target, records, transfers) });
+  }, [saveSettings, records, transfers]);
+
   return {
     records,
     accounts,
+    transfers,
     settings,
     loading,
     loadError: Object.values(loadErrors).join('、') || null,
@@ -207,5 +273,8 @@ export function useExpenseData(): UseExpenseDataResult {
     deleteAccount,
     togglePaidStatement,
     saveSettings,
+    saveTransfer,
+    deleteTransfer,
+    setCashBalance,
   };
 }

@@ -1,0 +1,495 @@
+/*
+ * 帳戶轉帳：面板、流向圖、列表與編輯彈窗
+ * 沿用記帳頁的燕麥白卡片與鐵鏽紅主色；流向條用石板藍，跟支出的暖色區隔開。
+ */
+
+/* ========== 面板外框 ========== */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--foreground);
+}
+
+.subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.addButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--color-primary);
+  color: #fdfcf9;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* ========== 本月資金流向 ========== */
+
+.flows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-elevated);
+}
+
+.flowsTitle {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.flowRow {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.flowEnds {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.flowEnds span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flowEnds svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.flowTrack {
+  position: relative;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--surface-soft);
+}
+
+.flowBar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: #2f6fb0;
+  transform-origin: left;
+}
+
+/* 一道亮光從左往右掃過，表示錢往右邊流 */
+.flowPulse {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: flowSweep 2.4s ease-in-out infinite;
+}
+
+@keyframes flowSweep {
+  from {
+    background-position: -60% 0;
+  }
+
+  to {
+    background-position: 160% 0;
+  }
+}
+
+.flowAmount {
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.flowAmount small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* ========== 最近轉帳列表 ========== */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: 12px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.row:hover:not(:disabled) {
+  border-color: rgba(47, 111, 176, 0.35);
+  background-color: var(--field-bg-hover);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.row:disabled {
+  cursor: default;
+}
+
+.rowDate {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.rowRoute {
+  display: flex;
+  /* 名稱太長時整個膠囊換到下一行，不要把帳戶名稱截成「台新 Rich…」 */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.endpoint {
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background-color: rgba(47, 111, 176, 0.1);
+  color: #24578c;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowNote {
+  overflow: hidden;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowAmount {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 剛存好的那一筆閃一下，跟記帳明細的 recordNew 同一種提示 */
+.rowNew .row {
+  animation: rowFlash 1.4s ease-out;
+}
+
+@keyframes rowFlash {
+  0%,
+  30% {
+    border-color: #2f6fb0;
+    background-color: rgba(47, 111, 176, 0.12);
+  }
+
+  100% {
+    border-color: var(--line-subtle);
+    background-color: var(--field-bg);
+  }
+}
+
+/* ========== 編輯彈窗：帳戶膠囊 ========== */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.chip {
+  position: relative;
+  min-height: 48px;
+  padding: 0.4rem 0.85rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: 12px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.chipActive {
+  border-color: transparent;
+  color: #fdfcf9;
+}
+
+/* 選中的底色是獨立一層，用 layoutId 在膠囊之間滑動 */
+.chipPill {
+  position: absolute;
+  inset: -1.5px;
+  z-index: 0;
+  border-radius: 12px;
+  background-color: var(--color-primary);
+  box-shadow: 0 4px 10px rgba(139, 94, 72, 0.25);
+}
+
+.chipText {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.chipName {
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.chipBalance {
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+.swapRow {
+  display: flex;
+  justify-content: center;
+  margin: -0.35rem 0;
+}
+
+.swapButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--field-line);
+  border-radius: 50%;
+  background-color: var(--field-bg);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.swapButton:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+/* ========== 編輯彈窗：金額與預覽 ========== */
+
+.amountField {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.75rem 1rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: 12px;
+  background-color: var(--field-bg);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--muted);
+  transition: border-color var(--dur-fast) ease;
+}
+
+.amountField:focus-within {
+  border-color: var(--color-primary);
+}
+
+.amountField input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  /* 剛好放得下兩列預覽，提示文字與數字交替時下方欄位不會跳動 */
+  min-height: 76px;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background-color: var(--surface-elevated);
+}
+
+.previewInner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.previewHint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.previewRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.previewName {
+  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.previewValues {
+  display: flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.previewValues strong {
+  color: var(--foreground);
+}
+
+.previewBefore {
+  font-size: 0.82rem;
+  text-decoration: line-through;
+  text-decoration-color: rgba(95, 99, 104, 0.4);
+}
+
+.inflow {
+  color: #2f6fb0;
+}
+
+.previewValues .outflow,
+.outflow {
+  color: #b4533f;
+}
+
+/* ========== 減少動態 ========== */
+
+@media (prefers-reduced-motion: reduce) {
+  .flowPulse {
+    animation: none;
+  }
+
+  .rowNew .row {
+    animation: none;
+  }
+}
+
+/* ========== 手機版 ========== */
+
+@media (max-width: 640px) {
+  .panel {
+    padding: var(--spacing-md);
+    border-radius: var(--radius-md);
+  }
+
+  /* 流向改成兩列：上面名稱與金額，下面整條長條 */
+  .flowRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.35rem;
+  }
+
+  .flowTrack {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.2rem;
+  }
+
+  .rowDate {
+    grid-column: 1 / -1;
+  }
+
+  .chip {
+    flex: 1 1 calc(50% - 0.45rem);
+  }
+}

@@ -4,6 +4,8 @@
  * Firestore 路徑：
  * - /users/{uid}/expenseRecords/{id}   每一筆收支
  * - /users/{uid}/expenseAccounts/{id}  銀行帳戶、信用卡、電子支付
+ * - /users/{uid}/stockHoldings/{id}    股票庫存
+ * - /users/{uid}/accountTransfers/{id} 帳戶之間轉帳（提款、儲值、買賣股票交割）
  *
  * 跟生活費一樣放在個人路徑，家人之間不會互相看到花費。
  */
@@ -98,6 +100,8 @@ export interface ExpenseSettings {
   monthlyBudget: number;
   /** 分類 id → 預設金額；點分類時優先帶入，沒設定的分類才用上一筆的金額 */
   defaultAmounts: Record<string, number>;
+  /** 現金的餘額基準，算法跟銀行帳戶的 openingBalance 一樣 */
+  cashOpeningBalance: number;
 }
 
 export const DEFAULT_EXPENSE_SETTINGS: ExpenseSettings = {
@@ -105,6 +109,7 @@ export const DEFAULT_EXPENSE_SETTINGS: ExpenseSettings = {
   hiddenCategoryIds: [],
   monthlyBudget: 0,
   defaultAmounts: {},
+  cashOpeningBalance: 0,
 };
 
 export const EXPENSE_SETTINGS_DOC_ID = 'config';
@@ -149,13 +154,84 @@ export interface ExpenseAccount {
   dueDay: number | null;
   /** 已繳清的帳單，存帳單的結帳日 YYYY-MM-DD */
   paidStatements: string[];
+  /**
+   * 餘額基準：顯示的餘額 = 基準 + 記在這個帳戶的收支 − 自動扣繳的卡費
+   *
+   * 使用者輸入的是「目前餘額」，存檔時反推成基準值；
+   * 這樣之前記過的帳不用重算，之後每記一筆餘額都會自己跟著動。
+   */
+  openingBalance: number;
+  /** 信用卡的自動扣繳帳戶 id，null 代表自己手動繳 */
+  autopayAccountId: string | null;
+  /** 開始自動扣繳的日期 YYYY-MM-DD；這天之前到期的帳單不會回頭從銀行扣 */
+  autopaySince: string | null;
   note: string;
   /** 建立時間，決定帳戶列表順序 */
   createdAt: number;
 }
 
-export type ExpenseAccountInput = Omit<ExpenseAccount, 'id' | 'createdAt' | 'paidStatements'>;
+export type ExpenseAccountInput = Omit<
+  ExpenseAccount,
+  'id' | 'createdAt' | 'paidStatements' | 'openingBalance' | 'autopaySince'
+> & {
+  /** 銀行、電子支付才有；null 代表這次不調整餘額 */
+  currentBalance: number | null;
+};
 
 /** 現金不是真的帳戶文件，用固定的空字串代表，避免每個人都要先建一個「現金」 */
 export const CASH_ACCOUNT_ID = '';
 export const CASH_ACCOUNT_LABEL = '現金';
+
+/** 會有餘額的帳戶類型；信用卡看的是待繳金額，不算餘額 */
+export function hasBalance(type: AccountType): boolean {
+  return type !== 'credit';
+}
+
+// ========== 股票庫存 ==========
+
+export interface StockHolding {
+  id: string;
+  /** 股票代號，例如 2330、0050 */
+  symbol: string;
+  name: string;
+  /** 持有股數（零股也記實際股數，一張 = 1000 股） */
+  shares: number;
+  /** 每股平均成本，含手續費攤進去比較準 */
+  avgCost: number;
+  /** 最近一次手動更新的股價 */
+  price: number;
+  /** 股價更新日期 YYYY-MM-DD，太久沒更新時畫面上會提醒 */
+  priceUpdatedAt: string;
+  note: string;
+  createdAt: number;
+}
+
+export type StockHoldingInput = Omit<StockHolding, 'id' | 'createdAt'>;
+
+// ========== 帳戶之間轉帳 ==========
+
+/**
+ * 股票交割的虛擬帳戶
+ *
+ * 買股票是「錢從銀行換成股票」，不是花掉，所以記成轉帳到這裡；
+ * 這樣本月支出不會因為買股票暴增，銀行餘額又會正確變少。
+ */
+export const STOCK_ACCOUNT_ID = 'stock';
+export const STOCK_ACCOUNT_LABEL = '股票交割';
+
+export interface AccountTransfer {
+  id: string;
+  /** 轉出帳戶；空字串代表現金，'stock' 代表股票交割 */
+  fromAccountId: string;
+  /** 轉入帳戶，規則同上 */
+  toAccountId: string;
+  /** 正整數金額 */
+  amount: number;
+  /** YYYY-MM-DD */
+  date: string;
+  note: string;
+  /** 建立時間，同一天多筆時排序用 */
+  timestamp: number;
+}
+
+export type AccountTransferInput = Omit<AccountTransfer, 'id' | 'timestamp'>;

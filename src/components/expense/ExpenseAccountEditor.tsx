@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import {
   ACCOUNT_TYPE_LABELS,
+  hasBalance,
   type AccountType,
   type ExpenseAccount,
   type ExpenseAccountInput,
@@ -20,6 +21,10 @@ const DAY_OPTIONS = Array.from({ length: 31 }, (_, index) => index + 1);
 
 interface ExpenseAccountEditorProps {
   account?: ExpenseAccount;
+  /** 這個帳戶目前算出來的餘額，編輯時預先填進欄位；新增時為 null */
+  balance: number | null;
+  /** 可以選來自動扣繳卡費的帳戶（銀行、電子支付） */
+  payableAccounts: ExpenseAccount[];
   canEdit: boolean;
   onSave: (input: ExpenseAccountInput, existing?: ExpenseAccount) => Promise<void>;
   onDelete: (account: ExpenseAccount) => Promise<boolean>;
@@ -35,12 +40,24 @@ function dueExample(statementDay: number, dueDay: number): string {
   return `例如 ${statement.getMonth() + 1}/${statement.getDate()} 結帳的帳單，要在 ${month}/${day} 前繳清`;
 }
 
-export default function ExpenseAccountEditor({ account, canEdit, onSave, onDelete, onClose }: ExpenseAccountEditorProps) {
+export default function ExpenseAccountEditor({
+  account,
+  balance,
+  payableAccounts,
+  canEdit,
+  onSave,
+  onDelete,
+  onClose,
+}: ExpenseAccountEditorProps) {
   // ========== 表單狀態 ==========
   const [name, setName] = useState(account?.name ?? '');
   const [type, setType] = useState<AccountType>(account?.type ?? 'credit');
   const [statementDay, setStatementDay] = useState<number | null>(account?.statementDay ?? null);
   const [dueDay, setDueDay] = useState<number | null>(account?.dueDay ?? null);
+  const [autopayAccountId, setAutopayAccountId] = useState(account?.autopayAccountId ?? '');
+  // 餘額用字串存，才能讓使用者清空重打，也分得出「沒動過」跟「改成 0」
+  const initialBalance = balance === null ? '' : String(balance);
+  const [balanceText, setBalanceText] = useState(initialBalance);
   const [note, setNote] = useState(account?.note ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -49,7 +66,17 @@ export default function ExpenseAccountEditor({ account, canEdit, onSave, onDelet
   const submit = async (event: FormEvent<HTMLFormElement>, close: () => void): Promise<void> => {
     event.preventDefault();
     if (busy) return;
-    const input: ExpenseAccountInput = { name, type, statementDay, dueDay, note };
+    // 餘額沒改過就不送，避免只是改名稱卻把基準重算（理論上結果一樣，但少一次計算誤差的機會）
+    const balanceChanged = balanceText.trim() !== initialBalance;
+    const input: ExpenseAccountInput = {
+      name,
+      type,
+      statementDay,
+      dueDay,
+      autopayAccountId: autopayAccountId || null,
+      currentBalance: balanceChanged && balanceText.trim() !== '' ? Number(balanceText) : null,
+      note,
+    };
     const failure = validateExpenseAccount(input);
     if (failure) {
       setError(failure);
@@ -115,8 +142,47 @@ export default function ExpenseAccountEditor({ account, canEdit, onSave, onDelet
             />
           </EditorField>
 
+          {hasBalance(type) && (
+            <EditorField
+              label={account ? '目前餘額' : '開戶餘額'}
+              htmlFor="account-balance"
+              hint="填存摺或 App 上看到的數字就好，之後記在這個帳戶的收支、自動扣繳的卡費會自動加減。對不上時再回來改一次即可。"
+            >
+              <input
+                id="account-balance"
+                className={formStyles.control}
+                inputMode="numeric"
+                value={balanceText}
+                disabled={busy || !canEdit}
+                placeholder="例如：35000"
+                onChange={(event) => { setBalanceText(event.target.value.replace(/[^\d-]/g, '')); setError(''); }}
+              />
+            </EditorField>
+          )}
+
           {type === 'credit' && (
             <>
+              <EditorField label="自動扣繳帳戶" htmlFor="autopay-account">
+                <select
+                  id="autopay-account"
+                  className={`${formStyles.control} ${formStyles.select}`}
+                  value={autopayAccountId}
+                  disabled={busy || !canEdit}
+                  onChange={(event) => setAutopayAccountId(event.target.value)}
+                >
+                  <option value="">不自動扣繳，自己繳</option>
+                  {payableAccounts.map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              </EditorField>
+              <p className={formStyles.hint}>
+                {payableAccounts.length === 0
+                  ? '先新增一個銀行帳戶，就能設定卡費自動從那裡扣款。'
+                  : autopayAccountId
+                    ? '到了繳款截止日會自動當作已繳清，並從這個帳戶的餘額扣掉當期卡費。今天以前到期的帳單不會回頭扣。'
+                    : '設定後就不用每個月手動標記已繳，銀行餘額也會跟著扣。'}
+              </p>
               <EditorRow>
                 <EditorField label="結帳日" htmlFor="statement-day" required>
                   {daySelect('statement-day', statementDay, setStatementDay)}

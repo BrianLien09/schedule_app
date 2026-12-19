@@ -1,0 +1,514 @@
+/*
+ * 每月分析頁樣式
+ * 卡片、字級、色彩沿用記帳頁（燕麥白卡片＋鐵鏽紅主色），
+ * 圖表都用 CSS 長條畫，長條從底部或左側長出來。
+ */
+
+/* ========== 版面骨架 ========== */
+
+.analysis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-lg);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+  padding: var(--spacing-lg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+}
+
+/* 趨勢圖與分類比較需要整列寬度，付款方式、最大筆支出兩張並排 */
+.wide {
+  grid-column: 1 / -1;
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--foreground);
+}
+
+.legendHint,
+.legendBudget {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.empty {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* ========== 本月概況 ========== */
+
+.overviewHeader {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.heroValue {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background-color: var(--surface-elevated);
+}
+
+.tile dt {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tile dd {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile > span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* 支出變多用紅、變少用綠；旁邊都有「多／少」文字，不只靠顏色 */
+.worse {
+  color: #b4533f;
+}
+
+.better {
+  color: #4f7a4e;
+}
+
+/* ========== 近半年趨勢（直條） ========== */
+
+.trend {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+  height: 220px;
+  padding-top: 1.5rem;
+}
+
+.budgetLine {
+  position: absolute;
+  /* 往左右各延伸半個欄距，相鄰欄的虛線才會接起來 */
+  right: -0.25rem;
+  left: -0.25rem;
+  z-index: 1;
+  border-top: 2px dashed rgba(180, 83, 63, 0.55);
+  pointer-events: none;
+}
+
+.trendColumn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.trendColumn:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.trendTrack {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.trendBar {
+  width: min(100%, 44px);
+  height: var(--bar);
+  min-height: 2px;
+  border-radius: 6px 6px 2px 2px;
+  background-color: rgba(95, 113, 134, 0.35);
+  transform-origin: bottom;
+  animation: barGrow 600ms var(--ease-out) backwards;
+  animation-delay: inherit;
+  transition: background-color var(--dur-base) var(--ease-out);
+}
+
+.trendColumn:hover .trendBar {
+  background-color: rgba(95, 113, 134, 0.55);
+}
+
+.trendActive .trendBar,
+.trendActive:hover .trendBar {
+  background-color: var(--color-primary);
+}
+
+.trendValue {
+  position: absolute;
+  /* 數字貼在長條頂端上方，不佔長條的高度基準 */
+  bottom: calc(var(--bar) + 0.3rem);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.trendLabel {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
+}
+
+.trendActive .trendLabel {
+  color: var(--foreground);
+}
+
+/* 滑過或鍵盤聚焦時才出現的小提示，顯示支出與收入 */
+.trendTip {
+  position: absolute;
+  bottom: calc(100% - 1rem);
+  left: 50%;
+  z-index: 2;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  background-color: var(--foreground);
+  color: #fdfcf9;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
+}
+
+.trendColumn:hover .trendTip,
+.trendColumn:focus-visible .trendTip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleY(0);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ========== 分類比較（橫條） ========== */
+
+.categoryList,
+.accountList,
+.topList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.categoryRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.categoryIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--cat-color) 16%, transparent);
+  color: var(--cat-color);
+}
+
+.categoryMain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.categoryTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.categoryName {
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.categoryAmount {
+  flex-shrink: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.categoryAmount small {
+  margin-left: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* 上個月是淡色底條，這個月疊在上面，長短一比就知道多還少 */
+.categoryTrack {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--surface-soft);
+}
+
+.categoryPrevious {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background-color: rgba(120, 113, 108, 0.22);
+}
+
+.categoryBar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--bar);
+  /* 寬度為 0 時不畫圓頭，避免留一個小點 */
+  min-width: 0;
+  border-radius: 999px;
+  background-color: var(--cat-color);
+  transform-origin: left;
+  animation: barGrowX 600ms var(--ease-out) backwards;
+  animation-delay: inherit;
+}
+
+.delta {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.deltaBase {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+@keyframes barGrowX {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ========== 付款方式 ========== */
+
+.accountRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.accountBar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background-color: var(--color-secondary);
+  transform-origin: left;
+  animation: barGrowX 600ms var(--ease-out) backwards;
+}
+
+/* ========== 最大筆支出 ========== */
+
+.topList {
+  gap: 0.35rem;
+}
+
+.topRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 12px;
+  background-color: transparent;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.topRow:hover {
+  background-color: var(--surface-elevated);
+}
+
+.topRow:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.topRank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: var(--surface-soft);
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.topText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topText strong {
+  overflow: hidden;
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topText span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.topAmount {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========== 減少動態 ========== */
+
+@media (prefers-reduced-motion: reduce) {
+  .trendBar,
+  .categoryBar,
+  .accountBar {
+    animation: none;
+  }
+}
+
+/* ========== 手機版 ========== */
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: var(--spacing-md);
+    border-radius: var(--radius-md);
+  }
+
+  .heroValue {
+    font-size: 2rem;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trend {
+    gap: 0.3rem;
+    padding-top: 1.75rem;
+    height: 190px;
+  }
+
+  /* 手機上長條比較窄，數字字級縮一點才不會超出欄寬 */
+  .trendValue {
+    font-size: 0.7rem;
+  }
+}

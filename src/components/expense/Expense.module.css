@@ -710,9 +710,424 @@
   color: var(--muted);
 }
 
+/* 現金卡的圖示用琥珀色，跟資產分布圖裡現金的顏色一致 */
+.cashIcon {
+  background-color: rgba(201, 154, 0, 0.14);
+  color: #8a6a00;
+}
+
+/* 餘額格放得下走勢小圖，寬度撐滿 */
+.balanceBlock {
+  align-items: stretch;
+}
+
+/* ========== 信用卡帳單週期進度 ========== */
+
+.cycle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.cycleTrack {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--surface-soft);
+}
+
+.cycleFill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background-color: var(--color-secondary);
+  transform-origin: left;
+}
+
+.cycleLabels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
 .accountNote {
   margin: 0;
   font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* ========== 記帳頁 → 資產頁的入口 ========== */
+
+.assetLink {
+  align-self: flex-start;
+  margin: calc(var(--spacing-sm) * -1) 0 var(--spacing-md);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.assetLink:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+/* ========== 資產頁總覽的快捷按鈕 ========== */
+
+.quickActions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+}
+
+.quickAction {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 92px;
+  padding: var(--spacing-md);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background-color: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.quickAction:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.quickActionIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background-color: rgba(184, 126, 107, 0.14);
+  color: var(--color-primary);
+}
+
+/* ========== 資產總覽 ========== */
+
+.assetSummary {
+  gap: var(--spacing-md);
+}
+
+.assetHero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.assetHeroValue {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.assetTiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.assetTile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background-color: var(--surface-elevated);
+}
+
+.assetTile dt {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.assetTile dd {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 資產分布比例條：每段之間留 2px 縫，相鄰色塊才分得開 */
+.allocation {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 999px;
+  transform-origin: left;
+}
+
+.allocationSegment {
+  flex-basis: 0;
+  min-width: 4px;
+  cursor: pointer;
+}
+
+.allocationLegend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.allocationLegend li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 36px;
+  padding: 0 0.5rem;
+  border-radius: 8px;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.allocationLegend li.legendActive {
+  background-color: var(--surface-elevated);
+}
+
+.legendDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.legendName {
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legendValue {
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.legendPercent {
+  min-width: 2.6rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.assetDebt {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.assetDebt strong {
+  color: #b4533f;
+}
+
+/* 餘額變負數（透支）時用警示紅 */
+.negativeText {
+  color: #b4533f;
+}
+
+/* ========== 股票庫存 ========== */
+
+/* 台股紅漲綠跌 */
+.gainText {
+  color: #b4533f;
+}
+
+.lossText {
+  color: #4f7a4e;
+}
+
+.staleText {
+  font-weight: 700;
+  color: #b45309;
+}
+
+.portfolioStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.portfolioStrip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background-color: var(--surface-elevated);
+}
+
+.portfolioStrip small {
+  margin-left: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.stockList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--field-bg);
+  list-style: none;
+}
+
+.stockList li + li {
+  border-top: 1px solid var(--line-subtle);
+}
+
+.stockRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.7rem 1rem;
+  border: 0;
+  background-color: transparent;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.stockRow:hover:not(:disabled) {
+  background-color: var(--field-bg-hover);
+}
+
+.stockRow:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.stockRow:disabled {
+  cursor: default;
+}
+
+.stockName,
+.stockPrice,
+.stockValue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.stockPrice,
+.stockValue {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.stockName strong,
+.stockPrice strong,
+.stockValue strong {
+  overflow: hidden;
+  font-size: 0.98rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stockName span,
+.stockPrice span,
+.stockValue span {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stockValue span.gainText,
+.stockValue span.lossText {
+  font-weight: 700;
+}
+
+.stockValue span.gainText {
+  color: #b4533f;
+}
+
+.stockValue span.lossText {
+  color: #4f7a4e;
+}
+
+.stockPrice span.staleText {
+  color: #b45309;
+}
+
+.stockEdit {
+  display: flex;
+  color: var(--muted);
+}
+
+/* 持股比重：整列最下面一條細長條，右邊寫百分比 */
+.stockWeight {
+  position: relative;
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.5rem;
+  height: 14px;
+}
+
+.stockWeight::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 3.5rem;
+  left: 0;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--surface-soft);
+}
+
+.stockWeightBar {
+  position: relative;
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background-color: #d9622b;
+  transform-origin: left;
+}
+
+.stockWeightLabel {
+  position: absolute;
+  right: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
   color: var(--muted);
 }
 
@@ -1227,6 +1642,52 @@
 @media (max-width: 380px) {
   .billGrid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* 手機上股票列改成兩欄：左邊名稱與股價，右邊市值與損益，股價欄併到名稱下面 */
+@media (max-width: 640px) {
+  .assetHeroValue {
+    font-size: 2rem;
+  }
+
+  .assetTiles,
+  .portfolioStrip {
+    grid-template-columns: 1fr;
+  }
+
+  .assetTile,
+  .portfolioStrip > div {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .stockRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.25rem;
+    padding: 0.7rem 0.85rem;
+  }
+
+  .stockPrice {
+    grid-column: 1;
+    grid-row: 2;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.4rem;
+  }
+
+  .stockPrice strong {
+    font-size: 0.85rem;
+  }
+
+  .stockValue {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .stockEdit {
+    display: none;
   }
 }
 

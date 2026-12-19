@@ -2,6 +2,26 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEFAULT_EXPENSE_SETTINGS, allCategories, findExpenseCategory, type ExpenseAccount, type ExpenseCategory, type ExpenseRecord, type ExpenseSettings } from '../src/data/expenses';
 import {
+  balanceSeries,
+  cashBalance,
+  cashOpeningFor,
+  endpointLabel,
+  transferFlow,
+  transfersInMonth,
+  validateTransfer,
+  accountBalance,
+  autopaidAmount,
+  categoryComparison,
+  creditCardOutstanding,
+  dailyAverage,
+  formatMoney,
+  monthlyTrend,
+  openingBalanceFor,
+  spendingByAccount,
+  summarizePortfolio,
+  topExpenses,
+  valuateHolding,
+  validateStockHolding,
   budgetStatus,
   canHideCategory,
   categoryBreakdown,
@@ -40,8 +60,21 @@ const card: ExpenseAccount = {
   statementDay: 5,
   dueDay: 20,
   paidStatements: [],
+  openingBalance: 0,
+  autopayAccountId: null,
+  autopaySince: null,
   note: '',
   createdAt: 0,
+};
+
+const bank: ExpenseAccount = {
+  ...card,
+  id: 'bank',
+  name: '台新 Richart',
+  type: 'bank',
+  statementDay: null,
+  dueDay: null,
+  openingBalance: 10000,
 };
 
 test('記帳驗證：金額、日期與分類方向', () => {
@@ -56,7 +89,15 @@ test('記帳驗證：金額、日期與分類方向', () => {
 });
 
 test('信用卡帳戶必須有結帳日與繳款日', () => {
-  const input = { name: '卡', type: 'credit' as const, statementDay: 5, dueDay: 20, note: '' };
+  const input = {
+    name: '卡',
+    type: 'credit' as const,
+    statementDay: 5,
+    dueDay: 20,
+    autopayAccountId: null,
+    currentBalance: null,
+    note: '',
+  };
   assert.equal(validateExpenseAccount(input), null);
   assert.ok(validateExpenseAccount({ ...input, dueDay: null }));
   assert.ok(validateExpenseAccount({ ...input, statementDay: 32 }));
@@ -252,4 +293,171 @@ test('validateDefaultAmount 空白可以、非整數或 0 不行', () => {
   assert.ok(validateDefaultAmount('12.5'));
   assert.ok(validateDefaultAmount('0'));
   assert.ok(validateDefaultAmount('123456789'));
+});
+
+test('帳戶餘額：基準加收支，輸入目前餘額時反推基準', () => {
+  const records = [
+    record({ accountId: 'bank', amount: 300 }),
+    record({ accountId: 'bank', kind: 'income', categoryId: 'salary', amount: 2000 }),
+    record({ accountId: '', amount: 999 }),
+  ];
+  const today = new Date(2026, 11, 10);
+  assert.equal(accountBalance(bank, [bank], records, [], today), 11700);
+
+  const opening = openingBalanceFor(50000, bank, [bank], records, [], today);
+  assert.equal(accountBalance({ ...bank, openingBalance: opening }, [bank], records, [], today), 50000);
+
+  // 帳戶餘額驗證：允許負數，但要是整數
+  const input = { name: '郵局', type: 'bank' as const, statementDay: null, dueDay: null, autopayAccountId: null, note: '' };
+  assert.equal(validateExpenseAccount({ ...input, currentBalance: -500 }), null);
+  assert.ok(validateExpenseAccount({ ...input, currentBalance: Number.NaN }));
+});
+
+test('自動扣繳：到了扣款日才從銀行扣，設定當天以前到期的帳單不回頭扣', () => {
+  const autoCard: ExpenseAccount = { ...card, autopayAccountId: 'bank', autopaySince: '2026-11-25' };
+  const records = [
+    // 10/6～11/5 這期 11/20 到期，早於開始自動扣繳的日期，不扣
+    record({ accountId: 'card', amount: 400, date: '2026-10-20' }),
+    // 11/6～12/5 這期 12/20 到期
+    record({ accountId: 'card', amount: 700, date: '2026-11-10' }),
+    // 12/6 之後是本期，還沒結帳
+    record({ accountId: 'card', amount: 250, date: '2026-12-08' }),
+  ];
+
+  // 扣款日前一天：還沒扣，卡片狀態也還沒繳
+  const before = new Date(2026, 11, 19);
+  assert.equal(autopaidAmount(autoCard, records, before), 0);
+  assert.equal(accountBalance(bank, [bank, autoCard], records, [], before), 10000);
+  const pending = creditCardStatus(autoCard, records, before);
+  assert.ok(pending);
+  assert.equal(pending.autopay, true);
+  assert.equal(pending.previousPaid, false);
+  // 自動扣繳的卡不跳「記得繳款」提醒
+  assert.equal(needsPaymentReminder(pending), false);
+  assert.equal(creditCardOutstanding(pending), 950);
+
+  // 扣款日當天：銀行扣 700，帳單算已繳
+  const due = new Date(2026, 11, 20);
+  assert.equal(autopaidAmount(autoCard, records, due), 700);
+  assert.equal(accountBalance(bank, [bank, autoCard], records, [], due), 9300);
+  const settled = creditCardStatus(autoCard, records, due);
+  assert.ok(settled);
+  assert.equal(settled.previousPaid, true);
+  assert.equal(creditCardOutstanding(settled), 250);
+
+  // 沒設定自動扣繳的卡不影響銀行餘額
+  assert.equal(accountBalance(bank, [bank, card], records, [], due), 10000);
+});
+
+test('股票庫存：市值、成本與損益，以及欄位驗證', () => {
+  const holding = {
+    id: 'tsmc',
+    symbol: '2330',
+    name: '台積電',
+    shares: 30,
+    avgCost: 580.5,
+    price: 1050,
+    priceUpdatedAt: '2026-12-18',
+    note: '',
+    createdAt: 0,
+  };
+  const valuation = valuateHolding(holding);
+  assert.equal(valuation.value, 31500);
+  assert.equal(valuation.cost, 17415);
+  assert.equal(valuation.profit, 14085);
+
+  const loss = valuateHolding({ ...holding, id: 'x', shares: 1000, avgCost: 50, price: 40 });
+  const portfolio = summarizePortfolio([valuation, loss]);
+  assert.equal(portfolio.value, 71500);
+  assert.equal(portfolio.profit, 14085 - 10000);
+
+  assert.equal(validateStockHolding(holding), null);
+  assert.ok(validateStockHolding({ ...holding, shares: 1.5 }));
+  assert.ok(validateStockHolding({ ...holding, price: 0 }));
+  assert.ok(validateStockHolding({ ...holding, symbol: ' ' }));
+});
+
+test('每月分析：趨勢、分類比較、付款方式、最大筆與日均', () => {
+  const records = [
+    record({ amount: 100, categoryId: 'lunch', date: '2026-11-03' }),
+    record({ amount: 500, categoryId: 'fun', date: '2026-11-04' }),
+    record({ amount: 300, categoryId: 'lunch', date: '2026-12-01', accountId: 'card' }),
+    record({ amount: 80, categoryId: 'drink', date: '2026-12-02' }),
+    record({ kind: 'income', amount: 5000, categoryId: 'salary', date: '2026-12-05' }),
+  ];
+
+  const trend = monthlyTrend(records, '2026-12', 3);
+  assert.deepEqual(trend.map((item) => item.monthKey), ['2026-10', '2026-11', '2026-12']);
+  assert.deepEqual(trend.map((item) => item.expense), [0, 600, 380]);
+  assert.equal(trend[2].income, 5000);
+
+  const comparison = categoryComparison(recordsInMonth(records, '2026-12'), recordsInMonth(records, '2026-11'));
+  const lunch = comparison.find((item) => item.category.id === 'lunch');
+  const fun = comparison.find((item) => item.category.id === 'fun');
+  assert.equal(comparison[0].category.id, 'lunch');
+  assert.equal(lunch?.delta, 200);
+  // 上個月有、這個月沒有的分類也要列出來
+  assert.equal(fun?.amount, 0);
+  assert.equal(fun?.delta, -500);
+
+  const byAccount = spendingByAccount(recordsInMonth(records, '2026-12'));
+  assert.equal(byAccount[0].accountId, 'card');
+  assert.equal(byAccount[0].amount, 300);
+
+  assert.equal(topExpenses(records, 1)[0].amount, 500);
+
+  // 本月用已過天數算，過去月份用整月天數，未來月份沒有日均
+  assert.equal(dailyAverage(380, '2026-12', new Date(2026, 11, 19)), 20);
+  assert.equal(dailyAverage(600, '2026-11', new Date(2026, 11, 19)), 20);
+  assert.equal(dailyAverage(0, '2027-01', new Date(2026, 11, 19)), null);
+
+  assert.equal(formatMoney(-1200), '-$1,200');
+});
+
+test('帳戶轉帳：兩邊餘額一起變，現金也有餘額', () => {
+  const transfers = [
+    // 從銀行提款 3000 到現金
+    { id: 't1', fromAccountId: 'bank', toAccountId: '', amount: 3000, date: '2026-12-02', note: '', timestamp: 1 },
+    // 從銀行轉 5000 去買股票
+    { id: 't2', fromAccountId: 'bank', toAccountId: 'stock', amount: 5000, date: '2026-12-10', note: '', timestamp: 2 },
+  ];
+  const records = [record({ accountId: '', amount: 120, date: '2026-12-03' })];
+  const today = new Date(2026, 11, 19);
+
+  assert.equal(transferFlow(transfers, 'bank'), -8000);
+  assert.equal(transferFlow(transfers, 'stock'), 5000);
+  assert.equal(accountBalance(bank, [bank], [], transfers, today), 2000);
+  assert.equal(cashBalance(500, records, transfers), 3380);
+
+  // 現金輸入目前金額時反推基準
+  const opening = cashOpeningFor(1000, records, transfers);
+  assert.equal(cashBalance(opening, records, transfers), 1000);
+
+  assert.equal(endpointLabel('', [bank]), '現金');
+  assert.equal(endpointLabel('stock', [bank]), '股票交割');
+  assert.equal(endpointLabel('bank', [bank]), '台新 Richart');
+  assert.equal(endpointLabel('gone', [bank]), '已刪除的帳戶');
+
+  assert.deepEqual(transfersInMonth(transfers, '2026-12').map((item) => item.id), ['t2', 't1']);
+
+  const base = { fromAccountId: 'bank', toAccountId: '', amount: 100, date: '2026-12-19', note: '' };
+  assert.equal(validateTransfer(base), null);
+  assert.ok(validateTransfer({ ...base, toAccountId: 'bank' }));
+  assert.ok(validateTransfer({ ...base, amount: 0 }));
+  assert.ok(validateTransfer({ ...base, amount: 10.5 }));
+});
+
+test('餘額走勢：每天只看當天以前的紀錄，自動扣繳在扣款日才往下掉', () => {
+  const autoCard: ExpenseAccount = { ...card, autopayAccountId: 'bank', autopaySince: '2026-11-25' };
+  const records = [record({ accountId: 'card', amount: 700, date: '2026-11-10' })];
+  const transfers = [{ id: 't', fromAccountId: '', toAccountId: 'bank', amount: 500, date: '2026-12-18', note: '', timestamp: 0 }];
+  const series = balanceSeries(
+    (dayRecords, dayTransfers, day) => accountBalance(bank, [bank, autoCard], dayRecords, dayTransfers, day),
+    records,
+    transfers,
+    new Date(2026, 11, 21),
+    5,
+  );
+  assert.deepEqual(series.map((point) => point.date), ['2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21']);
+  assert.deepEqual(series.map((point) => point.balance), [10000, 10500, 10500, 9800, 9800]);
 });

@@ -323,6 +323,24 @@ export const BankIcon = (props: IconProps) => (
   </StrokeIcon>
 );
 
+// 股票庫存：往右上的折線加箭頭
+export const TrendingUpIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="m22 7-8.5 8.5-5-5L2 17" />
+    <path d="M16 7h6v6" />
+  </StrokeIcon>
+);
+
+// 每月分析：長短不一的直條
+export const ChartBarIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="M3 3v18h18" />
+    <path d="M8 17v-5" />
+    <path d="M13 17V8" />
+    <path d="M18 17v-8" />
+  </StrokeIcon>
+);
+
 // 數字鍵盤的倒退鍵：左邊尖角的標籤形狀加一個叉
 export const BackspaceIcon = ({ className = "", size = 24 }: IconProps) => (
   <svg
