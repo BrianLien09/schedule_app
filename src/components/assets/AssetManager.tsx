@@ -6,6 +6,7 @@ import { useExpenseData } from '@/hooks/useExpenseData';
 import { useStockHoldings } from '@/hooks/useStockHoldings';
 import { useStockQuotes } from '@/hooks/useStockQuotes';
 import { useStockWatchlist } from '@/hooks/useStockWatchlist';
+import { useStockSparks } from '@/hooks/useStockCharts';
 import { useAccountBalances } from '@/hooks/useAccountBalances';
 import { useToast } from '@/context/ToastContext';
 import { useConfirm } from '@/context/ConfirmContext';
@@ -43,6 +44,7 @@ import {
   buildWatchSections,
   needsPriceSync,
   type StockListEntry,
+  type StockMarket,
   type WatchItem,
 } from '@/utils/stocks';
 import { localDateKey } from '@/utils/agenda';
@@ -52,6 +54,7 @@ import { ASSET_COLORS, AssetSummary, type AssetSegment } from '@/components/expe
 import StockPortfolio from '@/components/expense/StockPortfolio';
 import StockWatchPanel from '@/components/expense/StockWatchPanel';
 import StockWatchEditor from '@/components/expense/StockWatchEditor';
+import StockDetailSheet from '@/components/expense/StockDetailSheet';
 import StockWatchGroupManager from '@/components/expense/StockWatchGroupManager';
 import ExpenseAccountEditor from '@/components/expense/ExpenseAccountEditor';
 import ExpenseStockEditor, { type PayOption } from '@/components/expense/ExpenseStockEditor';
@@ -137,12 +140,22 @@ export default function AssetManager() {
   const [accountDialog, setAccountDialog] = useState<AccountDialog>(null);
   const [stockDialog, setStockDialog] = useState<StockDialog>(null);
   const [watchDialog, setWatchDialog] = useState<WatchItem | null>(null);
+  const [detailItem, setDetailItem] = useState<WatchItem | null>(null);
   const [managingGroups, setManagingGroups] = useState(false);
   const [transferDialog, setTransferDialog] = useState<TransferDialog>(null);
   const [editingCash, setEditingCash] = useState(false);
   const [transferHighlight, setTransferHighlight] = useState<string | null>(null);
   // 只有在股票或關注分頁才抓報價（盤中每 30 秒）；總覽的淨資產用上次寫回 Firestore 的股價
   const live = useStockQuotes(stockSymbols, tab === 'stocks' || tab === 'watch');
+  // 關注卡片的當日小走勢；要等報價回來才知道是上市還是上櫃，所以從報價拿市場別
+  const sparkItems = useMemo(() => {
+    const symbols = new Set(watchSections.flatMap((section) => section.items.map((item) => item.symbol)));
+    return [...symbols].flatMap((symbol): [string, StockMarket][] => {
+      const quote = live.quotes.get(symbol);
+      return quote ? [[symbol, quote.market]] : [];
+    });
+  }, [watchSections, live.quotes]);
+  const sparks = useStockSparks(sparkItems, tab === 'watch', live.marketOpen);
 
   // ========== 圖表資料 ==========
   // 近 30 天每日餘額要對每個帳戶重算 30 次，只在「帳戶」分頁才算
@@ -445,7 +458,8 @@ export default function AssetManager() {
               live={live}
               canEdit={canEdit}
               onQuickAdd={handleQuickWatch}
-              onEdit={setWatchDialog}
+              sparks={sparks}
+              onOpen={setDetailItem}
               onManageGroups={() => setManagingGroups(true)}
             />
           </m.div>
@@ -476,6 +490,22 @@ export default function AssetManager() {
           onSave={handleSaveHolding}
           onDelete={handleDeleteHolding}
           onClose={() => setStockDialog(null)}
+        />
+      )}
+
+      {detailItem && (
+        <StockDetailSheet
+          item={detailItem}
+          quote={live.quotes.get(detailItem.symbol)}
+          marketOpen={live.marketOpen}
+          holdings={stocks.holdings.filter((holding) => holding.symbol === detailItem.symbol)}
+          canEdit={canEdit}
+          onEdit={() => {
+            // 詳情和編輯表單不疊兩層彈窗，直接換成編輯表單
+            setDetailItem(null);
+            setWatchDialog(detailItem);
+          }}
+          onClose={() => setDetailItem(null)}
         />
       )}
 

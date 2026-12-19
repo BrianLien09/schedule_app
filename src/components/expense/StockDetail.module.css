@@ -1,0 +1,418 @@
+/*
+ * 個股詳情彈窗與走勢圖
+ *
+ * 線與圓點用跑過色盲檢查的 #c2452d／#1f8a70（由元件直接帶入），
+ * 文字的漲跌色沿用全站 #b4533f／#4f7a4e。
+ */
+
+/* ========== 共用：漲跌文字色 ========== */
+
+.up {
+  color: #b4533f;
+}
+
+.down {
+  color: #4f7a4e;
+}
+
+/* ========== 卡片小走勢圖 ========== */
+
+.spark {
+  display: block;
+  width: 100%;
+  height: 44px;
+  overflow: visible;
+}
+
+.baseLine {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.55;
+}
+
+/* ========== 詳情版面 ========== */
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.priceHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.priceMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bigPrice {
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* ========== 區間切換：選中的底色用 layoutId 滑動 ========== */
+
+.rangeTabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background-color: var(--surface-elevated);
+}
+
+.rangeTab {
+  position: relative;
+  min-height: 38px;
+  padding: 0.3rem 0.25rem;
+  border: none;
+  border-radius: 9px;
+  background-color: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rangeTabActive {
+  color: #f0ece1;
+}
+
+.rangeTabFill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 9px;
+  background-color: var(--color-primary);
+}
+
+.rangeTabText {
+  position: relative;
+  z-index: 1;
+}
+
+/* ========== 互動走勢圖 ========== */
+
+.chartArea {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 270px;
+}
+
+.rangeSummary {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chartBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+/* 上下留一點空間給泡泡跟參考線標籤；touch-action 讓手指橫滑是看價格，不是捲頁面 */
+.plot {
+  position: relative;
+  height: 220px;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.plotSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gridLine {
+  stroke: var(--field-line);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+/* 昨收、目標價：HTML 虛線疊在 SVG 上，標籤字才不會被拉伸 */
+.refLine {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px dashed var(--muted);
+  pointer-events: none;
+}
+
+.refTarget {
+  border-top-color: #b45309;
+}
+
+.refTag {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  padding: 0.05rem 0.4rem;
+  border-radius: 6px;
+  background-color: var(--panel-bg);
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.refTarget .refTag {
+  color: #b45309;
+}
+
+.crosshair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid var(--muted);
+  pointer-events: none;
+}
+
+/* 2px 的面板色外圈，壓在線上時還是看得出是一顆點 */
+.focusDot {
+  position: absolute;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 2px solid var(--panel-bg);
+  border-radius: 999px;
+}
+
+.bubble {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  background-color: var(--foreground);
+  color: var(--panel-bg);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.bubble strong {
+  font-size: 0.95rem;
+}
+
+/* 泡泡裡的漲跌色要在深底上看得清楚，改用比較亮的版本 */
+.bubble .up {
+  color: #f19a85;
+}
+
+.bubble .down {
+  color: #8fd0b4;
+}
+
+/* 指到右半邊時泡泡改放左邊，才不會超出圖 */
+.bubbleLeft {
+  right: 8px;
+  left: auto;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chartEmpty {
+  margin: 0;
+  padding: 1rem 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ========== 數字區塊 ========== */
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.blockTitle {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.statGridThree {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  background-color: var(--surface-elevated);
+}
+
+.stat dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.stat dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat dd small {
+  font-size: 0.72rem;
+}
+
+.yearRange {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.targetLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.footnote {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.editButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+/* ========== 卡片上的小走勢區塊與迷你數字 ========== */
+
+.cardSpark {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.miniStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.miniStats strong {
+  color: var(--foreground);
+}
+
+/* ========== 手機 ========== */
+
+@media (max-width: 640px) {
+  .bigPrice {
+    font-size: 1.7rem;
+  }
+
+  .plot {
+    height: 190px;
+  }
+
+  .chartArea {
+    min-height: 240px;
+  }
+
+  .statGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .statGridThree {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* 今日行情 8 格，手機上維持 4 欄、縮小內距，不然要往下滑很久 */
+  .statGridDense {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+
+  .statGridDense .stat {
+    padding: 0.45rem 0.5rem;
+  }
+
+  .statGridDense .stat dd {
+    font-size: 0.82rem;
+  }
+}

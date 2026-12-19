@@ -7,14 +7,18 @@ import type { UseStockQuotesResult } from '@/hooks/useStockQuotes';
 import { EmptyState } from '@/components/shared/Loading';
 import { PencilIcon, TrendingUpIcon } from '@/components/shared/Icons';
 import StockSearchInput from '@/components/expense/StockSearchInput';
+import { Sparkline } from '@/components/expense/StockCharts';
 import { QuoteBar, trendClass } from '@/components/expense/StockPortfolio';
 import { formatSignedPercent } from '@/utils/expenses';
 import {
   dayRangePosition,
   formatPrice,
+  formatVolume,
+  INTRADAY_SLOTS,
   quoteTimeLabel,
   signedChange,
   targetGap,
+  type SparkLine,
   type StockListEntry,
   type StockQuote,
   type WatchItem,
@@ -22,6 +26,7 @@ import {
 } from '@/utils/stocks';
 import { listItem, SPRING_SNAPPY, SPRING_SOFT } from '@/lib/motion';
 import panelStyles from './Expense.module.css';
+import detailStyles from './StockDetail.module.css';
 import styles from './StockPortfolio.module.css';
 
 // ========== 單檔關注卡片 ==========
@@ -29,17 +34,29 @@ import styles from './StockPortfolio.module.css';
 interface WatchCardProps {
   item: WatchItem;
   quote: StockQuote | undefined;
+  spark: SparkLine | undefined;
   marketOpen: boolean;
   canEdit: boolean;
-  onEdit: () => void;
+  onOpen: () => void;
 }
 
 /**
- * 一檔關注股一張卡：現價與漲跌、今日最低到最高的區間（點標出現價在哪）、距離目標價還差多少
- *
- * 目標價當成「想買進的價位」：現價跌到目標價以下就標「已到價」。
+ * 小走勢圖的資料：Yahoo 5 分鐘線最後一根可能落後幾分鐘，
+ * 把報價的最新成交價補在最後，線的終點才會跟卡片上的現價一致
  */
-function WatchCard({ item, quote, marketOpen, canEdit, onEdit }: WatchCardProps) {
+function sparkCloses(spark: SparkLine | undefined, quote: StockQuote | undefined): number[] {
+  if (!spark || spark.closes.length === 0) return [];
+  const last = spark.closes[spark.closes.length - 1];
+  if (!quote || quote.price === last || spark.closes.length >= INTRADAY_SLOTS) return spark.closes;
+  return [...spark.closes, quote.price];
+}
+
+/**
+ * 一檔關注股一張卡：現價與漲跌、當日小走勢、開盤與成交量、今日最低到最高的區間、距離目標價還差多少
+ *
+ * 目標價當成「想買進的價位」：現價跌到目標價以下就標「已到價」。點卡片打開個股詳情。
+ */
+function WatchCard({ item, quote, spark, marketOpen, canEdit, onOpen }: WatchCardProps) {
   const targetPrice = item.watch?.targetPrice ?? 0;
   const note = item.watch?.note ?? '';
   const position = quote ? dayRangePosition(quote) : null;
@@ -49,17 +66,17 @@ function WatchCard({ item, quote, marketOpen, canEdit, onEdit }: WatchCardProps)
   const prevAt = quote && quote.high !== null && quote.low !== null && quote.high > quote.low
     ? (quote.prevClose - quote.low) / (quote.high - quote.low)
     : null;
+  const closes = sparkCloses(spark, quote);
 
   return (
     <m.button
       type="button"
       className={styles.card}
-      disabled={!canEdit}
-      aria-label={`編輯關注 ${item.symbol} ${item.name}`}
-      whileHover={canEdit ? { y: -2 } : undefined}
-      whileTap={canEdit ? { scale: 0.985 } : undefined}
+      aria-label={`查看 ${item.symbol} ${item.name} 詳細行情`}
+      whileHover={{ y: -2 }}
+      whileTap={{ scale: 0.985 }}
       transition={SPRING_SNAPPY}
-      onClick={onEdit}
+      onClick={onOpen}
     >
       {/* ========== 名稱與現價 ========== */}
       <span className={styles.cardHead}>
@@ -94,6 +111,20 @@ function WatchCard({ item, quote, marketOpen, canEdit, onEdit }: WatchCardProps)
           )}
         </span>
       </span>
+
+      {/* ========== 當日小走勢與開盤、成交量 ========== */}
+      {quote && (closes.length > 0 || quote.open !== null) && (
+        <span className={detailStyles.cardSpark}>
+          {/* 盤中橫軸固定成整天長度，看得出走到哪；收盤後 Yahoo 偶爾少幾根，直接撐滿寬度 */}
+          {closes.length > 0 && (
+            <Sparkline closes={closes} prevClose={quote.prevClose} slots={marketOpen ? INTRADAY_SLOTS : closes.length} />
+          )}
+          <span className={detailStyles.miniStats}>
+            <span>開 <strong>{quote.open !== null ? formatPrice(quote.open) : '—'}</strong></span>
+            <span>量 <strong>{quote.volume !== null ? formatVolume(quote.volume) : '—'}</strong></span>
+          </span>
+        </span>
+      )}
 
       {/* ========== 今日區間 ========== */}
       {quote && position !== null && quote.low !== null && quote.high !== null && (
@@ -133,7 +164,7 @@ function WatchCard({ item, quote, marketOpen, canEdit, onEdit }: WatchCardProps)
         </span>
       ) : (
         <span className={styles.label}>
-          {canEdit ? '點卡片可以設定想買進的目標價' : '沒有設定目標價'}
+          {canEdit ? '點卡片看詳細走勢，也能設定想買進的目標價' : '點卡片看詳細走勢'}
         </span>
       )}
 
@@ -151,14 +182,17 @@ interface StockWatchPanelProps {
   /** buildWatchSections 整理好的分段：庫存 → 自訂群組 → 未分組 */
   sections: WatchSection[];
   live: UseStockQuotesResult;
+  /** 各檔當日小走勢，key 是代號 */
+  sparks: Map<string, SparkLine>;
   canEdit: boolean;
   /** 從搜尋框直接加入到某個群組 */
   onQuickAdd: (entry: StockListEntry, groupId: string) => Promise<void>;
-  onEdit: (item: WatchItem) => void;
+  /** 點卡片打開個股詳情 */
+  onOpen: (item: WatchItem) => void;
   onManageGroups: () => void;
 }
 
-export default function StockWatchPanel({ sections, live, canEdit, onQuickAdd, onEdit, onManageGroups }: StockWatchPanelProps) {
+export default function StockWatchPanel({ sections, live, sparks, canEdit, onQuickAdd, onOpen, onManageGroups }: StockWatchPanelProps) {
   // ========== 篩選與搜尋狀態 ==========
   const [filter, setFilter] = useState<string>(ALL);
   const [keyword, setKeyword] = useState('');
@@ -298,9 +332,10 @@ export default function StockWatchPanel({ sections, live, canEdit, onQuickAdd, o
                             <WatchCard
                               item={item}
                               quote={live.quotes.get(item.symbol)}
+                              spark={sparks.get(item.symbol)}
                               marketOpen={live.marketOpen}
                               canEdit={canEdit}
-                              onEdit={() => onEdit(item)}
+                              onOpen={() => onOpen(item)}
                             />
                           </m.div>
                         ))}
@@ -315,7 +350,7 @@ export default function StockWatchPanel({ sections, live, canEdit, onQuickAdd, o
       )}
 
       <p className={panelStyles.panelHint}>
-        持股會自動出現在「庫存」。今日區間的直線是昨收位置；目標價當作想買進的價位，跌到以下會標「已到目標價」。
+        持股會自動出現在「庫存」。點卡片可以看 1 日到 1 年的走勢、52 週高低與本益比。小走勢圖和今日區間的虛線、直線都是昨收位置；目標價當作想買進的價位，跌到以下會標「已到目標價」。
       </p>
     </section>
   );
