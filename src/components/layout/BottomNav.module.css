@@ -1,9 +1,15 @@
 /* 手機底部導覽：桌面版完全隱藏，由 CSS 決定，避免 SSR 閃動 */
+.wrap,
 .bottomNav {
   display: none;
 }
 
 @media (max-width: 767px) {
+  /* 外層只用來判斷「點到選單外面」，不參與排版 */
+  .wrap {
+    display: block;
+  }
+
   .bottomNav {
     position: fixed;
     left: 0;
@@ -11,7 +17,7 @@
     bottom: 0;
     z-index: var(--z-navbar);
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 2px;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     background-color: var(--glass-bg);
@@ -21,6 +27,12 @@
 
   .item {
     position: relative;
+    /* 財務格是 button，把瀏覽器預設的框線、底色、字型拿掉，跟其他連結長得一樣 */
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    font: inherit;
+    cursor: pointer;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -57,6 +69,69 @@
 
   .active .icon {
     transform: translateY(-2px);
+  }
+
+  /* ===== 財務選單：從底部導覽列上方彈出 ===== */
+  .sheet {
+    position: fixed;
+    right: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: 12px;
+    z-index: var(--z-navbar);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--field-bg);
+    box-shadow: 0 -4px 30px rgba(61, 58, 54, 0.18), 0 2px 8px rgba(61, 58, 54, 0.08);
+  }
+
+  .sheetItem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-height: 104px;
+    padding: 12px 6px;
+    border-radius: var(--radius-md);
+    color: var(--foreground);
+    text-align: center;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--dur-fast) ease;
+  }
+
+  .sheetItem:active {
+    background-color: var(--surface-elevated);
+  }
+
+  .sheetItem strong {
+    font-size: 0.95rem;
+    font-weight: 800;
+  }
+
+  .sheetItem > span:last-child {
+    font-size: 0.7rem;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+
+  .sheetItemActive {
+    background-color: rgba(184, 126, 107, 0.12);
+  }
+
+  .sheetIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 2px;
+    border-radius: 12px;
+    background-color: rgba(184, 126, 107, 0.14);
+    color: var(--color-primary);
   }
 }
 

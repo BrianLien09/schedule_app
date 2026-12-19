@@ -1,191 +1,200 @@
 'use client';
 
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useState, useTransition } from 'react';
-import { SchoolIcon, BriefcaseIcon, GamepadIcon, CalculatorIcon, ReceiptIcon, WalletIcon } from '../shared/Icons';
+import { useCallback, useEffect, useRef, useState, useTransition, type ComponentType } from 'react';
+import { AnimatePresence, m } from 'motion/react';
+import { SchoolIcon, BriefcaseIcon, GamepadIcon, ChevronDownIcon, WalletIcon } from '../shared/Icons';
+import { FINANCE_LINKS, SALARY_LINK, isFinancePath } from '@/config/navigation';
+import { useDismissOnOutside } from '@/hooks/useDismissOnOutside';
+import { EASE_OUT, SPRING_SNAPPY } from '@/lib/motion';
 import styles from './GlassRadioNav.module.css';
+
+interface FlatItem {
+  id: string;
+  href: string;
+  label: string;
+  Icon?: ComponentType<{ size?: number }>;
+  isActive: (path: string) => boolean;
+}
+
+/** 財務群組在滑塊上的位置（第幾格），點下拉選單裡的頁面時滑塊先移到這裡 */
+const FINANCE_POSITION = 4;
+
+/** 滑鼠移開後多久才收起下拉選單：留一點緩衝，斜著移進選單時不會半路關掉 */
+const HOVER_CLOSE_DELAY = 160;
+
+const FLAT_ITEMS: FlatItem[] = [
+  { id: 'overview', href: '/', label: '總覽', isActive: (path) => path === '/' || path === '/schedule/overview' },
+  { id: 'school', href: '/schedule/school', label: '學校課表', Icon: SchoolIcon, isActive: (path) => path.startsWith('/schedule/school') },
+  { id: 'work', href: '/schedule/work', label: '行程月曆', Icon: BriefcaseIcon, isActive: (path) => path.startsWith('/schedule/work') },
+  { id: 'salary', href: SALARY_LINK.href, label: SALARY_LINK.label, Icon: SALARY_LINK.Icon, isActive: (path) => path.startsWith(SALARY_LINK.href) },
+  // 第 4 格是財務群組，畫面上另外處理
+  { id: 'games', href: '/games', label: '遊戲攻略', Icon: GamepadIcon, isActive: (path) => path === '/games' },
+];
 
 /**
  * Glass Radio Navigation
- * 桌面版使用的 Glass Radio Group 導航列
- * 特色：扁平化單層結構 + 滑動高亮 (Glider)
+ * 桌面版導覽列：扁平單層＋滑動高亮 (Glider)，記帳、資產收在「財務」下拉選單裡
  */
 export default function GlassRadioNav() {
   const pathname = usePathname();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [pendingPosition, setPendingPosition] = useState<number | null>(null);
+  const [financeOpen, setFinanceOpen] = useState(false);
+  const groupRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
-  /**
-   * 根據路由計算 Glider 位置
-   * 0: 總覽
-   * 1: 學校課表
-   * 2: 行程月曆
-   * 3: 薪資計算
-   * 4: 記帳
-   * 5: 資產
-   * 6: 遊戲攻略
-   */
+  // ========== 滑塊位置 ==========
+  // 格子順序：總覽、學校課表、行程月曆、薪資計算、財務、遊戲攻略
   const getGliderPosition = useCallback((path: string): number => {
-    if (path === '/' || path === '/schedule/overview') return 0;
-    if (path.startsWith('/schedule/school')) return 1;
-    if (path.startsWith('/schedule/work')) return 2;
-    if (path.startsWith('/tools/salary')) return 3;
-    if (path.startsWith('/tools/expense')) return 4;
-    if (path.startsWith('/tools/assets')) return 5;
-    if (path === '/games') return 6;
-    return 0;
+    if (isFinancePath(path)) return FINANCE_POSITION;
+    const index = FLAT_ITEMS.findIndex((item) => item.isActive(path));
+    if (index < 0) return 0;
+    // 遊戲攻略排在財務後面，索引要往後推一格
+    return index >= FINANCE_POSITION ? index + 1 : index;
   }, []);
 
-  /**
-   * isPending 為 false 代表路由切換已完成，此時 pendingPosition 應讓位給真實 pathname
-   */
+  // isPending 為 false 代表路由切換已完成，此時 pendingPosition 應讓位給真實 pathname
   const gliderPosition = (isPending && pendingPosition !== null)
     ? pendingPosition
     : getGliderPosition(pathname);
 
-  /**
-   * 處理導航點擊 - 立即更新 Glider，無需等待路由變更
-   */
-  const handleNavClick = useCallback((e: React.MouseEvent<HTMLLabelElement | HTMLInputElement>, href: string, position: number) => {
-    e.preventDefault();
+  // ========== 導覽 ==========
+  // 點了就先移動滑塊，不用等路由載入完才有反應
+  const navigate = useCallback((href: string, position: number) => {
     setPendingPosition(position);
+    setFinanceOpen(false);
     startTransition(() => {
       router.push(href);
     });
   }, [router]);
 
-  return (
-    <div className={styles.glassRadioGroup}>
-      {/* 總覽 */}
-      <input
-        type="radio"
-        name="nav"
-        id="nav-overview"
-        checked={pathname === '/' || pathname === '/schedule/overview'}
-        readOnly
-        onClick={(e) => handleNavClick(e, '/', 0)}
-      />
-      <label 
-        htmlFor="nav-overview"
-        onClick={(e) => handleNavClick(e, '/', 0)}
-      >
-        <span>總覽</span>
-      </label>
+  // ========== 下拉選單開關 ==========
+  useDismissOnOutside(groupRef, financeOpen, () => setFinanceOpen(false));
 
-      {/* 學校課表 */}
-      <input
-        type="radio"
-        name="nav"
-        id="nav-school"
-        checked={pathname.startsWith('/schedule/school')}
-        readOnly
-        onClick={(e) => handleNavClick(e, '/schedule/school', 1)}
-      />
-      <label 
-        htmlFor="nav-school"
-        onClick={(e) => handleNavClick(e, '/schedule/school', 1)}
-      >
-        <span>
-          <SchoolIcon size={16} />
-          <span>學校課表</span>
-        </span>
-      </label>
+  const cancelClose = (): void => {
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = null;
+  };
 
-      {/* 行程月曆 */}
-      <input
-        type="radio"
-        name="nav"
-        id="nav-work"
-        checked={pathname.startsWith('/schedule/work')}
-        readOnly
-        onClick={(e) => handleNavClick(e, '/schedule/work', 2)}
-      />
-      <label 
-        htmlFor="nav-work"
-        onClick={(e) => handleNavClick(e, '/schedule/work', 2)}
-      >
-        <span>
-          <BriefcaseIcon size={16} />
-          <span>行程月曆</span>
-        </span>
-      </label>
+  const scheduleClose = (): void => {
+    cancelClose();
+    closeTimerRef.current = window.setTimeout(() => setFinanceOpen(false), HOVER_CLOSE_DELAY);
+  };
 
-      {/* 薪資計算 */}
-      <input
-        type="radio"
-        name="nav"
-        id="nav-salary"
-        checked={pathname.startsWith('/tools/salary')}
-        readOnly
-        onClick={(e) => handleNavClick(e, '/tools/salary', 3)}
-      />
-      <label 
-        htmlFor="nav-salary"
-        onClick={(e) => handleNavClick(e, '/tools/salary', 3)}
-      >
-        <span>
-          <CalculatorIcon size={16} />
-          <span>薪資計算</span>
-        </span>
-      </label>
+  // 換頁後一定收起來；元件卸載時清掉計時器
+  useEffect(() => {
+    const timer = window.setTimeout(() => setFinanceOpen(false), 0);
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
+  useEffect(() => cancelClose, []);
 
-      {/* 記帳 */}
+  const renderFlat = (item: FlatItem, position: number) => (
+    <div key={item.id} className={styles.slot}>
       <input
         type="radio"
         name="nav"
-        id="nav-expense"
-        checked={pathname.startsWith('/tools/expense')}
+        id={`nav-${item.id}`}
+        checked={item.isActive(pathname)}
         readOnly
-        onClick={(e) => handleNavClick(e, '/tools/expense', 4)}
-      />
-      <label 
-        htmlFor="nav-expense"
-        onClick={(e) => handleNavClick(e, '/tools/expense', 4)}
-      >
-        <span>
-          <ReceiptIcon size={16} />
-          <span>記帳</span>
-        </span>
-      </label>
-
-      {/* 資產 */}
-      <input
-        type="radio"
-        name="nav"
-        id="nav-assets"
-        checked={pathname.startsWith('/tools/assets')}
-        readOnly
-        onClick={(e) => handleNavClick(e, '/tools/assets', 5)}
+        onClick={(event) => { event.preventDefault(); navigate(item.href, position); }}
       />
       <label
-        htmlFor="nav-assets"
-        onClick={(e) => handleNavClick(e, '/tools/assets', 5)}
+        htmlFor={`nav-${item.id}`}
+        onClick={(event) => { event.preventDefault(); navigate(item.href, position); }}
       >
         <span>
-          <WalletIcon size={16} />
-          <span>資產</span>
+          {item.Icon && <item.Icon size={16} />}
+          <span>{item.label}</span>
         </span>
       </label>
+    </div>
+  );
 
-      {/* 遊戲攻略 */}
-      <input
-        type="radio"
-        name="nav"
-        id="nav-games"
-        checked={pathname === '/games'}
-        readOnly
-        onClick={(e) => handleNavClick(e, '/games', 6)}
-      />
-      <label 
-        htmlFor="nav-games"
-        onClick={(e) => handleNavClick(e, '/games', 6)}
+  const financeActive = isFinancePath(pathname);
+
+  // ========== 畫面 ==========
+  return (
+    <div className={styles.glassRadioGroup}>
+      {FLAT_ITEMS.slice(0, FINANCE_POSITION).map((item, index) => renderFlat(item, index))}
+
+      {/* 財務群組：滑鼠移上去或點一下展開，鍵盤可用 Enter／空白鍵開、Esc 關 */}
+      <div
+        ref={groupRef}
+        className={styles.slot}
+        onPointerEnter={(event) => { if (event.pointerType === 'mouse') { cancelClose(); setFinanceOpen(true); } }}
+        onPointerLeave={(event) => { if (event.pointerType === 'mouse') scheduleClose(); }}
       >
-        <span>
-          <GamepadIcon size={16} />
-          <span>遊戲攻略</span>
-        </span>
-      </label>
+        <button
+          type="button"
+          className={`${styles.groupButton} ${financeActive ? styles.groupButtonActive : ''}`}
+          aria-haspopup="menu"
+          aria-expanded={financeOpen}
+          onClick={() => setFinanceOpen((open) => !open)}
+        >
+          <span>
+            <WalletIcon size={16} />
+            <span>財務</span>
+            <m.span
+              className={styles.chevron}
+              animate={{ rotate: financeOpen ? 180 : 0 }}
+              transition={SPRING_SNAPPY}
+            >
+              <ChevronDownIcon size={14} />
+            </m.span>
+          </span>
+        </button>
+
+        <AnimatePresence>
+          {financeOpen && (
+            <m.div
+              className={styles.menu}
+              role="menu"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6, transition: { duration: 0.14 } }}
+              transition={EASE_OUT}
+            >
+              {FINANCE_LINKS.map(({ href, label, description, Icon }, index) => {
+                const active = pathname.startsWith(href);
+                return (
+                  <m.div
+                    key={href}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ ...EASE_OUT, delay: 0.03 * index }}
+                    whileTap={{ scale: 0.98 }}
+                  >
+                    {/* 用 Link 才會自動補上正式站的 basePath，另開分頁也連得到 */}
+                    <Link
+                      href={href}
+                      role="menuitem"
+                      className={`${styles.menuItem} ${active ? styles.menuItemActive : ''}`}
+                      aria-current={active ? 'page' : undefined}
+                      onClick={(event) => {
+                        // 按著 Ctrl／Cmd 是要開新分頁，交給瀏覽器
+                        if (event.metaKey || event.ctrlKey) return;
+                        event.preventDefault();
+                        navigate(href, FINANCE_POSITION);
+                      }}
+                    >
+                      <span className={styles.menuIcon}><Icon size={18} /></span>
+                      <span className={styles.menuText}>
+                        <strong>{label}</strong>
+                        <span>{description}</span>
+                      </span>
+                    </Link>
+                  </m.div>
+                );
+              })}
+            </m.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {FLAT_ITEMS.slice(FINANCE_POSITION).map((item, index) => renderFlat(item, FINANCE_POSITION + 1 + index))}
 
       {/* Glider 滑動高亮 */}
       <div

@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'motion/react';
 import { useExpenseData } from '@/hooks/useExpenseData';
@@ -158,11 +157,6 @@ export default function ExpenseManager() {
         <h1 className={styles.pageTitle}>記帳</h1>
         <EditorSegmented value={tab} options={TAB_OPTIONS} ariaLabel="切換頁面" size="compact" animated onChange={setTab} />
       </header>
-
-      {/* 帳戶、轉帳、股票搬到資產頁了，留一個入口給習慣從這裡找的人 */}
-      <Link href="/tools/assets" className={`${styles.assetLink} page-section-enter`}>
-        帳戶餘額、轉帳、股票庫存都在「資產」頁 →
-      </Link>
 
       {/* 分頁切換：舊內容淡出、新內容淡入上升，mode="wait" 避免兩頁疊在一起 */}
       <AnimatePresence mode="wait" initial={false}>

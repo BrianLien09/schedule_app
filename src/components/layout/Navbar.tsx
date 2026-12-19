@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { SchoolIcon, BriefcaseIcon, GamepadIcon, CalculatorIcon, ReceiptIcon, WalletIcon } from '../shared/Icons';
+import { SchoolIcon, BriefcaseIcon, GamepadIcon, WalletIcon } from '../shared/Icons';
+import { FINANCE_LINKS, SALARY_LINK, isFinancePath } from '@/config/navigation';
 import GlassRadioNav from './GlassRadioNav';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -325,46 +326,51 @@ export default function Navbar() {
                 </Link>
               </li>
 
-              {/* 薪資計算 */}
+              {/* 薪資計算：常用頁面，獨立一項不收進財務 */}
               <li className={styles.mobileMenuItem}>
                 <Link
-                  href="/tools/salary"
-                  className={`${styles.mobileMenuLink} ${pathname.startsWith('/tools/salary') ? styles.mobileMenuLinkActive : ''}`}
+                  href={SALARY_LINK.href}
+                  className={`${styles.mobileMenuLink} ${pathname.startsWith(SALARY_LINK.href) ? styles.mobileMenuLinkActive : ''}`}
                   onClick={closeMenu}
                 >
                   <div className={styles.linkContentGroup}>
-                    <CalculatorIcon size={20} />
-                    <span>薪資計算</span>
+                    <SALARY_LINK.Icon size={20} />
+                    <span>{SALARY_LINK.label}</span>
                   </div>
                 </Link>
               </li>
 
-              {/* 記帳 */}
+              {/* 財務：記帳、資產收成一個子選單，跟桌面導覽的分組一致 */}
               <li className={styles.mobileMenuItem}>
-                <Link
-                  href="/tools/expense"
-                  className={`${styles.mobileMenuLink} ${pathname.startsWith('/tools/expense') ? styles.mobileMenuLinkActive : ''}`}
-                  onClick={closeMenu}
-                >
-                  <div className={styles.linkContentGroup}>
-                    <ReceiptIcon size={20} />
-                    <span>記帳</span>
+                <div className={`dropdown ${openDropdown === 'finance' ? styles.dropdownOpen : ''}`}>
+                  <button
+                    type="button"
+                    className={`${styles.mobileMenuLink} ${isFinancePath(pathname) ? styles.mobileMenuLinkActive : ''}`}
+                    style={{ cursor: 'pointer' }}
+                    aria-expanded={openDropdown === 'finance'}
+                    onClick={(e) => toggleDropdown('finance', e)}
+                  >
+                    <div className={styles.linkContentGroup}>
+                      <WalletIcon size={20} />
+                      <span>財務</span>
+                    </div>
+                    <span className={styles.dropdownArrow}>{openDropdown === 'finance' ? '▴' : '▾'}</span>
+                  </button>
+                  <div className={`dropdown-content ${openDropdown === 'finance' ? styles.dropdownContentOpen : ''}`}>
+                    {FINANCE_LINKS.map(({ href, label, Icon }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        className="dropdown-item"
+                        aria-current={pathname.startsWith(href) ? 'page' : undefined}
+                        onClick={closeMenu}
+                      >
+                        <Icon size={18} />
+                        <span>{label}</span>
+                      </Link>
+                    ))}
                   </div>
-                </Link>
-              </li>
-
-              {/* 資產 */}
-              <li className={styles.mobileMenuItem}>
-                <Link
-                  href="/tools/assets"
-                  className={`${styles.mobileMenuLink} ${pathname.startsWith('/tools/assets') ? styles.mobileMenuLinkActive : ''}`}
-                  onClick={closeMenu}
-                >
-                  <div className={styles.linkContentGroup}>
-                    <WalletIcon size={20} />
-                    <span>資產</span>
-                  </div>
-                </Link>
+                </div>
               </li>
 
               {/* 遊戲攻略 */}

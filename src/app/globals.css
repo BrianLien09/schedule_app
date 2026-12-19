@@ -256,7 +256,8 @@ a {
     justify-self: stretch;
     min-width: 0;
     width: 100%;
-    overflow: hidden;
+    /* 不能 hidden：財務下拉選單要長在導覽列下方，裁掉就看不到了 */
+    overflow: visible;
   }
 
   /* 右側區域靠右對齊 */

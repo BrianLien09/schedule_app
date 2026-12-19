@@ -758,22 +758,6 @@
   color: var(--muted);
 }
 
-/* ========== 記帳頁 → 資產頁的入口 ========== */
-
-.assetLink {
-  align-self: flex-start;
-  margin: calc(var(--spacing-sm) * -1) 0 var(--spacing-md);
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--color-secondary);
-  text-decoration: none;
-}
-
-.assetLink:hover {
-  color: var(--color-primary);
-  text-decoration: underline;
-}
-
 /* ========== 資產頁總覽的快捷按鈕 ========== */
 
 .quickActions {
