@@ -31,7 +31,9 @@ service cloud.firestore {
         'todos',
         'expenseRecords',
         'expenseAccounts',
-        'expenseSettings'
+        'expenseSettings',
+        'stockHoldings',
+        'accountTransfers'
       ];
     }
 
