@@ -1,33 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { AnimatePresence, m } from 'motion/react';
-import type { StockHolding } from '@/data/expenses';
+import { useState } from 'react';
+import { m } from 'motion/react';
 import { useCountUp } from '@/hooks/useCountUp';
-import { EmptyState } from '@/components/shared/Loading';
-import { PencilIcon, PlusIcon, TrendingUpIcon } from '@/components/shared/Icons';
-import {
-  formatMoney,
-  formatSignedPercent,
-  isPriceStale,
-  monthDayLabel,
-  summarizePortfolio,
-  valuateHolding,
-} from '@/utils/expenses';
-import { listItem, SPRING_SNAPPY, SPRING_SOFT } from '@/lib/motion';
+import { formatMoney } from '@/utils/expenses';
+import { SPRING_SOFT } from '@/lib/motion';
 import styles from './Expense.module.css';
-
-/** 台股習慣紅漲綠跌，跟券商 App 一致，使用者不用反過來想 */
-function profitClass(amount: number): string {
-  if (amount > 0) return styles.gainText;
-  if (amount < 0) return styles.lossText;
-  return '';
-}
-
-/** 損益金額加上正負號：+$1,200／-$800 */
-function signedMoney(amount: number): string {
-  return amount > 0 ? `+${formatMoney(amount)}` : formatMoney(amount);
-}
 
 // ========== 資產總覽 ==========
 
@@ -140,136 +118,6 @@ export function AssetSummary({ segments, cash, stocks, creditDebt }: AssetSummar
           信用卡待繳 <strong>-{formatMoney(creditDebt)}</strong>，已經從淨資產扣掉
         </p>
       )}
-    </section>
-  );
-}
-
-// ========== 股票庫存 ==========
-
-interface StockPanelProps {
-  holdings: StockHolding[];
-  canEdit: boolean;
-  onAdd: () => void;
-  onEdit: (holding: StockHolding) => void;
-}
-
-export function StockPanel({ holdings, canEdit, onAdd, onEdit }: StockPanelProps) {
-  // ========== 估值 ==========
-  const valuations = useMemo(() => holdings.map(valuateHolding), [holdings]);
-  const portfolio = useMemo(() => summarizePortfolio(valuations), [valuations]);
-  const today = new Date();
-
-  // ========== 畫面 ==========
-  return (
-    <section className={`${styles.panel} page-section-enter page-section-enter-delay-2`} aria-label="股票庫存">
-      <div className={styles.panelHeader}>
-        <h2 className={styles.panelTitle}>股票庫存</h2>
-        {canEdit && (
-          <m.button
-            type="button"
-            className={styles.smallButton}
-            whileTap={{ scale: 0.96 }}
-            transition={SPRING_SNAPPY}
-            onClick={onAdd}
-          >
-            <PlusIcon size={16} />新增持股
-          </m.button>
-        )}
-      </div>
-
-      {holdings.length === 0 ? (
-        <EmptyState
-          compact
-          icon={<TrendingUpIcon size={36} />}
-          title="還沒有持股"
-          message="輸入代號、股數和成本均價，就會算出市值與未實現損益"
-          actionText={canEdit ? '新增第一檔股票' : undefined}
-          onAction={canEdit ? onAdd : undefined}
-        />
-      ) : (
-        <>
-          <div className={styles.portfolioStrip}>
-            <div>
-              <span className={styles.billLabel}>總市值</span>
-              <strong className={styles.billAmount}>{formatMoney(portfolio.value)}</strong>
-            </div>
-            <div>
-              <span className={styles.billLabel}>總成本</span>
-              <strong className={styles.billAmount}>{formatMoney(portfolio.cost)}</strong>
-            </div>
-            <div>
-              <span className={styles.billLabel}>未實現損益</span>
-              <strong className={`${styles.billAmount} ${profitClass(portfolio.profit)}`}>
-                {signedMoney(portfolio.profit)}
-                <small>{formatSignedPercent(portfolio.profitRatio)}</small>
-              </strong>
-            </div>
-          </div>
-
-          <ul className={styles.stockList}>
-            <AnimatePresence initial={false}>
-            {valuations.map(({ holding, value, profit, profitRatio }) => {
-              const stale = isPriceStale(holding.priceUpdatedAt, today);
-              const weight = portfolio.value > 0 ? value / portfolio.value : 0;
-              return (
-                <m.li
-                  key={holding.id}
-                  layout
-                  variants={listItem}
-                  initial="hidden"
-                  animate="show"
-                  exit="exit"
-                  transition={SPRING_SOFT}
-                >
-                  <m.button
-                    type="button"
-                    className={styles.stockRow}
-                    disabled={!canEdit}
-                    aria-label={`編輯 ${holding.symbol} ${holding.name}`}
-                    whileTap={{ scale: 0.985 }}
-                    transition={SPRING_SNAPPY}
-                    onClick={() => onEdit(holding)}
-                  >
-                    <span className={styles.stockName}>
-                      <strong>{holding.name}</strong>
-                      <span>{holding.symbol}・{holding.shares.toLocaleString('zh-TW')} 股・均價 {holding.avgCost}</span>
-                    </span>
-                    <span className={styles.stockPrice}>
-                      <strong>{holding.price}</strong>
-                      <span className={stale ? styles.staleText : undefined}>
-                        {stale ? '股價待更新' : `${monthDayLabel(holding.priceUpdatedAt)} 價`}
-                      </span>
-                    </span>
-                    <span className={styles.stockValue}>
-                      <strong>{formatMoney(value)}</strong>
-                      <span className={profitClass(profit)}>
-                        {signedMoney(profit)}（{formatSignedPercent(profitRatio)}）
-                      </span>
-                    </span>
-                    {canEdit && <span className={styles.stockEdit} aria-hidden="true"><PencilIcon size={14} /></span>}
-                    {/* 佔整體庫存的比重，一眼看出是不是押太重在同一檔 */}
-                    <span className={styles.stockWeight} aria-label={`佔庫存 ${Math.round(weight * 100)}%`}>
-                      <m.span
-                        className={styles.stockWeightBar}
-                        style={{ width: `calc((100% - 3.5rem) * ${weight.toFixed(4)})` }}
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: 1 }}
-                        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                      />
-                      <span className={styles.stockWeightLabel}>佔 {Math.round(weight * 100)}%</span>
-                    </span>
-                  </m.button>
-                </m.li>
-              );
-            })}
-            </AnimatePresence>
-          </ul>
-        </>
-      )}
-
-      <p className={styles.panelHint}>
-        股價需要手動更新（點一檔股票就能改），超過 7 天沒更新會標示「股價待更新」。損益不含賣出時的手續費與證交稅。
-      </p>
     </section>
   );
 }

@@ -1,21 +1,28 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import { useExpenseData } from '@/hooks/useExpenseData';
 import { useStockHoldings } from '@/hooks/useStockHoldings';
+import { useStockQuotes } from '@/hooks/useStockQuotes';
+import { useStockWatchlist } from '@/hooks/useStockWatchlist';
 import { useAccountBalances } from '@/hooks/useAccountBalances';
 import { useToast } from '@/context/ToastContext';
 import { useConfirm } from '@/context/ConfirmContext';
 import {
   CASH_ACCOUNT_ID,
   CASH_ACCOUNT_LABEL,
+  NO_PAY_ACCOUNT_ID,
+  UNGROUPED_ID,
   STOCK_ACCOUNT_ID,
   type AccountTransfer,
   type AccountTransferInput,
   type ExpenseAccount,
   type StockHolding,
   type StockHoldingInput,
+  type StockWatch,
+  type StockWatchGroup,
+  type StockWatchInput,
 } from '@/data/expenses';
 import { LoadingSpinner } from '@/components/shared/Loading';
 import DataReadError from '@/components/shared/DataReadError';
@@ -31,24 +38,36 @@ import {
   valuateHolding,
   type BalancePoint,
 } from '@/utils/expenses';
+import {
+  applyQuote,
+  buildWatchSections,
+  needsPriceSync,
+  type StockListEntry,
+  type WatchItem,
+} from '@/utils/stocks';
 import { localDateKey } from '@/utils/agenda';
 import { SPRING_SNAPPY, tabContent } from '@/lib/motion';
 import ExpenseAccountPanel, { PaymentReminders, useCreditCardStatuses } from '@/components/expense/ExpenseAccountPanel';
-import { ASSET_COLORS, AssetSummary, StockPanel, type AssetSegment } from '@/components/expense/ExpenseAssetPanel';
+import { ASSET_COLORS, AssetSummary, type AssetSegment } from '@/components/expense/ExpenseAssetPanel';
+import StockPortfolio from '@/components/expense/StockPortfolio';
+import StockWatchPanel from '@/components/expense/StockWatchPanel';
+import StockWatchEditor from '@/components/expense/StockWatchEditor';
+import StockWatchGroupManager from '@/components/expense/StockWatchGroupManager';
 import ExpenseAccountEditor from '@/components/expense/ExpenseAccountEditor';
-import ExpenseStockEditor from '@/components/expense/ExpenseStockEditor';
+import ExpenseStockEditor, { type PayOption } from '@/components/expense/ExpenseStockEditor';
 import ExpenseTransferPanel from '@/components/expense/ExpenseTransferPanel';
 import ExpenseTransferEditor from '@/components/expense/ExpenseTransferEditor';
 import ExpenseCashEditor from '@/components/expense/ExpenseCashEditor';
 import styles from '@/components/expense/Expense.module.css';
 
-type AssetTab = 'overview' | 'accounts' | 'transfers' | 'stocks';
+type AssetTab = 'overview' | 'accounts' | 'transfers' | 'stocks' | 'watch';
 
 const TAB_OPTIONS: { value: AssetTab; label: string }[] = [
   { value: 'overview', label: '總覽' },
   { value: 'accounts', label: '帳戶' },
   { value: 'transfers', label: '轉帳' },
   { value: 'stocks', label: '股票' },
+  { value: 'watch', label: '關注' },
 ];
 
 /** 帳戶編輯彈窗的開關狀態：null 關閉、'new' 新增、帳戶物件代表編輯 */
@@ -89,8 +108,20 @@ export default function AssetManager() {
     saveTransfer,
     deleteTransfer,
     setCashBalance,
+    saveSettings,
   } = useExpenseData();
   const stocks = useStockHoldings();
+  const watch = useStockWatchlist();
+  // 持股＋關注一起查，一次請求就拿到兩個分頁要的報價
+  const stockSymbols = useMemo(
+    () => [...new Set([...stocks.holdings, ...watch.watchlist].map((item) => item.symbol))],
+    [stocks.holdings, watch.watchlist],
+  );
+  // 關注頁的分段：庫存（持股自動帶入）→ 自訂群組 → 未分組
+  const watchSections = useMemo(
+    () => buildWatchSections(stocks.holdings, watch.watchlist, settings.stockWatchGroups),
+    [stocks.holdings, watch.watchlist, settings.stockWatchGroups],
+  );
   const { toast } = useToast();
   const { confirm } = useConfirm();
   const statuses = useCreditCardStatuses(accounts, records);
@@ -105,9 +136,13 @@ export default function AssetManager() {
   const [tab, setTab] = useState<AssetTab>('overview');
   const [accountDialog, setAccountDialog] = useState<AccountDialog>(null);
   const [stockDialog, setStockDialog] = useState<StockDialog>(null);
+  const [watchDialog, setWatchDialog] = useState<WatchItem | null>(null);
+  const [managingGroups, setManagingGroups] = useState(false);
   const [transferDialog, setTransferDialog] = useState<TransferDialog>(null);
   const [editingCash, setEditingCash] = useState(false);
   const [transferHighlight, setTransferHighlight] = useState<string | null>(null);
+  // 只有在股票或關注分頁才抓報價（盤中每 30 秒）；總覽的淨資產用上次寫回 Firestore 的股價
+  const live = useStockQuotes(stockSymbols, tab === 'stocks' || tab === 'watch');
 
   // ========== 圖表資料 ==========
   // 近 30 天每日餘額要對每個帳戶重算 30 次，只在「帳戶」分頁才算
@@ -135,7 +170,10 @@ export default function AssetManager() {
   }, [tab, payableAccounts, accounts, records, transfers, settings.cashOpeningBalance]);
 
   const assetTotals = useMemo(() => {
-    const stockValue = summarizePortfolio(stocks.holdings.map(valuateHolding)).value;
+    // 淨資產也用即時股價算，跟股票分頁的總市值對得起來
+    const stockValue = summarizePortfolio(
+      stocks.holdings.map((holding) => valuateHolding(applyQuote(holding, live.quotes.get(holding.symbol)))),
+    ).value;
     const segments: AssetSegment[] = [{ key: 'cash', label: CASH_ACCOUNT_LABEL, value: cash, color: ASSET_COLORS.cash }];
     payableAccounts.forEach((account, index) => {
       const value = balances.get(account.id) ?? 0;
@@ -154,7 +192,24 @@ export default function AssetManager() {
       stocks: stockValue,
       creditDebt: statuses.reduce((sum, { status }) => sum + creditCardOutstanding(status), 0),
     };
-  }, [balances, cash, payableAccounts, stocks.holdings, statuses]);
+  }, [balances, cash, payableAccounts, stocks.holdings, live.quotes, statuses]);
+
+  // ========== 報價寫回備用股價 ==========
+  // 寫回後總覽頁的淨資產也會是最新價格，Worker 之後連不上時市值也不會停在很久以前
+  const syncedRef = useRef(new Set<string>());
+  const { syncPrice } = stocks;
+  useEffect(() => {
+    if (!canEdit) return;
+    for (const holding of stocks.holdings) {
+      const quote = live.quotes.get(holding.symbol);
+      if (!quote || !needsPriceSync(holding, quote)) continue;
+      // 同一個價格只送一次，避免 Firestore 回寫觸發重新渲染時又送一次
+      const syncKey = `${holding.id}:${quote.date}:${quote.price}`;
+      if (syncedRef.current.has(syncKey)) continue;
+      syncedRef.current.add(syncKey);
+      syncPrice(holding.id, quote.price, quote.date).catch(() => syncedRef.current.delete(syncKey));
+    }
+  }, [canEdit, stocks.holdings, live.quotes, syncPrice]);
 
   // ========== 事件處理：帳戶 ==========
   const handleDeleteAccount = async (account: ExpenseAccount): Promise<boolean> => {
@@ -202,12 +257,16 @@ export default function AssetManager() {
   const handleSaveHolding = async (
     input: StockHoldingInput,
     existing: StockHolding | undefined,
-    payFromId: string | null,
+    payFrom: string | null,
   ): Promise<void> => {
     await stocks.saveHolding(input, existing);
-    if (payFromId !== null) {
+    if (payFrom !== null && payFrom !== settings.stockPayAccountId) {
+      // 記住這次選的扣款帳戶，下次新增持股就預選它；存失敗不影響持股本身
+      saveSettings({ stockPayAccountId: payFrom }).catch(() => undefined);
+    }
+    if (payFrom !== null && payFrom !== NO_PAY_ACCOUNT_ID) {
       await saveTransfer({
-        fromAccountId: payFromId,
+        fromAccountId: payFrom,
         toAccountId: STOCK_ACCOUNT_ID,
         amount: Math.round(input.shares * input.avgCost),
         date: localDateKey(new Date()),
@@ -230,6 +289,58 @@ export default function AssetManager() {
     return true;
   };
 
+  // ========== 事件處理：關注清單 ==========
+  const groupName = (groupId: string): string => (
+    settings.stockWatchGroups.find((group) => group.id === groupId)?.name ?? '未分組'
+  );
+
+  const handleQuickWatch = async (entry: StockListEntry, groupId: string): Promise<void> => {
+    try {
+      await watch.saveWatch({ symbol: entry[0], name: entry[1], groupId, targetPrice: 0, note: '' });
+      toast.success(`已把 ${entry[1]} 加入「${groupName(groupId)}」`);
+    } catch {
+      toast.error('加入關注失敗，請稍後再試');
+    }
+  };
+
+  // existing 是 null 代表持股第一次設目標價，會新建一筆關注
+  const handleSaveWatch = async (input: StockWatchInput, existing: StockWatch | null): Promise<void> => {
+    await watch.saveWatch(input, existing ?? undefined);
+    toast.success(existing ? '關注已更新' : '目標價已設定');
+  };
+
+  const handleDeleteWatch = async (item: StockWatch): Promise<boolean> => {
+    const confirmed = await confirm({
+      title: '移除關注',
+      message: `確定不再關注「${item.symbol} ${item.name}」嗎？`,
+      confirmText: '移除',
+      danger: true,
+    });
+    if (!confirmed) return false;
+    await watch.deleteWatch(item.id);
+    toast.success('已移除關注');
+    return true;
+  };
+
+  // 群組存在記帳設定裡；被刪掉的群組，裡面的股票搬到未分組，不會跟著消失
+  const handleSaveGroups = async (groups: StockWatchGroup[], removedIds: string[]): Promise<void> => {
+    const orphanIds = watch.watchlist.filter((item) => removedIds.includes(item.groupId)).map((item) => item.id);
+    await saveSettings({ stockWatchGroups: groups });
+    if (orphanIds.length > 0) await watch.moveToGroup(orphanIds, UNGROUPED_ID);
+    toast.success('群組已更新');
+  };
+
+  // 扣款帳戶下拉的選項：第二行顯示目前餘額，選之前就知道錢夠不夠
+  const payOptions: PayOption[] = [
+    { id: CASH_ACCOUNT_ID, label: CASH_ACCOUNT_LABEL, meta: `餘額 ${formatMoney(cash)}`, kind: 'cash' },
+    ...payableAccounts.map((account) => ({
+      id: account.id,
+      label: account.name,
+      meta: `餘額 ${formatMoney(balances.get(account.id) ?? 0)}`,
+      kind: account.type === 'bank' ? 'bank' as const : 'wallet' as const,
+    })),
+  ];
+
   // ========== 載入中 ==========
   if (loading) {
     return (
@@ -251,6 +362,7 @@ export default function AssetManager() {
     <div key="content" className={styles.container}>
       <DataReadError message={loadError} />
       <DataReadError message={stocks.loadError} />
+      <DataReadError message={watch.loadError} />
 
       <header className={`${styles.pageHeader} page-section-enter`}>
         <h1 className={styles.pageTitle}>資產</h1>
@@ -316,13 +428,25 @@ export default function AssetManager() {
               onEdit={(transfer) => setTransferDialog({ kind: 'edit', transfer })}
             />
           </m.div>
-        ) : (
+        ) : tab === 'stocks' ? (
           <m.div key="stocks" className={styles.stack} variants={tabContent} initial="hidden" animate="show" exit="exit">
-            <StockPanel
+            <StockPortfolio
               holdings={stocks.holdings}
+              live={live}
               canEdit={canEdit}
               onAdd={() => setStockDialog('new')}
               onEdit={setStockDialog}
+            />
+          </m.div>
+        ) : (
+          <m.div key="watch" className={styles.stack} variants={tabContent} initial="hidden" animate="show" exit="exit">
+            <StockWatchPanel
+              sections={watchSections}
+              live={live}
+              canEdit={canEdit}
+              onQuickAdd={handleQuickWatch}
+              onEdit={setWatchDialog}
+              onManageGroups={() => setManagingGroups(true)}
             />
           </m.div>
         )}
@@ -346,14 +470,34 @@ export default function AssetManager() {
       {stockDialog && (
         <ExpenseStockEditor
           holding={stockDialog === 'new' ? undefined : stockDialog}
-          payOptions={[
-            { id: CASH_ACCOUNT_ID, label: CASH_ACCOUNT_LABEL },
-            ...payableAccounts.map((account) => ({ id: account.id, label: account.name })),
-          ]}
+          payOptions={payOptions}
+          defaultPayFrom={settings.stockPayAccountId}
           canEdit={canEdit}
           onSave={handleSaveHolding}
           onDelete={handleDeleteHolding}
           onClose={() => setStockDialog(null)}
+        />
+      )}
+
+      {watchDialog && (
+        <StockWatchEditor
+          item={watchDialog}
+          groups={settings.stockWatchGroups}
+          quote={live.quotes.get(watchDialog.symbol)}
+          canEdit={canEdit}
+          onSave={handleSaveWatch}
+          onDelete={handleDeleteWatch}
+          onClose={() => setWatchDialog(null)}
+        />
+      )}
+
+      {managingGroups && (
+        <StockWatchGroupManager
+          groups={settings.stockWatchGroups}
+          counts={new Map(watchSections.map((section) => [section.id, section.items.length]))}
+          canEdit={canEdit}
+          onSave={handleSaveGroups}
+          onClose={() => setManagingGroups(false)}
         />
       )}
 

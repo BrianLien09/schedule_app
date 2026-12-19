@@ -1,25 +1,51 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import type { StockHolding, StockHoldingInput } from '@/data/expenses';
+import { NO_PAY_ACCOUNT_ID, type StockHolding, type StockHoldingInput } from '@/data/expenses';
 import Modal, { ModalContent } from '@/components/shared/Modal';
 import { EditorField, EditorRow } from '@/components/shared/EditorForm';
+import { OptionSelect, type OptionCardItem } from '@/components/shared/pickers/OptionPicker';
+import { BankIcon, CloseIcon, WalletIcon } from '@/components/shared/Icons';
+import StockSearchInput from '@/components/expense/StockSearchInput';
 import { formatMoney, validateStockHolding } from '@/utils/expenses';
+import { quoteTimeLabel, type StockListEntry } from '@/utils/stocks';
 import { localDateKey } from '@/utils/agenda';
+import { fetchQuotes } from '@/services/stockQuoteService';
 import formStyles from '@/components/shared/EditorForm.module.css';
+import styles from './Expense.module.css';
 
 /** 買進扣款可以選的帳戶：現金＋銀行、電子支付 */
 export interface PayOption {
   id: string;
   label: string;
+  /** 下拉選單第二行，放目前餘額 */
+  meta: string;
+  kind: 'cash' | 'bank' | 'wallet';
 }
+
+/**
+ * 現金的帳戶 id 是空字串，但 OptionSelect 把空字串當成「沒選」，
+ * 所以在選單裡換成這個代號，存檔前再換回來
+ */
+const CASH_OPTION = 'cash-account';
+
+const PAY_ICONS = {
+  cash: <WalletIcon size={18} />,
+  bank: <BankIcon size={18} />,
+  wallet: <WalletIcon size={18} />,
+} as const;
 
 interface ExpenseStockEditorProps {
   holding?: StockHolding;
   payOptions: PayOption[];
+  /** 上次新增持股選的扣款帳戶，'none' 代表不扣款 */
+  defaultPayFrom: string;
   canEdit: boolean;
-  /** payFromId 不是 null 時，同時記一筆「帳戶 → 股票交割」的轉帳 */
-  onSave: (input: StockHoldingInput, existing: StockHolding | undefined, payFromId: string | null) => Promise<void>;
+  /**
+   * payFrom：編輯時是 null；新增時是選的扣款帳戶（'none' 不扣款、'' 現金），
+   * 不是 'none' 就同時記一筆「帳戶 → 股票交割」的轉帳，並記住這次的選擇當預設
+   */
+  onSave: (input: StockHoldingInput, existing: StockHolding | undefined, payFrom: string | null) => Promise<void>;
   onDelete: (holding: StockHolding) => Promise<boolean>;
   onClose: () => void;
 }
@@ -29,13 +55,28 @@ function numericText(value: string): string {
   return value.replace(/[^\d.]/g, '');
 }
 
+/** 抓報價的狀態：說明文字跟著變，讓人知道股價是自動帶的還是手動填的 */
+type PriceFetch =
+  | { state: 'idle' }
+  | { state: 'loading' }
+  | { state: 'done'; label: string }
+  | { state: 'error'; message: string };
+
 /**
  * 新增或編輯一檔股票
  *
- * 股價沒有串即時報價（GitHub Pages 是純靜態網站，證交所 API 也不開放跨網域讀取），
- * 所以讓使用者手動更新；改了股價就自動把更新日期記成今天，不用多填一個欄位。
+ * 代號或名稱打幾個字就能從清單選，選了之後透過 stock-quote Worker 自動帶入最新股價；
+ * 這裡存的股價是「Worker 連不上時的備用值」，平常庫存頁會直接用即時報價算損益。
  */
-export default function ExpenseStockEditor({ holding, payOptions, canEdit, onSave, onDelete, onClose }: ExpenseStockEditorProps) {
+export default function ExpenseStockEditor({
+  holding,
+  payOptions,
+  defaultPayFrom,
+  canEdit,
+  onSave,
+  onDelete,
+  onClose,
+}: ExpenseStockEditorProps) {
   // ========== 表單狀態 ==========
   const [symbol, setSymbol] = useState(holding?.symbol ?? '');
   const [name, setName] = useState(holding?.name ?? '');
@@ -44,9 +85,17 @@ export default function ExpenseStockEditor({ holding, payOptions, canEdit, onSav
   const [price, setPrice] = useState(holding ? String(holding.price) : '');
   const [note, setNote] = useState(holding?.note ?? '');
   // 只有新增持股時才問從哪扣款；編輯是改資料，不是又買了一次
-  const [payFrom, setPayFrom] = useState('none');
+  // 預選上次用的帳戶；那個帳戶已經刪掉就退回不扣款
+  const [payFrom, setPayFrom] = useState(() => {
+    if (!payOptions.some((option) => option.id === defaultPayFrom)) return NO_PAY_ACCOUNT_ID;
+    return defaultPayFrom === '' ? CASH_OPTION : defaultPayFrom;
+  });
+  const [payOpen, setPayOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // 報價帶入的日期；手動改股價就清掉，存檔時改記成今天
+  const [priceDate, setPriceDate] = useState<string | null>(null);
+  const [priceFetch, setPriceFetch] = useState<PriceFetch>({ state: 'idle' });
 
   // 即時算出市值與損益，輸入時就看得到結果，不用存了才知道
   const preview = Number(shares) > 0 && Number(price) > 0 && Number(avgCost) > 0
@@ -55,6 +104,40 @@ export default function ExpenseStockEditor({ holding, payOptions, canEdit, onSav
       profit: Math.round(Number(shares) * (Number(price) - Number(avgCost))),
     }
     : null;
+
+  // ========== 自動補全與抓股價 ==========
+  const loadPrice = async (code: string): Promise<void> => {
+    const target = code.trim().toUpperCase();
+    if (!target) {
+      setPriceFetch({ state: 'error', message: '先輸入股票代號' });
+      return;
+    }
+    setPriceFetch({ state: 'loading' });
+    try {
+      const result = await fetchQuotes([target]);
+      const quote = result.quotes[0];
+      if (!quote) {
+        setPriceFetch({ state: 'error', message: `查不到 ${target} 的報價，請確認代號或手動輸入` });
+        return;
+      }
+      setPrice(String(quote.price));
+      setPriceDate(quote.date || null);
+      // 名稱還沒填（例如直接打代號沒選清單）就順便補上
+      setName((current) => current.trim() || quote.name);
+      setPriceFetch({ state: 'done', label: `已帶入 ${quoteTimeLabel(quote, result.marketOpen)} 的股價` });
+      setError('');
+    } catch {
+      setPriceFetch({ state: 'error', message: '股價服務暫時連不上，請手動輸入目前股價' });
+    }
+  };
+
+  const handlePick = ([code, stockName]: StockListEntry): void => {
+    setSymbol(code);
+    setName(stockName);
+    setError('');
+    // 新增時選了就直接抓價；編輯時股價可能是使用者刻意填的，交給「抓最新股價」按鈕
+    if (!holding) void loadPrice(code);
+  };
 
   // ========== 送出與刪除 ==========
   const submit = async (event: FormEvent<HTMLFormElement>, close: () => void): Promise<void> => {
@@ -67,8 +150,9 @@ export default function ExpenseStockEditor({ holding, payOptions, canEdit, onSav
       shares: Number(shares),
       avgCost: Number(avgCost),
       price: priceValue,
-      // 股價沒變就保留原本的日期，才不會只改備註就讓過期的股價看起來像新的
-      priceUpdatedAt: holding && holding.price === priceValue ? holding.priceUpdatedAt : localDateKey(new Date()),
+      // 報價帶入的用報價日期；股價沒變就保留原本的日期，才不會只改備註就讓過期的股價看起來像新的
+      priceUpdatedAt: priceDate
+        ?? (holding && holding.price === priceValue ? holding.priceUpdatedAt : localDateKey(new Date())),
       note,
     };
     const failure = validateStockHolding(input);
@@ -79,7 +163,7 @@ export default function ExpenseStockEditor({ holding, payOptions, canEdit, onSav
     setBusy(true);
     setError('');
     try {
-      await onSave(input, holding, holding || payFrom === 'none' ? null : payFrom);
+      await onSave(input, holding, holding ? null : payFrom === CASH_OPTION ? '' : payFrom);
       close();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : '儲存失敗，請再試一次');
@@ -122,6 +206,35 @@ export default function ExpenseStockEditor({ holding, payOptions, canEdit, onSav
     />
   );
 
+  // 股價欄下方的說明：抓價結果優先，其次是上次更新日期
+  const priceHint = priceFetch.state === 'done'
+    ? `${priceFetch.label}，之後打開股票頁會再抓一次`
+    : priceFetch.state === 'error'
+      ? priceFetch.message
+      : holding
+        ? `上次記錄：${holding.priceUpdatedAt}。打開股票頁會自動抓最新價，這裡是連不上報價時的備用值`
+        : '選了股票會自動帶入最新股價';
+
+  // ========== 扣款帳戶選單 ==========
+  const payItems: OptionCardItem<string>[] = [
+    {
+      value: NO_PAY_ACCOUNT_ID,
+      title: '不扣款，只登記庫存',
+      meta: '已經持有很久、只是補登時用',
+      icon: <CloseIcon size={18} />,
+    },
+    ...payOptions.map((option) => ({
+      value: option.id === '' ? CASH_OPTION : option.id,
+      title: option.label,
+      meta: option.meta,
+      icon: PAY_ICONS[option.kind],
+    })),
+  ];
+  const costText = preview ? ` ${formatMoney(Math.round(Number(shares) * Number(avgCost)))}` : '';
+  const payHint = payFrom === NO_PAY_ACCOUNT_ID
+    ? '會記住這次的選擇，下次新增持股時自動選好。'
+    : `會記一筆轉帳到「股票交割」扣掉成本${costText}，不算進本月支出；這個帳戶會記成下次的預設。`;
+
   // ========== 畫面 ==========
   return (
     <Modal isOpen onClose={() => { if (!busy) onClose(); }} title={holding ? '編輯持股' : '新增持股'} maxWidth="520px">
@@ -129,10 +242,30 @@ export default function ExpenseStockEditor({ holding, payOptions, canEdit, onSav
         <form className={formStyles.form} onSubmit={(event) => { void submit(event, requestClose); }}>
           <EditorRow>
             <EditorField label="股票代號" htmlFor="stock-symbol" required>
-              {field('stock-symbol', symbol, setSymbol, '例如：2330')}
+              <StockSearchInput
+                id="stock-symbol"
+                value={symbol}
+                placeholder="例如：2330"
+                disabled={busy || !canEdit}
+                onChange={(value) => {
+                  setSymbol(value);
+                  setError('');
+                }}
+                onPick={handlePick}
+              />
             </EditorField>
             <EditorField label="名稱" htmlFor="stock-name" required>
-              {field('stock-name', name, setName, '例如：台積電')}
+              <StockSearchInput
+                id="stock-name"
+                value={name}
+                placeholder="例如：台積電"
+                disabled={busy || !canEdit}
+                onChange={(value) => {
+                  setName(value);
+                  setError('');
+                }}
+                onPick={handlePick}
+              />
             </EditorField>
           </EditorRow>
 
@@ -145,13 +278,22 @@ export default function ExpenseStockEditor({ holding, payOptions, canEdit, onSav
             </EditorField>
           </EditorRow>
 
-          <EditorField
-            label="目前股價"
-            htmlFor="stock-price"
-            required
-            hint={holding ? `上次更新：${holding.priceUpdatedAt}，改了股價會自動記成今天` : '之後回來改股價就能更新市值'}
-          >
-            {field('stock-price', price, setPrice, '例如：1050', 'decimal')}
+          <EditorField label="目前股價" htmlFor="stock-price" required hint={priceHint}>
+            <div className={styles.priceFetchRow}>
+              {field('stock-price', price, (value) => {
+                setPrice(value);
+                setPriceDate(null);
+                setPriceFetch({ state: 'idle' });
+              }, '例如：1050', 'decimal')}
+              <button
+                type="button"
+                className={`${styles.smallButton} ${styles.smallButtonMuted}`}
+                disabled={busy || !canEdit || priceFetch.state === 'loading'}
+                onClick={() => { void loadPrice(symbol); }}
+              >
+                {priceFetch.state === 'loading' ? '查詢中…' : '抓最新股價'}
+              </button>
+            </div>
           </EditorField>
 
           {preview && (
@@ -161,25 +303,18 @@ export default function ExpenseStockEditor({ holding, payOptions, canEdit, onSav
           )}
 
           {!holding && (
-            <EditorField
-              label="買進的錢從哪裡扣"
-              htmlFor="stock-pay"
-              hint={payFrom === 'none'
-                ? '已經持有很久、只是補登庫存就不用選。'
-                : `會記一筆轉帳到「股票交割」，扣掉成本 ${preview ? formatMoney(Math.round(Number(shares) * Number(avgCost))) : ''}，不算進本月支出。`}
-            >
-              <select
-                id="stock-pay"
-                className={`${formStyles.control} ${formStyles.select}`}
+            <EditorField label="買進的錢從哪裡扣" hint={payHint}>
+              <OptionSelect
+                ariaLabel="買進的錢從哪裡扣"
+                options={payItems}
                 value={payFrom}
+                placeholder="選擇扣款帳戶"
+                icon={<BankIcon size={18} />}
+                isOpen={payOpen}
+                onOpenChange={setPayOpen}
                 disabled={busy || !canEdit}
-                onChange={(event) => setPayFrom(event.target.value)}
-              >
-                <option value="none">不扣款，只登記庫存</option>
-                {payOptions.map((option) => (
-                  <option key={option.id || 'cash'} value={option.id}>{option.label}</option>
-                ))}
-              </select>
+                onChange={setPayFrom}
+              />
             </EditorField>
           )}
 

@@ -5,6 +5,7 @@
  * - /users/{uid}/expenseRecords/{id}   每一筆收支
  * - /users/{uid}/expenseAccounts/{id}  銀行帳戶、信用卡、電子支付
  * - /users/{uid}/stockHoldings/{id}    股票庫存
+ * - /users/{uid}/stockWatchlist/{id}   關注的股票
  * - /users/{uid}/accountTransfers/{id} 帳戶之間轉帳（提款、儲值、買賣股票交割）
  *
  * 跟生活費一樣放在個人路徑，家人之間不會互相看到花費。
@@ -102,6 +103,13 @@ export interface ExpenseSettings {
   defaultAmounts: Record<string, number>;
   /** 現金的餘額基準，算法跟銀行帳戶的 openingBalance 一樣 */
   cashOpeningBalance: number;
+  /**
+   * 新增持股時預設從哪裡扣款：'none' 不扣款、'' 現金、其他是帳戶 id
+   * 每次新增持股都會記住這次的選擇，下次打開就預選好
+   */
+  stockPayAccountId: string;
+  /** 關注清單的自訂群組，陣列順序就是畫面上的順序 */
+  stockWatchGroups: StockWatchGroup[];
 }
 
 export const DEFAULT_EXPENSE_SETTINGS: ExpenseSettings = {
@@ -110,7 +118,12 @@ export const DEFAULT_EXPENSE_SETTINGS: ExpenseSettings = {
   monthlyBudget: 0,
   defaultAmounts: {},
   cashOpeningBalance: 0,
+  stockPayAccountId: 'none',
+  stockWatchGroups: [],
 };
+
+/** 「不扣款，只登記庫存」的選項值；現金已經用掉空字串，所以另外取一個 */
+export const NO_PAY_ACCOUNT_ID = 'none';
 
 export const EXPENSE_SETTINGS_DOC_ID = 'config';
 
@@ -207,6 +220,38 @@ export interface StockHolding {
 }
 
 export type StockHoldingInput = Omit<StockHolding, 'id' | 'createdAt'>;
+
+// ========== 關注清單 ==========
+
+/** 關注清單的自訂群組，例如金融股、ETF */
+export interface StockWatchGroup {
+  id: string;
+  name: string;
+}
+
+/**
+ * 群組 id 的兩個保留值
+ *
+ * - 未分組：空字串，舊資料沒有 groupId 也當成未分組
+ * - 庫存：持股會自動出現在這組，不用另外加；持股想設目標價時，存一筆 groupId = 'holdings' 的關注
+ */
+export const UNGROUPED_ID = '';
+export const HOLDINGS_GROUP_ID = 'holdings';
+
+/** 想盯價格的股票（還沒買，或是持股想另外設目標價） */
+export interface StockWatch {
+  id: string;
+  symbol: string;
+  name: string;
+  /** 所屬群組，見 UNGROUPED_ID／HOLDINGS_GROUP_ID */
+  groupId: string;
+  /** 想買進（或想賣出）的價位，0 代表沒設定 */
+  targetPrice: number;
+  note: string;
+  createdAt: number;
+}
+
+export type StockWatchInput = Omit<StockWatch, 'id' | 'createdAt'>;
 
 // ========== 帳戶之間轉帳 ==========
 

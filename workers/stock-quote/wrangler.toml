@@ -1,0 +1,20 @@
+#:schema node_modules/wrangler/config-schema.json
+# schedule-app 資產頁的台股報價代理
+# 證交所 MIS 與 openapi 不開放瀏覽器跨網域讀取，GitHub Pages 又是純靜態網站，所以由這個 Worker 轉一手
+# 部署後網址：https://stock-quote.<帳號子網域>.workers.dev，改名的話前端 NEXT_PUBLIC_STOCK_API_URL 要一起改
+name = "stock-quote"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+workers_dev = true
+# 這個 Worker 沒有後台或機密，不需要每個版本各一個預覽網址
+preview_urls = false
+
+[vars]
+# 只讓自己的網站呼叫，避免別的網站拿去用、吃掉每天 10 萬次的免費請求額度
+# localhost 與 192.168.x.x 由程式固定放行，不用寫在這裡
+ALLOWED_ORIGINS = "https://brianlien09.github.io"
+
+# 免費版內含 Workers Logs，上游 API 失敗時可以在後台看到原因
+[observability]
+enabled = true

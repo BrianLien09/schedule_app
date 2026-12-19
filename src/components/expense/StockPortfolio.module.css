@@ -1,0 +1,949 @@
+/*
+ * 股票庫存與關注清單
+ *
+ * 文字的漲跌色沿用全站（#b4533f 紅漲、#4f7a4e 綠跌）；
+ * 長條、軌道這種「圖形」改用跑過 dataviz 色盲檢查的 #c2452d／#1f8a70，
+ * 紅綠色盲也分得出來，而且方向（左右、長短）本身就是第二種編碼。
+ */
+
+/* ========== 共用：漲跌色與小元件 ========== */
+
+.up {
+  color: #b4533f;
+}
+
+.down {
+  color: #4f7a4e;
+}
+
+.stale {
+  font-weight: 700;
+  color: #b45309;
+}
+
+.label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background-color: var(--surface-soft);
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.pillUp {
+  background-color: rgba(194, 69, 45, 0.12);
+  color: #b4533f;
+}
+
+.pillDown {
+  background-color: rgba(31, 138, 112, 0.13);
+  color: #4f7a4e;
+}
+
+/* ========== 報價狀態列 ========== */
+
+.quoteBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.quoteState {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 700;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--muted);
+}
+
+.dotLive {
+  background-color: #c2452d;
+}
+
+.dotError {
+  background-color: #b45309;
+}
+
+.refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background-color: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.refresh:hover:not(:disabled) {
+  background-color: var(--field-bg-hover);
+  color: var(--foreground);
+}
+
+.refresh:disabled {
+  cursor: default;
+}
+
+.refreshIcon {
+  display: inline-flex;
+}
+
+/* ========== 總覽 ========== */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem 1.5rem;
+  padding: 1.5rem;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-elevated);
+}
+
+.heroMain,
+.heroProfit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.heroProfit {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.heroValue {
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroProfitValue {
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 成本與市值兩條長條，同一個比例尺 */
+.compare {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  gap: 0.55rem;
+}
+
+.compareRow {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 6.5rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.compareLabel {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.compareTrack {
+  position: relative;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--surface-soft);
+}
+
+.compareFill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 999px;
+}
+
+.barCost {
+  background-color: #a8a29e;
+}
+
+.barUp {
+  background-color: #c2452d;
+}
+
+.barDown {
+  background-color: #1f8a70;
+}
+
+.compareValue {
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.today {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--line-subtle);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.today strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========== 各檔損益圖 ========== */
+
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.chartList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chartRow {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) 7.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 40px;
+  padding: 0 0.25rem;
+  border-radius: 8px;
+  outline: none;
+}
+
+.chartRow:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.chartName {
+  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chartTrack {
+  position: relative;
+  height: 20px;
+}
+
+/* 0 的位置：一條細細的中線 */
+.chartAxis {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 50%;
+  width: 1px;
+  background-color: var(--line-subtle);
+}
+
+.chartBar {
+  position: absolute;
+  top: 3px;
+  height: 14px;
+}
+
+/* 賺的往右長、賠的往左長，圓角只做在遠離中線的那一端 */
+.chartBarUp {
+  border-radius: 0 4px 4px 0;
+  background-color: #c2452d;
+}
+
+.chartBarDown {
+  border-radius: 4px 0 0 4px;
+  background-color: #1f8a70;
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 5;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  background-color: var(--foreground);
+  color: var(--panel-bg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.chartValue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.chartValue small {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* ========== 持股卡片 ========== */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+  height: 100%;
+  padding: 1.25rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.card:hover:not(:disabled) {
+  border-color: var(--field-line-strong);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cardName,
+.cardPrice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.cardName strong {
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardName span,
+.cardPrice span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cardPrice {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.cardPrice strong {
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cardPrice span.up {
+  color: #b4533f;
+}
+
+.cardPrice span.down {
+  color: #4f7a4e;
+}
+
+.cardPrice span.stale {
+  color: #b45309;
+}
+
+.cardProfit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.6rem;
+}
+
+.cardProfit .label {
+  flex-basis: 100%;
+}
+
+.cardProfit strong {
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 成交均價 → 現價 的軌道 */
+.track {
+  position: relative;
+  display: block;
+  height: 18px;
+}
+
+.trackLine {
+  position: absolute;
+  top: 7px;
+  right: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--surface-soft);
+}
+
+.trackFill {
+  position: absolute;
+  top: 7px;
+  height: 4px;
+  border-radius: 999px;
+}
+
+.trackFillUp {
+  background-color: #c2452d;
+}
+
+.trackFillDown {
+  background-color: #1f8a70;
+}
+
+/* 2px 底色外框，點壓在線上時才看得清楚 */
+.trackDot {
+  position: absolute;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border: 2px solid var(--field-bg);
+  border-radius: 999px;
+}
+
+.trackDotCost {
+  background-color: #78716c;
+}
+
+.trackDotUp {
+  background-color: #c2452d;
+}
+
+.trackDotDown {
+  background-color: #1f8a70;
+}
+
+.trackLabels {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: -0.45rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 現價比成本低時，現價在左邊，標籤順序也跟著反過來 */
+.trackLabelsReversed {
+  flex-direction: row-reverse;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.stats > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background-color: var(--surface-elevated);
+}
+
+.stats strong {
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.weight {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.weightTrack {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--surface-soft);
+}
+
+.weightFill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 999px;
+  background-color: #d9622b;
+}
+
+.weightLabel {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.edit {
+  display: flex;
+  color: var(--muted);
+}
+
+/* ========== 關注清單 ========== */
+
+.watchAdd {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.watchAdd > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.watchList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.watchMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.badge {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background-color: var(--surface-soft);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.badgeHit {
+  background-color: rgba(194, 69, 45, 0.12);
+  color: #b4533f;
+}
+
+/* 今日最低到最高的區間，昨收畫一條細線當參考 */
+.range {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.rangeTrack {
+  position: relative;
+  height: 18px;
+}
+
+.rangeLine {
+  position: absolute;
+  top: 7px;
+  right: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--surface-soft);
+}
+
+.rangePrev {
+  position: absolute;
+  top: 2px;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  background-color: var(--muted);
+  opacity: 0.6;
+}
+
+.rangeLabels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.target {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background-color: var(--surface-elevated);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.target strong {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========== 關注群組：篩選列與分段標題 ========== */
+
+/* 群組太多時橫向捲動，不換行，手機上才不會佔掉半個畫面 */
+.groupBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.groupTabs {
+  display: flex;
+  flex: 1;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.15rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.groupTabs::-webkit-scrollbar {
+  display: none;
+}
+
+.groupTab {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  padding: 0.3rem 0.85rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: 999px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.groupTabActive {
+  border-color: var(--color-primary);
+  color: #f0ece1;
+}
+
+/* 選中的底色用 layoutId 在各個膠囊之間滑動 */
+.groupTabFill {
+  position: absolute;
+  inset: -1.5px;
+  z-index: 0;
+  border-radius: 999px;
+  background-color: var(--color-primary);
+}
+
+.groupTabText {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.groupTabCount {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.groupManage {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background-color: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.groupManage:hover:not(:disabled) {
+  background-color: var(--field-bg-hover);
+  color: var(--foreground);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.sectionHead .label {
+  font-weight: 700;
+}
+
+.sectionEmpty {
+  margin: 0;
+  padding: 1rem;
+  border: 1.5px dashed var(--line-subtle);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ========== 群組管理彈窗 ========== */
+
+.groupList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groupRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.groupCount {
+  min-width: 2.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: right;
+}
+
+.iconAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background-color: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.iconAction:hover:not(:disabled) {
+  background-color: var(--field-bg-hover);
+  color: var(--foreground);
+}
+
+.iconAction:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.iconDanger:hover:not(:disabled) {
+  color: #b4533f;
+}
+
+/* 往上移共用同一個箭頭，轉 180 度 */
+.flip {
+  display: inline-flex;
+  transform: rotate(180deg);
+}
+
+.groupAdd {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.groupAdd > button {
+  flex: 0 0 auto;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 38px;
+  padding: 0.25rem 0.8rem;
+  border: 1.5px dashed var(--field-line);
+  border-radius: 999px;
+  background-color: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.preset:hover:not(:disabled) {
+  border-style: solid;
+  background-color: var(--field-bg-hover);
+}
+
+/* ========== 響應式 ========== */
+
+@media (max-width: 767px) {
+  .cards,
+  .watchList {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 1.25rem;
+  }
+
+  .heroValue {
+    font-size: 1.9rem;
+  }
+
+  .heroProfit {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    text-align: left;
+  }
+
+  .heroProfit .label {
+    flex-basis: 100%;
+  }
+
+  /* 手機寬度放三欄會把長條擠得很短：標籤與金額放上面一行，長條獨佔下面一整行 */
+  .compareRow,
+  .chartRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.3rem;
+  }
+
+  .compareTrack,
+  .chartTrack {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .chartRow {
+    padding: 0.35rem 0.25rem;
+  }
+
+  .chartValue {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.35rem;
+  }
+
+  .card {
+    padding: 1rem;
+  }
+}

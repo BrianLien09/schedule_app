@@ -18,6 +18,7 @@ export const PERSONAL_COLLECTIONS = {
   expenseAccounts: 'expenseAccounts',
   expenseSettings: 'expenseSettings',
   stockHoldings: 'stockHoldings',
+  stockWatchlist: 'stockWatchlist',
   accountTransfers: 'accountTransfers',
 } as const;
 

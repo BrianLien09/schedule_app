@@ -1,0 +1,70 @@
+/*
+ * 股票代號／名稱自動補全
+ * 建議清單疊在輸入框正下方，不推擠下面的欄位，選完收起來表單也不會跳動。
+ */
+
+/* ========== 外框 ========== */
+
+.wrap {
+  position: relative;
+}
+
+/* ========== 建議清單 ========== */
+
+.listbox {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 20;
+  max-height: 300px;
+  margin: 0;
+  padding: 0.35rem;
+  overflow-y: auto;
+  border: 1.5px solid var(--field-line);
+  border-radius: 12px;
+  background-color: var(--surface-elevated);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+/* 每一列至少 44px，手指點得到 */
+.option {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.optionActive {
+  background-color: var(--field-bg-hover);
+}
+
+.symbol {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.status {
+  padding: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}

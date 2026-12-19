@@ -137,6 +137,8 @@ export function useExpenseData(): UseExpenseDataResult {
         // 舊的設定文件沒有這個欄位，補空物件，畫面就不用處理 undefined
         defaultAmounts: stored?.defaultAmounts ?? {},
         cashOpeningBalance: stored?.cashOpeningBalance ?? 0,
+        stockPayAccountId: stored?.stockPayAccountId ?? DEFAULT_EXPENSE_SETTINGS.stockPayAccountId,
+        stockWatchGroups: stored?.stockWatchGroups ?? [],
       });
     });
 

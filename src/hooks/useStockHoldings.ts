@@ -16,6 +16,8 @@ interface UseStockHoldingsResult {
   loadError: string | null;
   saveHolding: (input: StockHoldingInput, existing?: StockHolding) => Promise<void>;
   deleteHolding: (id: string) => Promise<void>;
+  /** 把即時報價寫回備用股價，只動價格與日期兩個欄位 */
+  syncPrice: (id: string, price: number, priceUpdatedAt: string) => Promise<void>;
 }
 
 /**
@@ -82,5 +84,9 @@ export function useStockHoldings(): UseStockHoldingsResult {
     await deleteDocument(requireUid(), PERSONAL_COLLECTIONS.stockHoldings, id);
   }, [requireUid]);
 
-  return { holdings, loading, loadError, saveHolding, deleteHolding };
+  const syncPrice = useCallback(async (id: string, price: number, priceUpdatedAt: string): Promise<void> => {
+    await updateDocument(requireUid(), PERSONAL_COLLECTIONS.stockHoldings, id, { price, priceUpdatedAt });
+  }, [requireUid]);
+
+  return { holdings, loading, loadError, saveHolding, deleteHolding, syncPrice };
 }

@@ -323,6 +323,16 @@ export const BankIcon = (props: IconProps) => (
   </StrokeIcon>
 );
 
+// 重新整理報價：繞一圈的箭頭
+export const RefreshIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" />
+    <path d="M21 3v5h-5" />
+    <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" />
+    <path d="M3 21v-5h5" />
+  </StrokeIcon>
+);
+
 // 股票庫存：往右上的折線加箭頭
 export const TrendingUpIcon = (props: IconProps) => (
   <StrokeIcon {...props}>

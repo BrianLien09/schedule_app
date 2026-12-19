@@ -33,6 +33,7 @@ service cloud.firestore {
         'expenseAccounts',
         'expenseSettings',
         'stockHoldings',
+        'stockWatchlist',
         'accountTransfers'
       ];
     }
