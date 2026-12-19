@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useState, useTransition } from 'react';
-import { SchoolIcon, BriefcaseIcon, GamepadIcon, CalculatorIcon, ReceiptIcon } from '../shared/Icons';
+import { SchoolIcon, BriefcaseIcon, GamepadIcon, CalculatorIcon, ReceiptIcon, WalletIcon } from '../shared/Icons';
 import styles from './GlassRadioNav.module.css';
 
 /**
@@ -23,7 +23,8 @@ export default function GlassRadioNav() {
    * 2: 行程月曆
    * 3: 薪資計算
    * 4: 記帳
-   * 5: 遊戲攻略
+   * 5: 資產
+   * 6: 遊戲攻略
    */
   const getGliderPosition = useCallback((path: string): number => {
     if (path === '/' || path === '/schedule/overview') return 0;
@@ -31,7 +32,8 @@ export default function GlassRadioNav() {
     if (path.startsWith('/schedule/work')) return 2;
     if (path.startsWith('/tools/salary')) return 3;
     if (path.startsWith('/tools/expense')) return 4;
-    if (path === '/games') return 5;
+    if (path.startsWith('/tools/assets')) return 5;
+    if (path === '/games') return 6;
     return 0;
   }, []);
 
@@ -147,6 +149,25 @@ export default function GlassRadioNav() {
         </span>
       </label>
 
+      {/* 資產 */}
+      <input
+        type="radio"
+        name="nav"
+        id="nav-assets"
+        checked={pathname.startsWith('/tools/assets')}
+        readOnly
+        onClick={(e) => handleNavClick(e, '/tools/assets', 5)}
+      />
+      <label
+        htmlFor="nav-assets"
+        onClick={(e) => handleNavClick(e, '/tools/assets', 5)}
+      >
+        <span>
+          <WalletIcon size={16} />
+          <span>資產</span>
+        </span>
+      </label>
+
       {/* 遊戲攻略 */}
       <input
         type="radio"
@@ -154,11 +175,11 @@ export default function GlassRadioNav() {
         id="nav-games"
         checked={pathname === '/games'}
         readOnly
-        onClick={(e) => handleNavClick(e, '/games', 5)}
+        onClick={(e) => handleNavClick(e, '/games', 6)}
       />
       <label 
         htmlFor="nav-games"
-        onClick={(e) => handleNavClick(e, '/games', 5)}
+        onClick={(e) => handleNavClick(e, '/games', 6)}
       >
         <span>
           <GamepadIcon size={16} />
