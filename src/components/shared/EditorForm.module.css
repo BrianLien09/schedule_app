@@ -174,6 +174,29 @@
   box-shadow: 0 3px 8px rgba(139, 121, 101, 0.22);
 }
 
+/* 滑塊版：底色交給 .segmentPill 滑過去，按鈕本身只換字色 */
+.segment {
+  position: relative;
+}
+
+.segmentActiveText {
+  color: #f0ece1;
+}
+
+.segmentPill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background-color: var(--color-primary);
+  box-shadow: 0 3px 8px rgba(139, 121, 101, 0.22);
+}
+
+.segmentLabel {
+  position: relative;
+  z-index: 1;
+}
+
 /* 開關卡片：整張可點擊，比單獨的小勾選框好按 */
 .toggle {
   display: flex;

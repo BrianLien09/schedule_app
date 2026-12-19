@@ -13,6 +13,7 @@ import { ToastProvider } from '@/context/ToastContext';
 import { ConfirmProvider } from '@/context/ConfirmContext';
 import ToastContainer from '@/components/shared/Toast';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
+import MotionProvider from './MotionProvider';
 
 interface ProvidersProps {
   children: ReactNode;
@@ -20,14 +21,16 @@ interface ProvidersProps {
 
 export default function Providers({ children }: ProvidersProps) {
   return (
-    <AuthProvider>
-      <ToastProvider>
-        <ConfirmProvider>
-          {children}
-          <ToastContainer />
-          <ConfirmDialog />
-        </ConfirmProvider>
-      </ToastProvider>
-    </AuthProvider>
+    <MotionProvider>
+      <AuthProvider>
+        <ToastProvider>
+          <ConfirmProvider>
+            {children}
+            <ToastContainer />
+            <ConfirmDialog />
+          </ConfirmProvider>
+        </ToastProvider>
+      </AuthProvider>
+    </MotionProvider>
   );
 }

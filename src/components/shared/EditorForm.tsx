@@ -1,6 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import { m } from 'motion/react';
+import { SPRING_SOFT } from '@/lib/motion';
 import styles from './EditorForm.module.css';
 
 interface EditorFieldProps {
@@ -44,23 +46,42 @@ interface EditorSegmentedProps<T extends string> {
   ariaLabel: string;
   /** compact 用於標題列等空間有限的位置 */
   size?: 'default' | 'compact';
+  /** 選中的底色用滑塊從舊選項滑到新選項；預設關閉，其他頁面維持原本的瞬間切換 */
+  animated?: boolean;
 }
 
 /** 2~3 個選項的單選分段控制；選項少時比下拉選單更快、也一眼看得出目前選擇。 */
-export function EditorSegmented<T extends string>({ value, options, onChange, ariaLabel, size = 'default' }: EditorSegmentedProps<T>) {
+export function EditorSegmented<T extends string>({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  size = 'default',
+  animated = false,
+}: EditorSegmentedProps<T>) {
+  // 每個分段控制要有自己的 layoutId，同一頁有兩組時滑塊才不會跨組亂飛
+  const pillId = useId();
+
   return (
     <div className={`${styles.segmented} ${size === 'compact' ? styles.segmentedCompact : ''}`} role="group" aria-label={ariaLabel}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={value === option.value}
-          className={`${styles.segment} ${value === option.value ? styles.segmentActive : ''}`}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
+      {options.map((option) => {
+        const active = value === option.value;
+        const activeClass = animated ? styles.segmentActiveText : styles.segmentActive;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            className={`${styles.segment} ${active ? activeClass : ''}`}
+            onClick={() => onChange(option.value)}
+          >
+            {animated && active && (
+              <m.span layoutId={`segment-pill-${pillId}`} className={styles.segmentPill} transition={SPRING_SOFT} />
+            )}
+            <span className={styles.segmentLabel}>{option.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
