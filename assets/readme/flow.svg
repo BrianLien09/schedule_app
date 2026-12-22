@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif">
+  <title id="title">DayMate 的資料流</title>
+  <desc id="desc">行程月曆與薪資計算讀寫同一份 salaryRecords；記帳與轉帳推算帳戶餘額，再和股票市值合成淨資產；班表與待辦另外送到首頁、家庭月曆與 Discord 提醒。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M1 1L9 5L1 9" fill="none" stroke="#b87e6b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="480" rx="24" fill="#f0ece1"/>
+
+  <g id="work-row">
+    <rect x="56" y="56" width="290" height="110" rx="14" fill="#fbf9f5" stroke="#dcd0c2" stroke-width="2"/>
+    <text x="201.0" y="105.0" text-anchor="middle" fill="#3d3a36" font-size="26" font-weight="700">行程月曆</text>
+    <text x="201.0" y="137.0" text-anchor="middle" fill="#5f6368" font-size="20">排班、待辦</text>
+    <rect x="455" y="56" width="290" height="110" rx="14" fill="#5f7186" stroke="#dcd0c2" stroke-width="2"/>
+    <text x="600.0" y="105.0" text-anchor="middle" fill="#fdfcf9" font-size="26" font-weight="700">同一份班表</text>
+    <text x="600.0" y="137.0" text-anchor="middle" fill="#f0ece1" font-size="20">salaryRecords</text>
+    <rect x="854" y="56" width="290" height="110" rx="14" fill="#fbf9f5" stroke="#dcd0c2" stroke-width="2"/>
+    <text x="999.0" y="105.0" text-anchor="middle" fill="#3d3a36" font-size="26" font-weight="700">薪資計算</text>
+    <text x="999.0" y="137.0" text-anchor="middle" fill="#5f6368" font-size="20">薪資單、趨勢、匯出</text>
+  </g>
+
+  <g id="reminder-row">
+    <rect x="455" y="226" width="290" height="84" rx="14" fill="#fbf9f5" stroke="#dcd0c2" stroke-width="2"/>
+    <text x="600.0" y="262.0" text-anchor="middle" fill="#3d3a36" font-size="26" font-weight="700">首頁總覽</text>
+    <text x="600.0" y="294.0" text-anchor="middle" fill="#5f6368" font-size="20">今天與近期安排</text>
+    <rect x="854" y="226" width="290" height="84" rx="14" fill="#fbf9f5" stroke="#dcd0c2" stroke-width="2"/>
+    <text x="999.0" y="262.0" text-anchor="middle" fill="#3d3a36" font-size="26" font-weight="700">家庭月曆、Discord</text>
+    <text x="999.0" y="294.0" text-anchor="middle" fill="#5f6368" font-size="20">選用</text>
+  </g>
+
+  <g id="money-row">
+    <rect x="56" y="364" width="290" height="84" rx="14" fill="#fbf9f5" stroke="#dcd0c2" stroke-width="2"/>
+    <text x="201.0" y="400.0" text-anchor="middle" fill="#3d3a36" font-size="26" font-weight="700">記帳與轉帳</text>
+    <text x="201.0" y="432.0" text-anchor="middle" fill="#5f6368" font-size="20">花費、收入、卡費</text>
+    <rect x="455" y="364" width="290" height="84" rx="14" fill="#fbf9f5" stroke="#dcd0c2" stroke-width="2"/>
+    <text x="600.0" y="400.0" text-anchor="middle" fill="#3d3a36" font-size="26" font-weight="700">帳戶餘額</text>
+    <text x="600.0" y="432.0" text-anchor="middle" fill="#5f6368" font-size="20">逐日推算</text>
+    <rect x="854" y="364" width="290" height="84" rx="14" fill="#fbf9f5" stroke="#dcd0c2" stroke-width="2"/>
+    <text x="999.0" y="400.0" text-anchor="middle" fill="#3d3a36" font-size="26" font-weight="700">淨資產</text>
+    <text x="999.0" y="432.0" text-anchor="middle" fill="#5f6368" font-size="20">餘額＋股票－卡費</text>
+  </g>
+
+  <g id="connections" fill="none" stroke="#b87e6b" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)">
+    <path d="M358 111H443" marker-start="url(#arrow)"/>
+    <path d="M757 111H842" marker-start="url(#arrow)"/>
+    <path d="M600 178V214"/>
+    <path d="M745 166L846 226"/>
+    <path d="M358 406H443"/>
+    <path d="M757 406H842"/>
+  </g>
+</svg>
