@@ -12,6 +12,7 @@ import { signedMoney, trendClass } from '@/components/expense/StockPortfolio';
 import { formatMoney, formatSignedPercent, valuateHolding } from '@/utils/expenses';
 import {
   applyQuote,
+  dayRangePosition,
   formatPrice,
   formatVolume,
   INTRADAY_SLOTS,
@@ -117,11 +118,22 @@ export default function StockDetailSheet({ item, quote, marketOpen, holdings, ca
     : null;
   const positionProfit = position ? position.value - position.cost : 0;
 
-  const dayStats: StatItem[] = [
-    { label: '開盤', value: maybe(quote?.open) },
-    { label: '最高', value: maybe(quote?.high), tone: portfolioStyles.up },
-    { label: '最低', value: maybe(quote?.low), tone: portfolioStyles.down },
+  const averageCost = position && position.shares > 0
+    ? Math.round((position.cost / position.shares) * 100) / 100
+    : 0;
+
+  // 開高低都跟昨收比才決定紅綠：最高價低於昨收時，那天其實整天都在跌
+  const dayTone = (price: number | null | undefined): string => (
+    quote && price ? trendClass(price - quote.prevClose) : ''
+  );
+  const dayPosition = quote ? dayRangePosition(quote) : null;
+  const dayPrices: StatItem[] = [
+    { label: '最低', value: maybe(quote?.low), tone: dayTone(quote?.low) },
+    { label: '開盤', value: maybe(quote?.open), tone: dayTone(quote?.open) },
     { label: '昨收', value: maybe(quote?.prevClose) },
+    { label: '最高', value: maybe(quote?.high), tone: dayTone(quote?.high) },
+  ];
+  const dayExtras: StatItem[] = [
     { label: '成交量', value: maybe(quote?.volume, formatVolume) },
     { label: '振幅', value: quote && quote.high !== null && quote.low !== null && quote.prevClose > 0
       ? `${(((quote.high - quote.low) / quote.prevClose) * 100).toFixed(2)}%`
@@ -130,6 +142,12 @@ export default function StockDetailSheet({ item, quote, marketOpen, holdings, ca
     { label: '跌停', value: maybe(quote?.limitDown) },
   ];
 
+  const rangeCloses = shown?.points.map(([, close]) => close) ?? [];
+  const rangeHigh = Math.max(...rangeCloses);
+  const rangeLow = Math.min(...rangeCloses);
+  // ETF 三個估值都沒有，整排藏起來比放三個破折號好
+  const hasValuation = valuation !== null
+    && [valuation.pe, valuation.dividendYield, valuation.pb].some((value) => value !== null);
   const valueStats: StatItem[] = [
     { label: '本益比', value: maybe(valuation?.pe, (value) => value.toFixed(2)) },
     { label: '殖利率', value: maybe(valuation?.dividendYield, (value) => `${value.toFixed(2)}%`) },
@@ -165,6 +183,31 @@ export default function StockDetailSheet({ item, quote, marketOpen, holdings, ca
             </span>
           </div>
 
+          {/* ========== 我的持股：打開就先看到自己賺還是賠 ========== */}
+          {position && position.shares > 0 && (
+            <dl className={styles.position} aria-label="我的持股">
+              <div>
+                <dt>持有</dt>
+                <dd>{sharesLabel(position.shares)}</dd>
+              </div>
+              <div>
+                <dt>成交均價</dt>
+                <dd>{formatPrice(averageCost)}</dd>
+              </div>
+              <div>
+                <dt>市值</dt>
+                <dd>{formatMoney(position.value)}</dd>
+              </div>
+              <div>
+                <dt>未實現損益</dt>
+                <dd className={trendClass(positionProfit)}>
+                  {signedMoney(positionProfit)}
+                  <small>{formatSignedPercent(position.cost > 0 ? positionProfit / position.cost : 0)}</small>
+                </dd>
+              </div>
+            </dl>
+          )}
+
           {/* ========== 區間切換 ========== */}
           <div className={styles.rangeTabs} role="tablist" aria-label="走勢圖區間">
             {RANGES.map((option) => {
@@ -187,12 +230,16 @@ export default function StockDetailSheet({ item, quote, marketOpen, holdings, ca
 
           {/* ========== 走勢圖 ========== */}
           <div className={styles.chartArea}>
-            {shown && shown.points.length > 0 && (
+            {/* 1 日的漲跌最上面已經寫了，只有更長的區間才需要另外列 */}
+            {!isIntraday && shown && shown.points.length > 0 && (
               <p className={styles.rangeSummary}>
-                {isIntraday ? '相對昨收' : `近 ${RANGES.find((option) => option.value === range)?.label ?? ''}`}
-                <strong className={trendClass(rangeChange)}>
-                  {signedChange(rangeChange)}（{formatSignedPercent(base > 0 ? rangeChange / base : 0)}）
-                </strong>
+                <span>
+                  近 {RANGES.find((option) => option.value === range)?.label}{' '}
+                  <strong className={trendClass(rangeChange)}>
+                    {signedChange(rangeChange)}（{formatSignedPercent(base > 0 ? rangeChange / base : 0)}）
+                  </strong>
+                </span>
+                <span>高 {formatPrice(rangeHigh)}・低 {formatPrice(rangeLow)}</span>
               </p>
             )}
             <AnimatePresence mode="wait" initial={false}>
@@ -210,6 +257,7 @@ export default function StockDetailSheet({ item, quote, marketOpen, holdings, ca
                     base={base}
                     showBase={isIntraday}
                     target={targetPrice}
+                    cost={averageCost}
                     slots={isIntraday && marketOpen ? INTRADAY_SLOTS : undefined}
                   />
                 </m.div>
@@ -232,11 +280,32 @@ export default function StockDetailSheet({ item, quote, marketOpen, holdings, ca
           {/* ========== 今日數字 ========== */}
           <div className={styles.block}>
             <h3 className={styles.blockTitle}>今日行情</h3>
-            <dl className={`${styles.statGrid} ${styles.statGridDense}`}>
-              {dayStats.map((stat) => (
-                <div key={stat.label} className={styles.stat}>
+            <div className={styles.yearRange}>
+              {quote && dayPosition !== null && (
+                <span className={portfolioStyles.rangeTrack} aria-hidden="true">
+                  <span className={portfolioStyles.rangeLine} />
+                  <m.span
+                    className={`${portfolioStyles.trackDot} ${quote.change < 0 ? portfolioStyles.trackDotDown : portfolioStyles.trackDotUp}`}
+                    initial={{ left: '0%' }}
+                    animate={{ left: `${dayPosition * 100}%` }}
+                    transition={SPRING_SOFT}
+                  />
+                </span>
+              )}
+              <dl className={styles.dayPrices}>
+                {dayPrices.map((stat) => (
+                  <div key={stat.label}>
+                    <dt>{stat.label}</dt>
+                    <dd className={stat.tone}>{stat.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <dl className={styles.dayExtras}>
+              {dayExtras.map((stat) => (
+                <div key={stat.label}>
                   <dt>{stat.label}</dt>
-                  <dd className={stat.tone}>{stat.value}</dd>
+                  <dd>{stat.value}</dd>
                 </div>
               ))}
             </dl>
@@ -244,7 +313,7 @@ export default function StockDetailSheet({ item, quote, marketOpen, holdings, ca
 
           {/* ========== 52 週區間與估值 ========== */}
           <div className={styles.block}>
-            <h3 className={styles.blockTitle}>52 週區間與估值</h3>
+            <h3 className={styles.blockTitle}>{hasValuation ? '52 週區間與估值' : '52 週區間'}</h3>
             {yearPosition !== null && yearLow !== null && yearHigh !== null ? (
               <div className={styles.yearRange}>
                 <span className={portfolioStyles.rangeTrack} aria-hidden="true">
@@ -265,57 +334,32 @@ export default function StockDetailSheet({ item, quote, marketOpen, holdings, ca
             ) : (
               <p className={styles.chartEmpty}>{status === 'loading' ? '讀取中…' : '沒有 52 週資料'}</p>
             )}
-            <dl className={`${styles.statGrid} ${styles.statGridThree}`}>
-              {valueStats.map((stat) => (
-                <div key={stat.label} className={styles.stat}>
-                  <dt>{stat.label}</dt>
-                  <dd>{stat.value}</dd>
-                </div>
-              ))}
-            </dl>
-            {!valuation && status === 'ready' && (
-              <p className={styles.footnote}>ETF 與部分個股沒有本益比、殖利率資料</p>
+            {hasValuation && (
+              <dl className={styles.statGrid}>
+                {valueStats.map((stat) => (
+                  <div key={stat.label} className={styles.stat}>
+                    <dt>{stat.label}</dt>
+                    <dd>{stat.value}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
           </div>
 
-          {/* ========== 我的持股 ========== */}
-          {position && position.shares > 0 && (
+          {/* ========== 修改持股：同一檔分幾次買會有好幾筆，寫股數與均價才知道改的是哪一筆 ========== */}
+          {canEdit && holdings.length > 0 && (
             <div className={styles.block}>
-              <h3 className={styles.blockTitle}>我的持股</h3>
-              <dl className={styles.statGrid}>
-                <div className={styles.stat}>
-                  <dt>持有</dt>
-                  <dd>{sharesLabel(position.shares)}</dd>
-                </div>
-                <div className={styles.stat}>
-                  <dt>成交均價</dt>
-                  <dd>{formatPrice(Math.round((position.cost / position.shares) * 100) / 100)}</dd>
-                </div>
-                <div className={styles.stat}>
-                  <dt>市值</dt>
-                  <dd>{formatMoney(position.value)}</dd>
-                </div>
-                <div className={styles.stat}>
-                  <dt>未實現損益</dt>
-                  <dd className={trendClass(positionProfit)}>
-                    {signedMoney(positionProfit)}
-                    <small>{formatSignedPercent(position.cost > 0 ? positionProfit / position.cost : 0)}</small>
-                  </dd>
-                </div>
-              </dl>
-              {/* 同一檔分幾次買會有好幾筆，按鈕上寫股數與均價才知道改的是哪一筆 */}
-              {canEdit && (
-                <div className={styles.lots}>
-                  {holdings.map((holding) => (
-                    <button key={holding.id} type="button" className={styles.lot} onClick={() => onEditHolding(holding)}>
-                      <PencilIcon size={14} />
-                      {holdings.length > 1
-                        ? `${sharesLabel(holding.shares)}・均價 ${formatPrice(holding.avgCost)}`
-                        : '修改持股'}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <h3 className={styles.blockTitle}>持股紀錄</h3>
+              <div className={styles.lots}>
+                {holdings.map((holding) => (
+                  <button key={holding.id} type="button" className={styles.lot} onClick={() => onEditHolding(holding)}>
+                    <PencilIcon size={14} />
+                    {holdings.length > 1
+                      ? `${sharesLabel(holding.shares)}・均價 ${formatPrice(holding.avgCost)}`
+                      : '修改持股'}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

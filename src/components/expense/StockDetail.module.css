@@ -33,10 +33,14 @@
 
 /* ========== 詳情版面 ========== */
 
+/* 捲軸往右移到彈窗內距裡，內容右緣才會跟標題列對齊，不會貼著捲軸 */
 .sheet {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  margin-right: -1.25rem;
+  padding-right: 0.55rem;
+  scrollbar-color: rgba(120, 113, 108, 0.35) transparent;
 }
 
 .priceHead {
@@ -70,6 +74,40 @@
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--muted);
+}
+
+/* ========== 我的持股 ========== */
+
+.position {
+  display: grid;
+  grid-template-columns: repeat(3, auto) minmax(0, auto);
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background-color: var(--surface-elevated);
+}
+
+.position dt,
+.dayPrices dt,
+.dayExtras dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.position dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.position small {
+  margin-left: 0.35rem;
+  font-size: 0.78rem;
 }
 
 /* ========== 區間切換：選中的底色用 layoutId 滑動 ========== */
@@ -120,14 +158,17 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  min-height: 270px;
+  min-height: 274px;
 }
 
 .rangeSummary {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 0.5rem;
   margin: 0;
   font-size: 0.82rem;
+  line-height: 20px;
   font-weight: 700;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -143,9 +184,26 @@
 .plot {
   position: relative;
   height: 220px;
+  margin-right: 3rem;
   cursor: crosshair;
   touch-action: pan-y;
   user-select: none;
+}
+
+/* 1 日沒有上面那行區間漲跌，圖畫高一點補滿，切換區間時下面才不會跳動 */
+.plotTall {
+  height: 248px;
+}
+
+.priceTick {
+  position: absolute;
+  left: calc(100% + 0.5rem);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .plotSvg {
@@ -191,6 +249,46 @@
 
 .refTarget .refTag {
   color: #b45309;
+}
+
+/* 均價標籤放左邊，跟右邊的昨收、目標價錯開 */
+.refCost {
+  border-top-color: #78716c;
+  border-top-style: solid;
+}
+
+.refCost .refTag {
+  right: auto;
+  left: 0;
+}
+
+/* 均價在圖的下半部時，走勢多半在線的上方，標籤改放線下面 */
+.refCostBelow .refTag {
+  top: 2px;
+  bottom: auto;
+}
+
+.costOutside {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  padding: 0.05rem 0.4rem;
+  border-radius: 6px;
+  background-color: var(--panel-bg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.costRight {
+  right: 4px;
+  left: auto;
+}
+
+.costAbove {
+  top: 4px;
+  bottom: auto;
 }
 
 .crosshair {
@@ -250,13 +348,18 @@
 }
 
 .axis {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
+  position: relative;
+  height: 1.1rem;
+  margin-right: 3rem;
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.axis span {
+  position: absolute;
+  white-space: nowrap;
 }
 
 .chartEmpty {
@@ -284,13 +387,9 @@
 
 .statGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
   margin: 0;
-}
-
-.statGridThree {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .stat {
@@ -323,14 +422,51 @@
   font-variant-numeric: tabular-nums;
 }
 
-.stat dd small {
-  font-size: 0.72rem;
-}
-
 .yearRange {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
+}
+
+/* 今日四個價格排在區間軌道下面，兩端剛好是最低與最高 */
+.dayPrices {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.dayPrices div:last-child {
+  text-align: right;
+}
+
+.dayPrices dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.dayExtras {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+.dayExtras div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.dayExtras dd {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .targetLine {
@@ -379,8 +515,6 @@
   color: var(--foreground);
 }
 
-/* ========== 手機 ========== */
-
 /* ========== 持股分筆編輯 ========== */
 
 .lots {
@@ -414,38 +548,37 @@
   outline-offset: 2px;
 }
 
+/* ========== 手機 ========== */
+
 @media (max-width: 640px) {
+  /* 手機捲軸浮在內容上、不占寬度，左右內距保持一樣 */
+  .sheet {
+    margin-right: -0.5rem;
+    padding-right: 0.5rem;
+  }
+
   .bigPrice {
     font-size: 1.7rem;
+  }
+
+  .position {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dayExtras {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .plot {
     height: 190px;
   }
 
+  .plotTall {
+    height: 218px;
+  }
+
   .chartArea {
-    min-height: 240px;
-  }
-
-  .statGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .statGridThree {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  /* 今日行情 8 格，手機上維持 4 欄、縮小內距，不然要往下滑很久 */
-  .statGridDense {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.35rem;
-  }
-
-  .statGridDense .stat {
-    padding: 0.45rem 0.5rem;
-  }
-
-  .statGridDense .stat dd {
-    font-size: 0.82rem;
+    min-height: 244px;
   }
 }

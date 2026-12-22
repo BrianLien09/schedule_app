@@ -2,6 +2,7 @@ import { HOLDINGS_GROUP_ID, UNGROUPED_ID, type StockHolding, type StockWatch, ty
 import { localDateKey } from '@/utils/agenda';
 import { shortDateLabel } from '@/utils/expenses';
 import type { StockListEntry, StockQuote } from '../../workers/stock-quote/src/twse';
+import type { ChartPoint, ChartRange } from '../../workers/stock-quote/src/yahoo';
 
 export type { StockListEntry, StockMarket, StockQuote } from '../../workers/stock-quote/src/twse';
 export type { ChartPoint, ChartRange, SparkLine, StockChart, StockValuation } from '../../workers/stock-quote/src/yahoo';
@@ -302,6 +303,80 @@ export function linePath(values: number[], domain: ChartDomain, width: number, h
   });
   if (values.length === 1) points.push(`${(width / 40).toFixed(2)},${points[0].split(',')[1]}`);
   return `M${points.join('L')}`;
+}
+
+export interface PriceTick {
+  value: number;
+  label: string;
+}
+
+/**
+ * 縱軸刻度：挑 1、2、2.5、5 開頭的好讀間距，不會出現 91.37 這種數字
+ *
+ * 小數位數跟著間距走，整排標籤才會對齊（91.0、91.5，不是 91、91.5）。
+ */
+export function priceTicks(domain: ChartDomain, target = 4): PriceTick[] {
+  const span = domain.max - domain.min;
+  if (span <= 0) return [];
+  const rough = span / target;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = ([1, 2, 2.5, 5].find((unit) => unit * power >= rough) ?? 10) * power;
+  const digits = [0, 1, 2].find((count) => Math.abs(step * 10 ** count - Math.round(step * 10 ** count)) < 1e-6) ?? 3;
+
+  const ticks: PriceTick[] = [];
+  for (let index = Math.ceil(domain.min / step); index * step <= domain.max; index += 1) {
+    const value = Number((index * step).toFixed(4));
+    ticks.push({
+      value,
+      label: value.toLocaleString('zh-TW', { minimumFractionDigits: digits, maximumFractionDigits: digits }),
+    });
+  }
+  return ticks;
+}
+
+export interface TimeTick {
+  /** 對應第幾個點，用 pointX 換算位置 */
+  index: number;
+  label: string;
+}
+
+/** 橫軸最多放幾個標籤，再多手機上會疊在一起 */
+const MAX_TIME_TICKS = 6;
+
+/**
+ * 橫軸刻度：1 日標整點、5 日標每天開始、1 月平均取幾天、更長的標每月開始
+ *
+ * 有給 slots（盤中）時整點位置是固定的，還沒走到的時間也會先標出來。
+ */
+export function timeTicks(points: ChartPoint[], range: ChartRange, slots?: number): TimeTick[] {
+  // 台灣沒有日光節約時間，直接加 8 小時再讀 UTC 欄位，不受使用者電腦時區影響
+  const dates = points.map(([seconds]) => new Date((seconds + 8 * 3600) * 1000));
+  const dayLabel = (date: Date): string => `${date.getUTCMonth() + 1}/${date.getUTCDate()}`;
+
+  if (range === '1d') {
+    return [9, 10, 11, 12, 13].flatMap((hour): TimeTick[] => {
+      const index = slots ? (hour - 9) * 12 : dates.findIndex((date) => date.getUTCHours() >= hour);
+      return index >= 0 ? [{ index, label: `${String(hour).padStart(2, '0')}:00` }] : [];
+    });
+  }
+
+  if (range === '1mo') {
+    const step = Math.max(Math.ceil(dates.length / 5), 1);
+    return dates.flatMap((date, index) => (index % step === 0 ? [{ index, label: dayLabel(date) }] : []));
+  }
+
+  const ticks = dates.flatMap((date, index): TimeTick[] => {
+    const previous = dates[index - 1];
+    if (range === '5d') {
+      return !previous || previous.getUTCDate() !== date.getUTCDate() ? [{ index, label: dayLabel(date) }] : [];
+    }
+    // 第一個點通常在月中，標成那個月會誤會，所以只標真的換月的地方
+    return previous && previous.getUTCMonth() !== date.getUTCMonth()
+      ? [{ index, label: `${date.getUTCMonth() + 1}月` }]
+      : [];
+  });
+  const step = Math.ceil(ticks.length / MAX_TIME_TICKS);
+  return ticks.filter((_, index) => index % step === 0);
 }
 
 /** 線下方的漸層填色區域：沿著線走完，從最後一個點垂直落到底部再折回起點封口 */

@@ -9,7 +9,9 @@ import {
   formatPrice,
   linePath,
   pointX,
+  priceTicks,
   signedChange,
+  timeTicks,
   yRatio,
   type ChartPoint,
   type ChartRange,
@@ -52,13 +54,6 @@ function pointLabel(seconds: number, range: ChartRange): string {
   if (range === '1d') return TIME_FORMAT.format(date);
   if (range === '5d') return `${DATE_FORMAT.format(date)} ${TIME_FORMAT.format(date)}`;
   return FULL_DATE_FORMAT.format(date);
-}
-
-/** 橫軸兩端的短標籤，手機上要放得下 */
-function axisLabel(seconds: number, range: ChartRange): string {
-  const date = new Date(seconds * 1000);
-  if (range === '1d') return TIME_FORMAT.format(date);
-  return DATE_FORMAT.format(date);
 }
 
 // ========== 關注卡片的小走勢圖 ==========
@@ -140,6 +135,8 @@ interface PriceChartProps {
   showBase: boolean;
   /** 關注設定的買進目標價，0 代表沒設 */
   target: number;
+  /** 持股的成交均價，0 代表沒有持股 */
+  cost: number;
   slots?: number;
 }
 
@@ -152,24 +149,27 @@ const CHART_H = 220;
  * SVG 只畫線跟面積（會被拉伸），文字標籤、十字線、圓點都用 HTML 疊在上面，
  * 這樣拉寬拉窄時字不會變形，圓點也維持正圓。
  */
-export function PriceChart({ points, range, base, showBase, target, slots }: PriceChartProps) {
+export function PriceChart({ points, range, base, showBase, target, cost, slots }: PriceChartProps) {
   // ========== 幾何計算 ==========
   const gradientId = useId();
   const closes = useMemo(() => points.map(([, close]) => close), [points]);
   const domain = useMemo(
-    () => chartDomain(closes, [showBase ? base : null, target > 0 ? target : null]),
-    [closes, base, showBase, target],
+    () => chartDomain(closes, [showBase ? base : null, target > 0 ? target : null, cost > 0 ? cost : null]),
+    [closes, base, showBase, target, cost],
   );
+  const yTicks = useMemo(() => priceTicks(domain), [domain]);
+  const xTicks = useMemo(() => timeTicks(points, range, slots), [points, range, slots]);
   const [focus, setFocus] = useState<number | null>(null);
 
   if (points.length === 0) return null;
 
   const last = closes[closes.length - 1];
   const color = strokeColor(last, base);
-  const high = Math.max(...closes);
-  const low = Math.min(...closes);
   const xPercent = (index: number): number => (pointX(index, closes.length, CHART_W, slots) / CHART_W) * 100;
   const yPercent = (value: number): number => (1 - yRatio(value, domain)) * 100;
+  // 均價說明放在走勢離得比較遠的那一側，才不會蓋到線
+  const costAbove = cost > domain.max;
+  const costOnRight = costAbove ? last < closes[0] : last > closes[0];
   const inDomain = (value: number): boolean => value >= domain.min && value <= domain.max;
 
   // ========== 十字線：依指標位置找最近的點 ==========
@@ -188,9 +188,9 @@ export function PriceChart({ points, range, base, showBase, target, slots }: Pri
   return (
     <div className={styles.chartBox}>
       <div
-        className={styles.plot}
+        className={`${styles.plot} ${range === '1d' ? styles.plotTall : ''}`}
         role="img"
-        aria-label={`走勢圖，區間最高 ${formatPrice(high)}，最低 ${formatPrice(low)}，最新 ${formatPrice(last)}`}
+        aria-label={`走勢圖，最新 ${formatPrice(last)}`}
         onPointerDown={pick}
         onPointerMove={pick}
         onPointerLeave={() => setFocus(null)}
@@ -207,14 +207,14 @@ export function PriceChart({ points, range, base, showBase, target, slots }: Pri
               <stop offset="100%" stopColor={color} stopOpacity="0" />
             </linearGradient>
           </defs>
-          {/* 淡淡的三條橫格線，只當視覺參考，數字標在右邊 */}
-          {[0.25, 0.5, 0.75].map((ratio) => (
+          {/* 橫格線對齊右側的價格刻度 */}
+          {yTicks.map((tick) => (
             <line
-              key={ratio}
+              key={tick.value}
               x1="0"
               x2={CHART_W}
-              y1={CHART_H * ratio}
-              y2={CHART_H * ratio}
+              y1={CHART_H * (1 - yRatio(tick.value, domain))}
+              y2={CHART_H * (1 - yRatio(tick.value, domain))}
               className={styles.gridLine}
               vectorEffect="non-scaling-stroke"
             />
@@ -235,7 +235,14 @@ export function PriceChart({ points, range, base, showBase, target, slots }: Pri
           />
         </svg>
 
-        {/* ========== 參考線：昨收、目標價 ========== */}
+        {/* ========== 價格刻度：放在圖的右側留白 ========== */}
+        {yTicks.map((tick) => (
+          <span key={tick.value} className={styles.priceTick} style={{ top: `${yPercent(tick.value)}%` }} aria-hidden="true">
+            {tick.label}
+          </span>
+        ))}
+
+        {/* ========== 參考線：昨收、目標價、成交均價 ========== */}
         {showBase && inDomain(base) && (
           <span className={styles.refLine} style={{ top: `${yPercent(base)}%` }}>
             <span className={styles.refTag}>昨收 {formatPrice(base)}</span>
@@ -246,6 +253,17 @@ export function PriceChart({ points, range, base, showBase, target, slots }: Pri
             <span className={styles.refTag}>目標 {formatPrice(target)}</span>
           </span>
         )}
+
+        {/* 均價離現價太遠時畫線會把走勢壓扁，改在邊緣用文字說明 */}
+        {cost > 0 && (inDomain(cost) ? (
+          <span className={`${styles.refLine} ${styles.refCost} ${yPercent(cost) > 50 ? styles.refCostBelow : ''}`} style={{ top: `${yPercent(cost)}%` }}>
+            <span className={styles.refTag}>均價 {formatPrice(cost)}</span>
+          </span>
+        ) : (
+          <span className={`${styles.costOutside} ${costAbove ? styles.costAbove : ''} ${costOnRight ? styles.costRight : ''}`}>
+            均價 {formatPrice(cost)}，在圖{costAbove ? '上' : '下'}方
+          </span>
+        ))}
 
         {/* ========== 十字線與泡泡 ========== */}
         <AnimatePresence>
@@ -276,14 +294,16 @@ export function PriceChart({ points, range, base, showBase, target, slots }: Pri
         </AnimatePresence>
       </div>
 
-      {/* ========== 軸標籤：左右兩端時間、區間高低 ========== */}
-      <div className={styles.axis}>
-        <span>{axisLabel(points[0][0], range)}</span>
-        <span>
-          區間高 <strong className={styles.up}>{formatPrice(high)}</strong>
-          ・低 <strong className={styles.down}>{formatPrice(low)}</strong>
-        </span>
-        <span>{axisLabel(points[points.length - 1][0], range)}</span>
+      {/* ========== 時間刻度 ========== */}
+      <div className={styles.axis} aria-hidden="true">
+        {xTicks.map((tick) => {
+          const left = xPercent(tick.index);
+          // 靠兩側的標籤往內對齊，才不會超出圖外
+          const shift = left < 4 ? '0%' : left > 96 ? '-100%' : '-50%';
+          return (
+            <span key={tick.index} style={{ left: `${left}%`, transform: `translateX(${shift})` }}>{tick.label}</span>
+          );
+        })}
       </div>
     </div>
   );

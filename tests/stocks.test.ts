@@ -6,6 +6,8 @@ import {
   areaPath,
   buildWatchSections,
   chartDomain,
+  priceTicks,
+  timeTicks,
   formatVolume,
   linePath,
   pointX,
@@ -409,4 +411,24 @@ test('股票頁狀態列：收盤寫收盤日與星期，盤中寫更新時間�
     '盤中・12/18（五）10:05:09 更新',
   );
   assert.equal(marketStatusLabel([QUOTE], false, null, new Date(2026, 11, 18, 8, 45)), '尚未開盤・顯示前次收盤價');
+});
+
+test('縱軸刻度用好讀的間距，小數位數一致且不超出範圍', () => {
+  assert.deepEqual(priceTicks({ min: 90.1, max: 93.4 }).map((tick) => tick.label), ['91', '92', '93']);
+  assert.deepEqual(priceTicks({ min: 20, max: 21.6 }).map((tick) => tick.label), ['20.0', '20.5', '21.0', '21.5']);
+  assert.deepEqual(priceTicks({ min: 5, max: 5 }), []);
+});
+
+test('橫軸刻度：當日標整點、五日標換日、一年標換月', () => {
+  const at = (iso: string): [number, number] => [Date.parse(iso) / 1000, 100];
+  const day = [at('2026-12-22T09:00:00+08:00'), at('2026-12-22T09:55:00+08:00'), at('2026-12-22T10:05:00+08:00')];
+  assert.deepEqual(timeTicks(day, '1d'), [{ index: 0, label: '09:00' }, { index: 2, label: '10:00' }]);
+  // 盤中固定標滿整天
+  assert.deepEqual(timeTicks(day, '1d', 54).map((tick) => tick.index), [0, 12, 24, 36, 48]);
+
+  const days = [at('2026-12-21T09:00:00+08:00'), at('2026-12-21T13:00:00+08:00'), at('2026-12-22T09:00:00+08:00')];
+  assert.deepEqual(timeTicks(days, '5d'), [{ index: 0, label: '12/21' }, { index: 2, label: '12/22' }]);
+
+  const months = [at('2026-10-20T09:00:00+08:00'), at('2026-11-02T09:00:00+08:00'), at('2026-11-03T09:00:00+08:00')];
+  assert.deepEqual(timeTicks(months, '1y'), [{ index: 1, label: '11月' }]);
 });
