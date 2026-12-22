@@ -1,0 +1,12 @@
+1:"$Sreact.fragment"
+2:I[47257,["/schedule_app/_next/static/chunks/ff1a16fafef87110.js","/schedule_app/_next/static/chunks/7340adf74ff47ec0.js"],"ClientPageRoot"]
+3:I[51236,["/schedule_app/_next/static/chunks/95601f935171e60f.js","/schedule_app/_next/static/chunks/a456d40cea70c6b5.js","/schedule_app/_next/static/chunks/76b16e1c16073e98.js","/schedule_app/_next/static/chunks/4d854ed79f8b6632.js","/schedule_app/_next/static/chunks/eef4a6da6e3c8264.js","/schedule_app/_next/static/chunks/113b44fd3eb37a00.js","/schedule_app/_next/static/chunks/7f8954d0d907cfb7.js","/schedule_app/_next/static/chunks/6947f5a61936763f.js"],"default"]
+6:I[97367,["/schedule_app/_next/static/chunks/ff1a16fafef87110.js","/schedule_app/_next/static/chunks/7340adf74ff47ec0.js"],"OutletBoundary"]
+7:"$Sreact.suspense"
+:HL["/schedule_app/_next/static/chunks/9ead76cba89ef70f.css","style"]
+:HL["/schedule_app/_next/static/chunks/41be165f6542e6fc.css","style"]
+:HL["/schedule_app/_next/static/chunks/fd5de1cf10a99e15.css","style"]
+0:{"buildId":"PQ6MhgQA5kcKGksOgZIFq","rsc":["$","$1","c",{"children":[["$","$L2",null,{"Component":"$3","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@4","$@5"]}}],[["$","link","0",{"rel":"stylesheet","href":"/schedule_app/_next/static/chunks/9ead76cba89ef70f.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/schedule_app/_next/static/chunks/41be165f6542e6fc.css","precedence":"next"}],["$","link","2",{"rel":"stylesheet","href":"/schedule_app/_next/static/chunks/fd5de1cf10a99e15.css","precedence":"next"}],["$","script","script-0",{"src":"/schedule_app/_next/static/chunks/113b44fd3eb37a00.js","async":true}],["$","script","script-1",{"src":"/schedule_app/_next/static/chunks/7f8954d0d907cfb7.js","async":true}],["$","script","script-2",{"src":"/schedule_app/_next/static/chunks/6947f5a61936763f.js","async":true}]],["$","$L6",null,{"children":["$","$7",null,{"name":"Next.MetadataOutlet","children":"$@8"}]}]]}],"loading":null,"isPartial":false}
+4:{}
+5:"$0:rsc:props:children:0:props:serverProvidedParams:params"
+8:null
