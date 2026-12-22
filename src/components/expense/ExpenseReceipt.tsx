@@ -22,8 +22,6 @@ interface ExpenseReceiptProps {
   categories: ExpenseCategory[];
   monthKey: string;
   onMonthChange: (monthKey: string) => void;
-  /** 每記一筆就 +1，收據會重新「印」一次 */
-  printCount: number;
   budget: number;
   canEdit: boolean;
   onSaveBudget: (amount: number) => Promise<void>;
@@ -47,14 +45,13 @@ function stampOf(monthKey: string, isOver: boolean): { label: string; tone: Stam
  *
  * 沿用薪資單的「出紙機」造型，讓兩個財務頁面看起來是同一套：
  * 紙張從出紙口吐出來，分類明細一行一行印出，最後蓋章。
- * 換月份或新記一筆時以 key 重新掛載紙張，重播列印動畫，使用者一眼就知道收據更新了。
+ * 換月份時以 key 重新掛載紙張，重播列印動畫，使用者一眼就知道收據更新了。
  */
 export default function ExpenseReceipt({
   records,
   categories,
   monthKey,
   onMonthChange,
-  printCount,
   budget,
   canEdit,
   onSaveBudget,
@@ -115,7 +112,7 @@ export default function ExpenseReceipt({
         <div className={styles.printerText}>
           <p className={styles.eyebrow}>
             {/* 換 key 重播閃爍：每次重新列印時指示燈閃幾下 */}
-            <span key={`${monthKey}-${printCount}`} className={styles.led} aria-hidden="true" />
+            <span key={monthKey} className={styles.led} aria-hidden="true" />
             RECEIPT
           </p>
           <h2 className={styles.title}>月結收據</h2>
@@ -142,7 +139,7 @@ export default function ExpenseReceipt({
 
       <div className={styles.feed}>
         <article
-          key={`${monthKey}-${printCount}`}
+          key={monthKey}
           className={styles.paper}
           style={{ '--total-lines': lineCount + 4 } as CSSProperties}
         >

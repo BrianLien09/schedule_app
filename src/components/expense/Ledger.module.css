@@ -1,0 +1,497 @@
+/*
+ * 月曆帳本：左邊月曆、右邊記帳與明細
+ * 深淺只用鐵鏽紅一個色相，文字固定深色，最深那格對比仍有 4.5 以上。
+ */
+
+/* ========== 版面 ========== */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-lg);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  min-width: 0;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.settingsButton {
+  min-height: 44px;
+}
+
+/* ========== 月曆上方：月份與本月摘要 ========== */
+
+.calendarTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--spacing-lg);
+}
+
+.budgetButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.budgetButton strong {
+  color: var(--foreground);
+}
+
+.budgetButton:hover {
+  color: var(--foreground);
+}
+
+.budgetButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ========== 月曆格 ========== */
+
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  /* 換月滑動時不要撐出橫向捲軸；留一點邊給選取框 */
+  margin: 0 -4px;
+  padding: 0 4px;
+  overflow-x: clip;
+}
+
+.weekRow {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
+}
+
+.dayGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.day,
+.dayBlank {
+  min-height: 62px;
+}
+
+.day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 0.4rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-slow) var(--ease-out), border-color var(--dur-fast) ease;
+}
+
+.day:hover {
+  border-color: var(--color-primary);
+}
+
+.day:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.level0 {
+  background-color: var(--field-bg);
+}
+
+.level1 {
+  background-color: #f0ddd3;
+}
+
+.level2 {
+  background-color: #e6c5b6;
+}
+
+.level3 {
+  background-color: #daab98;
+}
+
+.level4 {
+  background-color: #cd917b;
+}
+
+.dayNumber {
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.dayToday .dayNumber {
+  padding: 0 0.4rem;
+  margin-left: -0.2rem;
+  border-radius: 999px;
+  background-color: var(--foreground);
+  color: #fdfcf9;
+}
+
+.dayAmount {
+  align-self: flex-end;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.dayIncome {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.dayIncome,
+.dayIncomeKey {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--field-bg);
+  border-radius: 999px;
+  background-color: #4f7a4e;
+}
+
+.dayRing {
+  position: absolute;
+  inset: -3px;
+  border: 2.5px solid var(--foreground);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.dayStamp {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background-color: var(--color-primary);
+  pointer-events: none;
+}
+
+/* ========== 圖例 ========== */
+
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.legendIncome,
+.legendScale {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.legendCell {
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* ========== 分類比例 ========== */
+
+.categories {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--field-line);
+}
+
+.subTitle {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.shareBar {
+  display: flex;
+  gap: 2px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.shareSegment {
+  flex-basis: 0;
+  min-width: 4px;
+  cursor: pointer;
+}
+
+.categoryChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.85rem 0 0.4rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: 999px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.chip:hover {
+  border-color: var(--cat-color);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.chipActive {
+  border-color: var(--cat-color);
+  background-color: color-mix(in srgb, var(--cat-color) 16%, var(--field-bg));
+}
+
+.chipIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--cat-color) 16%, transparent);
+  color: var(--cat-color);
+}
+
+.chipName {
+  font-weight: 700;
+}
+
+.chip strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.chip small {
+  color: var(--muted);
+}
+
+/* ========== 明細列表：搜尋與篩選條件 ========== */
+
+.listHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.search {
+  flex: 1 1 200px;
+  max-width: 280px;
+}
+
+.activeFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filterTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--foreground);
+  color: #fdfcf9;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filterTag:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.filterTotal {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.filterTotal strong {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ========== 記帳設定 ========== */
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.settingLinks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.settingLink {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: 14px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settingLink:hover {
+  border-color: var(--color-primary);
+}
+
+.settingLink > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.settingLink small {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* ========== 桌面：左右兩欄 ========== */
+
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* 螢幕夠高時月曆固定在左邊，往下看明細也能隨時換日期 */
+@media (min-width: 1024px) and (min-height: 880px) {
+  .layout > :first-child {
+    position: sticky;
+    top: 96px;
+  }
+}
+
+/* ========== 手機版 ========== */
+
+@media (max-width: 640px) {
+  .summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-sm);
+  }
+
+  .weekRow,
+  .dayGrid {
+    gap: 4px;
+  }
+
+  .day,
+  .dayBlank {
+    min-height: 54px;
+  }
+
+  .day {
+    padding: 0.3rem;
+    border-radius: 8px;
+  }
+
+  .dayAmount {
+    font-size: 0.68rem;
+    letter-spacing: -0.02em;
+  }
+
+  .dayIncome {
+    top: 5px;
+    right: 5px;
+  }
+
+  /* 分類很多時改成橫向滑動，明細才不會被推到很下面 */
+  .categoryChips {
+    flex-wrap: nowrap;
+    margin: 0 calc(var(--spacing-md) * -1);
+    padding: 2px var(--spacing-md);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .search {
+    max-width: none;
+  }
+}

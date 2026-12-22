@@ -20,6 +20,8 @@ interface ExpenseQuickSheetProps {
   settings: ExpenseSettings;
   /** 用來在點分類時帶入上次金額 */
   records: ExpenseRecord[];
+  /** 月曆上選的那天，補記時直接帶入 */
+  defaultDate?: string;
   disabled?: boolean;
   onSubmit: (input: ExpenseRecordInput) => Promise<void>;
   onManageCategories: () => void;
@@ -53,13 +55,14 @@ export default function ExpenseQuickSheet({
   accounts,
   settings,
   records,
+  defaultDate,
   disabled,
   onSubmit,
   onManageCategories,
   onManageDefaults,
   onClose,
 }: ExpenseQuickSheetProps) {
-  const draft = useExpenseDraft({ accounts, settings, records });
+  const draft = useExpenseDraft({ accounts, settings, defaultDate, records });
 
   return (
     <Modal isOpen onClose={onClose} title="記一筆" maxWidth="560px" className={styles.sheet}>

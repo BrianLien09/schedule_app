@@ -42,6 +42,8 @@ interface ExpenseAnalysisProps {
   budget: number;
   onMonthChange: (monthKey: string) => void;
   onSelectRecord: (record: ExpenseRecord) => void;
+  /** 點分類回到帳本，看那個分類的明細 */
+  onSelectCategory: (categoryId: string) => void;
 }
 
 /** 「比上月多 12.5%」這類句子：上個月是 0 時沒有比例可算，只說金額 */
@@ -66,6 +68,7 @@ export default function ExpenseAnalysis({
   budget,
   onMonthChange,
   onSelectRecord,
+  onSelectCategory,
 }: ExpenseAnalysisProps) {
   // ========== 資料整理 ==========
   const current = useMemo(() => recordsInMonth(records, monthKey), [records, monthKey]);
@@ -175,7 +178,7 @@ export default function ExpenseAnalysis({
         <section className={`${styles.card} ${styles.wide} page-section-enter page-section-enter-delay-2`} aria-label="分類支出與上月比較">
           <div className={styles.cardHeader}>
             <h2 className={styles.title}>花在哪裡</h2>
-            <span className={styles.legendHint}>淡色條是上個月</span>
+            <span className={styles.legendHint}>淡色條是上個月，點分類看明細</span>
           </div>
           {comparison.length === 0 ? (
             <EmptyState compact icon={<ChartBarIcon size={36} />} title="這兩個月都沒有支出" message="記幾筆帳之後，這裡會列出每個分類花了多少、跟上個月比多還少" />
@@ -190,33 +193,35 @@ export default function ExpenseAnalysis({
                 return (
                   <li
                     key={category.id}
-                    className={`${styles.categoryRow} anim-enter`}
-                    style={{ ...style, animationDelay: `${Math.min(index, 8) * 40}ms` }}
+                    className="anim-enter"
+                    style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
                   >
-                    <span className={styles.categoryIcon}><ExpenseCategoryIcon icon={category.icon} size={16} /></span>
-                    <span className={styles.categoryMain}>
-                      <span className={styles.categoryTop}>
-                        <span className={styles.categoryName}>{category.name}</span>
-                        <span className={styles.categoryAmount}>
-                          {formatMoney(item.amount)}
-                          {item.amount > 0 && <small>{Math.round(item.ratio * 100)}%</small>}
+                    <button type="button" className={styles.categoryRow} style={style} onClick={() => onSelectCategory(category.id)}>
+                      <span className={styles.categoryIcon}><ExpenseCategoryIcon icon={category.icon} size={16} /></span>
+                      <span className={styles.categoryMain}>
+                        <span className={styles.categoryTop}>
+                          <span className={styles.categoryName}>{category.name}</span>
+                          <span className={styles.categoryAmount}>
+                            {formatMoney(item.amount)}
+                            {item.amount > 0 && <small>{Math.round(item.ratio * 100)}%</small>}
+                          </span>
+                        </span>
+                        <span className={styles.categoryTrack}>
+                          <span
+                            className={styles.categoryPrevious}
+                            style={{ width: `${(item.previousAmount / categoryMax) * 100}%` }}
+                          />
+                          <span className={styles.categoryBar} />
+                        </span>
+                        {/* 增減用文字＋箭頭表達，不只靠顏色 */}
+                        <span className={`${styles.delta} ${item.delta > 0 ? styles.worse : item.delta < 0 ? styles.better : ''}`}>
+                          {item.delta === 0
+                            ? '跟上月持平'
+                            : `${item.delta > 0 ? '▲ 多' : '▼ 少'} ${formatMoney(Math.abs(item.delta))}`}
+                          <span className={styles.deltaBase}>（上月 {formatMoney(item.previousAmount)}）</span>
                         </span>
                       </span>
-                      <span className={styles.categoryTrack}>
-                        <span
-                          className={styles.categoryPrevious}
-                          style={{ width: `${(item.previousAmount / categoryMax) * 100}%` }}
-                        />
-                        <span className={styles.categoryBar} />
-                      </span>
-                      {/* 增減用文字＋箭頭表達，不只靠顏色 */}
-                      <span className={`${styles.delta} ${item.delta > 0 ? styles.worse : item.delta < 0 ? styles.better : ''}`}>
-                        {item.delta === 0
-                          ? '跟上月持平'
-                          : `${item.delta > 0 ? '▲ 多' : '▼ 少'} ${formatMoney(Math.abs(item.delta))}`}
-                        <span className={styles.deltaBase}>（上月 {formatMoney(item.previousAmount)}）</span>
-                      </span>
-                    </span>
+                    </button>
                   </li>
                 );
               })}

@@ -27,6 +27,8 @@ interface UseExpenseDraftOptions {
   accounts: ExpenseAccount[];
   settings: ExpenseSettings;
   initial?: ExpenseRecordInput;
+  /** 月曆上選的那天；選了別天日期就跟著換，沒選時用今天 */
+  defaultDate?: string;
   /** 有傳才會在點分類時自動帶入金額（預設金額或上一筆）；編輯舊紀錄不傳，避免改分類時把原本的金額換掉 */
   records?: ExpenseRecord[];
 }
@@ -68,7 +70,7 @@ export interface ExpenseDraft {
  * 桌面的行內表單和手機的底部抽屜長得完全不同，但「切收支要換分類、金額只收數字、送出前驗證」
  * 這些規則必須一致，所以把狀態與規則抽出來，兩邊只負責畫面。
  */
-export function useExpenseDraft({ accounts, settings, initial, records }: UseExpenseDraftOptions): ExpenseDraft {
+export function useExpenseDraft({ accounts, settings, initial, defaultDate, records }: UseExpenseDraftOptions): ExpenseDraft {
   // ========== 草稿欄位 ==========
   const [kind, setKind] = useState<ExpenseKind>(initial?.kind ?? 'expense');
   // 金額用字串存，輸入到一半（空白）時不會被轉成 0
@@ -78,7 +80,13 @@ export function useExpenseDraft({ accounts, settings, initial, records }: UseExp
     () => initial?.categoryId ?? visibleCategories(settings, 'expense')[0]?.id ?? 'other',
   );
   const [accountId, setAccountId] = useState(initial?.accountId ?? CASH_ACCOUNT_ID);
-  const [date, setDate] = useState(initial?.date ?? localDateKey(new Date()));
+  const [date, setDate] = useState(initial?.date ?? defaultDate ?? localDateKey(new Date()));
+  // 只在外面選的日期真的變了才覆蓋，使用者自己在表單改的日期不會被蓋掉
+  const [lastDefaultDate, setLastDefaultDate] = useState(defaultDate);
+  if (defaultDate !== lastDefaultDate) {
+    setLastDefaultDate(defaultDate);
+    setDate(defaultDate ?? localDateKey(new Date()));
+  }
   const [note, setNote] = useState(initial?.note ?? '');
   const [autoFillSource, setAutoFillSource] = useState<AmountSuggestion['source'] | null>(null);
   const amountAutoFilled = autoFillSource !== null;

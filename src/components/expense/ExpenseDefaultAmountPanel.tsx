@@ -31,7 +31,7 @@ function toDraft(amounts: Record<string, number>): Record<string, string> {
 }
 
 /**
- * 分類預設金額的管理頁
+ * 分類預設金額的管理表單，放在記帳設定的彈窗裡
  *
  * 早餐固定 65、通勤固定 1200 這種，設好之後點分類就直接帶入，不會被某次多買的一杯飲料影響。
  * 留空的分類照舊帶入上一筆，所以輸入框的提示文字直接寫出「上次 $65」，看得出不設定會帶什麼。
@@ -78,9 +78,8 @@ export default function ExpenseDefaultAmountPanel({ settings, records, canEdit, 
 
   // ========== 畫面 ==========
   return (
-    <section className={`${styles.panel} page-section-enter`} aria-labelledby="default-amount-title">
-      <div className={styles.panelHeader}>
-        <h2 id="default-amount-title" className={styles.panelTitle}>預設金額</h2>
+    <section className={styles.defaultPanel} aria-label="預設金額">
+      <div>
         <EditorSegmented value={kind} options={KIND_OPTIONS} ariaLabel="收支類型" size="compact" onChange={setKind} />
       </div>
       <p className={styles.panelHint}>

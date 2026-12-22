@@ -17,27 +17,35 @@ import {
 import { LoadingSpinner } from '@/components/shared/Loading';
 import DataReadError from '@/components/shared/DataReadError';
 import { EditorSegmented } from '@/components/shared/EditorForm';
-import { PlusIcon } from '@/components/shared/Icons';
-import { formatMoney } from '@/utils/expenses';
+import Modal from '@/components/shared/Modal';
+import { PencilIcon, PlusIcon } from '@/components/shared/Icons';
+import { formatMoney, recordsInMonth, shortDateLabel } from '@/utils/expenses';
+import { EMPTY_FILTER, type LedgerFilter } from '@/utils/ledger';
 import { exportExpenseExcel } from '@/utils/expenseExport';
 import { monthKeyOf } from '@/utils/pickerDateTime';
 import { tabContent } from '@/lib/motion';
 import ExpenseRecordForm from './ExpenseRecordForm';
 import ExpenseQuickSheet from './ExpenseQuickSheet';
 import ExpenseRecordEditor from './ExpenseRecordEditor';
-import ExpenseMonthView from './ExpenseMonthView';
+import ExpenseReceipt from './ExpenseReceipt';
+import ExpenseSettingsSheet from './ExpenseSettingsSheet';
+import LedgerCalendar from './LedgerCalendar';
+import LedgerRecords from './LedgerRecords';
 import ExpenseCategoryManager from './ExpenseCategoryManager';
 import ExpenseDefaultAmountPanel from './ExpenseDefaultAmountPanel';
 import ExpenseAnalysis from './ExpenseAnalysis';
 import { PaymentReminders, useCreditCardStatuses } from './ExpenseAccountPanel';
 import styles from './Expense.module.css';
+import ledgerStyles from './Ledger.module.css';
 
-type ExpenseTab = 'records' | 'analysis' | 'defaults';
+type ExpenseTab = 'records' | 'analysis';
+
+/** 偶爾才開的彈窗；一次只會開一個，用同一個 state 就不會疊在一起 */
+type LedgerDialog = null | 'receipt' | 'settings' | 'defaults';
 
 const TAB_OPTIONS: { value: ExpenseTab; label: string }[] = [
-  { value: 'records', label: '記帳' },
+  { value: 'records', label: '帳本' },
   { value: 'analysis', label: '分析' },
-  { value: 'defaults', label: '預設金額' },
 ];
 
 export default function ExpenseManager() {
@@ -68,11 +76,29 @@ export default function ExpenseManager() {
   const [monthKey, setMonthKey] = useState(() => monthKeyOf(new Date()));
   const [editingRecord, setEditingRecord] = useState<ExpenseRecord | null>(null);
   const [managingCategories, setManagingCategories] = useState(false);
-  // 剛記下的那筆 id 與列印次數：列表高亮、收據重新列印都靠這兩個
-  const [highlightId, setHighlightId] = useState<string | null>(null);
-  const [printCount, setPrintCount] = useState(0);
+  // 月曆與明細共用同一組篩選，點哪邊另一邊都會跟著變
+  const [filter, setFilter] = useState<LedgerFilter>(EMPTY_FILTER);
+  // 剛記下的那筆：列表高亮、月曆那格上色都靠它
+  const [stamped, setStamped] = useState<{ id: string; date: string } | null>(null);
+  const [dialog, setDialog] = useState<LedgerDialog>(null);
   const [exporting, setExporting] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  // ========== 當月資料與月份切換 ==========
+  const monthRecords = useMemo(() => recordsInMonth(records, monthKey), [records, monthKey]);
+  const selectedDate = filter.date ?? undefined;
+
+  // 選的日期屬於原本那個月，換月就取消；分類留著，方便一個月一個月比同一類
+  const changeMonth = (next: string): void => {
+    setMonthKey(next);
+    setFilter((current) => ({ ...current, date: null }));
+  };
+
+  // 從分析頁點分類：回到帳本，直接看那個分類的明細
+  const openCategory = (categoryId: string): void => {
+    setFilter({ ...EMPTY_FILTER, categoryId });
+    setTab('records');
+  };
 
   // ========== 事件處理 ==========
   const handleDeleteRecord = async (record: ExpenseRecord): Promise<boolean> => {
@@ -114,7 +140,7 @@ export default function ExpenseManager() {
     }
   };
 
-  const handleExport = (monthRecords: ExpenseRecord[]): void => {
+  const handleExport = (): void => {
     setExporting(true);
     exportExpenseExcel(monthRecords, categories, accounts, monthKey)
       .then(() => toast.success('Excel 已下載'))
@@ -122,14 +148,19 @@ export default function ExpenseManager() {
       .finally(() => setExporting(false));
   };
 
-  // 桌面行內表單與手機抽屜共用：存檔、提示、跳到那個月並讓收據重印
+  // 桌面行內表單與手機抽屜共用：存檔、提示、跳到那個月並讓月曆那格上色
   const handleAddRecord = async (input: ExpenseRecordInput): Promise<void> => {
     const id = await addRecord(input);
     toast.success(`已記下 ${formatMoney(input.amount)}`);
     // 補記其他月份時，下方明細跟著跳到那個月，才看得到剛記的那筆
     setMonthKey(input.date.slice(0, 7));
-    setHighlightId(id);
-    setPrintCount((count) => count + 1);
+    setStamped({ id, date: input.date });
+    // 篩選條件會把新的這筆藏起來時就放掉，不然會以為沒記到
+    setFilter((current) => ({
+      date: current.date === input.date ? current.date : null,
+      categoryId: current.categoryId === input.categoryId ? current.categoryId : null,
+      keyword: '',
+    }));
   };
 
   const handleTogglePaid = (account: ExpenseAccount, statementDate: string): void => {
@@ -150,12 +181,21 @@ export default function ExpenseManager() {
 
   // ========== 主要畫面 ==========
   return (
-    <div key="content" className={styles.container}>
+    <div key="content" className={`${styles.container} ${styles.containerWide}`}>
       <DataReadError message={loadError} />
 
       <header className={`${styles.pageHeader} page-section-enter`}>
         <h1 className={styles.pageTitle}>記帳</h1>
-        <EditorSegmented value={tab} options={TAB_OPTIONS} ariaLabel="切換頁面" size="compact" animated onChange={setTab} />
+        <div className={ledgerStyles.headerActions}>
+          <EditorSegmented value={tab} options={TAB_OPTIONS} ariaLabel="切換頁面" size="compact" animated onChange={setTab} />
+          <button
+            type="button"
+            className={`${styles.smallButton} ${styles.smallButtonMuted} ${ledgerStyles.settingsButton}`}
+            onClick={() => setDialog('settings')}
+          >
+            <PencilIcon size={16} />設定
+          </button>
+        </div>
       </header>
 
       {/* 分頁切換：舊內容淡出、新內容淡入上升，mode="wait" 避免兩頁疊在一起 */}
@@ -170,40 +210,60 @@ export default function ExpenseManager() {
             onTogglePaid={handleTogglePaid}
           />
 
-          {/* 手機版改用底部抽屜記帳，這塊行內表單只在桌面顯示 */}
-          <section className={`${styles.panel} ${styles.quickPanel} page-section-enter page-section-enter-delay-1`} aria-label="快速記帳">
-            <h2 className={styles.panelTitle}>快速記一筆</h2>
-            <ExpenseRecordForm
-              accounts={accounts}
-              settings={settings}
-              records={records}
-              onManageCategories={() => setManagingCategories(true)}
-              onManageDefaults={() => setTab('defaults')}
-              submitLabel="記一筆"
-              keepAfterSubmit
-              compactDate
-              disabled={!canEdit}
-              onSubmit={handleAddRecord}
+          <div className={ledgerStyles.layout}>
+            <LedgerCalendar
+              monthRecords={monthRecords}
+              categories={categories}
+              monthKey={monthKey}
+              budget={settings.monthlyBudget}
+              selectedDate={filter.date}
+              selectedCategoryId={filter.categoryId}
+              stamped={stamped}
+              onMonthChange={changeMonth}
+              onSelectDate={(date) => setFilter((current) => ({ ...current, date, keyword: '' }))}
+              onSelectCategory={(categoryId) => setFilter((current) => ({ ...current, categoryId }))}
+              onOpenReceipt={() => setDialog('receipt')}
+              onOpenSettings={() => setDialog('settings')}
             />
-          </section>
 
-          <ExpenseMonthView
-            records={records}
-            accounts={accounts}
-            categories={categories}
-            monthKey={monthKey}
-            onMonthChange={(next) => { setMonthKey(next); setHighlightId(null); }}
-            onSelectRecord={setEditingRecord}
-            highlightId={highlightId}
-            printCount={printCount}
-            budget={settings.monthlyBudget}
-            canEdit={canEdit}
-            onSaveBudget={handleSaveBudget}
-            onExport={handleExport}
-            exporting={exporting}
-          />
+            <div className={ledgerStyles.side}>
+              {/* 手機版改用底部抽屜記帳，這塊行內表單只在桌面顯示 */}
+              <section className={`${styles.panel} ${styles.quickPanel} page-section-enter page-section-enter-delay-1`} aria-label="快速記帳">
+                <h2 className={styles.panelTitle}>
+                  {filter.date ? `補記 ${shortDateLabel(filter.date)}` : '快速記一筆'}
+                </h2>
+                <ExpenseRecordForm
+                  accounts={accounts}
+                  settings={settings}
+                  records={records}
+                  defaultDate={selectedDate}
+                  onManageCategories={() => setManagingCategories(true)}
+                  onManageDefaults={() => setDialog('defaults')}
+                  submitLabel="記一筆"
+                  keepAfterSubmit
+                  compactDate
+                  disabled={!canEdit}
+                  onSubmit={handleAddRecord}
+                />
+              </section>
+
+              <LedgerRecords
+                records={records}
+                monthRecords={monthRecords}
+                accounts={accounts}
+                categories={categories}
+                monthKey={monthKey}
+                filter={filter}
+                highlightId={stamped?.id ?? null}
+                canEdit={canEdit}
+                onFilterChange={setFilter}
+                onSelectRecord={setEditingRecord}
+                onAddForDate={() => setSheetOpen(true)}
+              />
+            </div>
+          </div>
         </m.div>
-      ) : tab === 'analysis' ? (
+      ) : (
         <m.div key="analysis" className={styles.stack} variants={tabContent} initial="hidden" animate="show" exit="exit">
           <ExpenseAnalysis
             records={records}
@@ -211,13 +271,10 @@ export default function ExpenseManager() {
             categories={categories}
             monthKey={monthKey}
             budget={settings.monthlyBudget}
-            onMonthChange={setMonthKey}
+            onMonthChange={changeMonth}
+            onSelectCategory={openCategory}
             onSelectRecord={setEditingRecord}
           />
-        </m.div>
-      ) : (
-        <m.div key="defaults" className={styles.stack} variants={tabContent} initial="hidden" animate="show" exit="exit">
-          <ExpenseDefaultAmountPanel settings={settings} records={records} canEdit={canEdit} onSave={handleSaveDefaults} />
         </m.div>
       )}
       </AnimatePresence>
@@ -228,7 +285,7 @@ export default function ExpenseManager() {
       */}
       {tab === 'records' && canEdit && !sheetOpen && typeof document !== 'undefined' && createPortal(
         <button type="button" className={styles.fab} onClick={() => setSheetOpen(true)}>
-          <PlusIcon size={20} />記一筆
+          <PlusIcon size={20} />{filter.date ? `補記 ${shortDateLabel(filter.date)}` : '記一筆'}
         </button>,
         document.body,
       )}
@@ -241,9 +298,43 @@ export default function ExpenseManager() {
           disabled={!canEdit}
           onSubmit={handleAddRecord}
           onManageCategories={() => setManagingCategories(true)}
-          onManageDefaults={() => { setSheetOpen(false); setTab('defaults'); }}
+          defaultDate={selectedDate}
+          onManageDefaults={() => { setSheetOpen(false); setDialog('defaults'); }}
           onClose={() => setSheetOpen(false)}
         />
+      )}
+
+      {dialog === 'settings' && (
+        <ExpenseSettingsSheet
+          budget={settings.monthlyBudget}
+          canEdit={canEdit}
+          onSaveBudget={handleSaveBudget}
+          onManageDefaults={() => setDialog('defaults')}
+          onManageCategories={() => { setDialog(null); setManagingCategories(true); }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog === 'defaults' && (
+        <Modal isOpen onClose={() => setDialog(null)} title="預設金額" maxWidth="760px">
+          <ExpenseDefaultAmountPanel settings={settings} records={records} canEdit={canEdit} onSave={handleSaveDefaults} />
+        </Modal>
+      )}
+
+      {dialog === 'receipt' && (
+        <Modal isOpen onClose={() => setDialog(null)} title="月結" maxWidth="640px">
+          <ExpenseReceipt
+            records={monthRecords}
+            categories={categories}
+            monthKey={monthKey}
+            onMonthChange={changeMonth}
+            budget={settings.monthlyBudget}
+            canEdit={canEdit}
+            onSaveBudget={handleSaveBudget}
+            onExport={handleExport}
+            exporting={exporting}
+          />
+        </Modal>
       )}
 
       {editingRecord && (

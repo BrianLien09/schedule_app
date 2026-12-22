@@ -24,6 +24,8 @@ interface ExpenseRecordFormProps {
   /** 自訂分類與隱藏設定 */
   settings: ExpenseSettings;
   initial?: ExpenseRecordInput;
+  /** 月曆上選的那天，補記時直接帶入 */
+  defaultDate?: string;
   /** 傳入既有紀錄時，點分類會自動帶入那個分類上次的金額（快速記帳用） */
   records?: ExpenseRecord[];
   submitLabel: string;
@@ -45,6 +47,7 @@ export default function ExpenseRecordForm({
   accounts,
   settings,
   initial,
+  defaultDate,
   records,
   submitLabel,
   keepAfterSubmit,
@@ -56,7 +59,7 @@ export default function ExpenseRecordForm({
   onManageDefaults,
 }: ExpenseRecordFormProps) {
   // ========== 表單狀態 ==========
-  const draft = useExpenseDraft({ accounts, settings, initial, records });
+  const draft = useExpenseDraft({ accounts, settings, initial, defaultDate, records });
   const [dateOpen, setDateOpen] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
   const locked = draft.busy || disabled;
@@ -151,7 +154,7 @@ export default function ExpenseRecordForm({
         <PillGroup ariaLabel="付款方式" options={draft.accountOptions} value={draft.accountId} onChange={draft.setAccountId} disabled={locked} />
       </EditorField>
 
-      <div className={formStyles.row}>
+      <div className={styles.dateRow}>
         {/* 日期左右各一顆箭頭：以目前選的日期為準往前後一天，補記一整週的帳不用每次開月曆 */}
         <div className={styles.dateStepper}>
           <button
