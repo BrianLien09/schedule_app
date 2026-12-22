@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { CalculatorIcon, ReceiptIcon, WalletIcon } from '@/components/shared/Icons';
+import { CalculatorIcon, ReceiptIcon, TrendingUpIcon, WalletIcon } from '@/components/shared/Icons';
 
 export interface NavLinkItem {
   href: string;
@@ -27,11 +27,12 @@ export const SALARY_LINK: NavLinkItem = {
  * 財務相關的頁面收進同一個下拉選單
  *
  * 導覽列攤平太多項目，手機底部每格會太窄，之後再加功能就塞不下；
- * 記帳、資產都是管錢的事，收成一組「財務」，三個導覽元件共用這份清單，順序才不會不一致。
+ * 記帳、資產、股票都是管錢的事，收成一組「財務」，三個導覽元件共用這份清單，順序才不會不一致。
  */
 export const FINANCE_LINKS: NavLinkItem[] = [
-  { href: '/tools/expense', label: '記帳', shortLabel: '記帳', description: '記一筆、每月分析與預算', Icon: ReceiptIcon },
-  { href: '/tools/assets', label: '資產', shortLabel: '資產', description: '帳戶餘額、轉帳與股票庫存', Icon: WalletIcon },
+  { href: '/tools/expense', label: '記帳', shortLabel: '記帳', description: '月曆帳本與每月分析', Icon: ReceiptIcon },
+  { href: '/tools/assets', label: '資產', shortLabel: '資產', description: '淨資產、帳戶與扣款', Icon: WalletIcon },
+  { href: '/tools/stocks', label: '股票', shortLabel: '股票', description: '即時行情、庫存與關注', Icon: TrendingUpIcon },
 ];
 
 export function isFinancePath(pathname: string): boolean {

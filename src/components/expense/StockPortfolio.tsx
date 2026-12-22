@@ -6,7 +6,7 @@ import type { StockHolding } from '@/data/expenses';
 import type { UseStockQuotesResult } from '@/hooks/useStockQuotes';
 import { useCountUp } from '@/hooks/useCountUp';
 import { EmptyState } from '@/components/shared/Loading';
-import { PencilIcon, PlusIcon, RefreshIcon, TrendingUpIcon } from '@/components/shared/Icons';
+import { ChevronRightIcon, PlusIcon, RefreshIcon, TrendingUpIcon } from '@/components/shared/Icons';
 import {
   formatMoney,
   formatSignedPercent,
@@ -21,7 +21,7 @@ import {
   dayProfit,
   formatPrice,
   priceTrack,
-  quoteTimeLabel,
+  marketStatusLabel,
   sharesLabel,
   signedChange,
   type StockQuote,
@@ -46,15 +46,15 @@ export function signedMoney(amount: number): string {
 
 // ========== 共用：報價狀態列 ==========
 
-/** 盤中顯示抓取時間，收盤後顯示收盤價，連不上時說明正在用備用股價 */
+/** 盤中顯示更新時間，收盤後顯示收盤日期，連不上時說明正在用備用股價 */
 function quoteStateText(live: UseStockQuotesResult): string {
   if (live.status === 'loading') return '正在抓最新股價…';
   if (live.status === 'error') return '股價連不上，暫時用上次記錄的股價';
-  const time = live.fetchedAt?.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
-  return live.marketOpen ? `盤中・${time} 更新・每 30 秒自動刷新` : '已收盤・顯示最近收盤價';
+  const label = marketStatusLabel([...live.quotes.values()], live.marketOpen, live.fetchedAt);
+  return live.marketOpen ? `${label}・每 30 秒自動刷新` : label;
 }
 
-/** 股票、關注兩個分頁共用的狀態列：呼吸紅點代表盤中，旁邊一顆手動更新 */
+/** 庫存、關注兩個分頁共用的狀態列：呼吸紅點代表盤中，旁邊一顆手動更新 */
 export function QuoteBar({ live }: { live: UseStockQuotesResult }) {
   if (live.status === 'idle') return null;
   const dotClass = live.status === 'error'
@@ -238,17 +238,15 @@ interface HoldingCardProps {
   /** 手動記錄的股價，報價連不上時拿來判斷是否過期 */
   stored: StockHolding;
   quote: StockQuote | undefined;
-  marketOpen: boolean;
   weight: number;
-  canEdit: boolean;
-  onEdit: () => void;
+  onOpen: () => void;
 }
 
 /**
  * 一檔持股一張卡：上面現價與今日漲跌，中間大大的損益，
  * 再用一條「成交均價 → 現價」的軌道把買進價跟現在價畫出來，最下面四格寫清楚數字。
  */
-function HoldingCard({ valuation, stored, quote, marketOpen, weight, canEdit, onEdit }: HoldingCardProps) {
+function HoldingCard({ valuation, stored, quote, weight, onOpen }: HoldingCardProps) {
   const { holding, profit, profitRatio, cost, value } = valuation;
   const track = priceTrack(holding.avgCost, holding.price);
   const stale = !quote && isPriceStale(stored.priceUpdatedAt, new Date());
@@ -258,12 +256,11 @@ function HoldingCard({ valuation, stored, quote, marketOpen, weight, canEdit, on
     <m.button
       type="button"
       className={styles.card}
-      disabled={!canEdit}
-      aria-label={`編輯 ${holding.symbol} ${holding.name}`}
-      whileHover={canEdit ? { y: -2 } : undefined}
-      whileTap={canEdit ? { scale: 0.985 } : undefined}
+      aria-label={`查看 ${holding.symbol} ${holding.name} 行情與持股`}
+      whileHover={{ y: -2 }}
+      whileTap={{ scale: 0.985 }}
       transition={SPRING_SNAPPY}
-      onClick={onEdit}
+      onClick={onOpen}
     >
       {/* ========== 名稱與現價 ========== */}
       <span className={styles.cardHead}>
@@ -336,7 +333,7 @@ function HoldingCard({ valuation, stored, quote, marketOpen, weight, canEdit, on
           <strong>{formatPrice(holding.avgCost)}</strong>
         </span>
         <span>
-          <span className={styles.label}>現價{quote ? `・${quoteTimeLabel(quote, marketOpen)}` : ''}</span>
+          <span className={styles.label}>現價</span>
           <strong>{formatPrice(holding.price)}</strong>
         </span>
         <span>
@@ -360,7 +357,7 @@ function HoldingCard({ valuation, stored, quote, marketOpen, weight, canEdit, on
           />
         </span>
         <span className={styles.weightLabel}>佔庫存 {Math.round(weight * 100)}%</span>
-        {canEdit && <span className={styles.edit} aria-hidden="true"><PencilIcon size={14} /></span>}
+        <span className={styles.edit} aria-hidden="true"><ChevronRightIcon size={14} /></span>
       </span>
     </m.button>
   );
@@ -374,10 +371,11 @@ interface StockPortfolioProps {
   live: UseStockQuotesResult;
   canEdit: boolean;
   onAdd: () => void;
-  onEdit: (holding: StockHolding) => void;
+  /** 點卡片打開個股詳情，編輯持股從詳情裡進去 */
+  onOpen: (holding: StockHolding) => void;
 }
 
-export default function StockPortfolio({ holdings, live, canEdit, onAdd, onEdit }: StockPortfolioProps) {
+export default function StockPortfolio({ holdings, live, canEdit, onAdd, onOpen }: StockPortfolioProps) {
   // ========== 估值 ==========
   // 有報價的用報價算，沒有的（連不上或代號查不到）用手動股價
   const valuations = useMemo(
@@ -441,10 +439,8 @@ export default function StockPortfolio({ holdings, live, canEdit, onAdd, onEdit 
                     valuation={valuation}
                     stored={holdings[index]}
                     quote={live.quotes.get(valuation.holding.symbol)}
-                    marketOpen={live.marketOpen}
                     weight={portfolio.value > 0 ? valuation.value / portfolio.value : 0}
-                    canEdit={canEdit}
-                    onEdit={() => onEdit(holdings[index])}
+                    onOpen={() => onOpen(holdings[index])}
                   />
                 </m.div>
               ))}
@@ -454,7 +450,7 @@ export default function StockPortfolio({ holdings, live, canEdit, onAdd, onEdit 
       )}
 
       <p className={panelStyles.panelHint}>
-        盤中停在這頁會每 30 秒自動更新股價，收盤後或切到別的頁面就停止；連不上報價時改用上次記錄的股價。損益不含賣出時的手續費與證交稅。
+        點卡片看走勢，也能從裡面修改持股。盤中停在這頁會每 30 秒自動更新股價，收盤後或切到別的頁面就停止；連不上報價時改用上次記錄的股價。損益不含賣出時的手續費與證交稅。
       </p>
     </section>
   );

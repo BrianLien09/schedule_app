@@ -6,7 +6,7 @@ import type { StockHolding } from '@/data/expenses';
 import { useStockChart } from '@/hooks/useStockCharts';
 import Modal, { ModalContent } from '@/components/shared/Modal';
 import Skeleton from '@/components/shared/Skeleton';
-import { PencilIcon } from '@/components/shared/Icons';
+import { PencilIcon, PlusIcon } from '@/components/shared/Icons';
 import { PriceChart } from '@/components/expense/StockCharts';
 import { signedMoney, trendClass } from '@/components/expense/StockPortfolio';
 import { formatMoney, formatSignedPercent, valuateHolding } from '@/utils/expenses';
@@ -56,7 +56,11 @@ interface StockDetailSheetProps {
   /** 這檔的持股（同代號可能分幾筆買），沒有持股時是空陣列 */
   holdings: StockHolding[];
   canEdit: boolean;
+  /** 還沒關注也沒持有的股票，一鍵加入關注 */
+  onFollow: () => Promise<void>;
+  /** 編輯目標價、群組與備註 */
   onEdit: () => void;
+  onEditHolding: (holding: StockHolding) => void;
   onClose: () => void;
 }
 
@@ -65,7 +69,15 @@ interface StockDetailSheetProps {
  *
  * 卡片放不下的資訊都收在這裡；要改目標價或群組時按下面的「編輯關注」切到原本的編輯表單。
  */
-export default function StockDetailSheet({ item, quote, marketOpen, holdings, canEdit, onEdit, onClose }: StockDetailSheetProps) {
+export default function StockDetailSheet({ item, quote, marketOpen, holdings, canEdit, onFollow, onEdit, onEditHolding, onClose }: StockDetailSheetProps) {
+  const [following, setFollowing] = useState(false);
+  const tracked = item.watch !== null || item.owned;
+
+  const follow = (): void => {
+    setFollowing(true);
+    void onFollow().finally(() => setFollowing(false));
+  };
+
   // ========== 走勢圖資料 ==========
   const [range, setRange] = useState<ChartRange>('1d');
   const { chart, status } = useStockChart(item.symbol, quote?.market ?? null, range, marketOpen);
@@ -291,6 +303,19 @@ export default function StockDetailSheet({ item, quote, marketOpen, holdings, ca
                   </dd>
                 </div>
               </dl>
+              {/* 同一檔分幾次買會有好幾筆，按鈕上寫股數與均價才知道改的是哪一筆 */}
+              {canEdit && (
+                <div className={styles.lots}>
+                  {holdings.map((holding) => (
+                    <button key={holding.id} type="button" className={styles.lot} onClick={() => onEditHolding(holding)}>
+                      <PencilIcon size={14} />
+                      {holdings.length > 1
+                        ? `${sharesLabel(holding.shares)}・均價 ${formatPrice(holding.avgCost)}`
+                        : '修改持股'}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -317,11 +342,20 @@ export default function StockDetailSheet({ item, quote, marketOpen, holdings, ca
             <button type="button" className={`${formStyles.btn} ${formStyles.btnCancel}`} onClick={requestClose}>
               關閉
             </button>
-            {canEdit && (
+            {canEdit && (tracked ? (
               <button type="button" className={`${formStyles.btn} ${formStyles.btnSave} ${styles.editButton}`} onClick={onEdit}>
-                <PencilIcon size={16} />編輯關注
+                <PencilIcon size={16} />{targetPrice > 0 ? '編輯關注' : '設定目標價'}
               </button>
-            )}
+            ) : (
+              <button
+                type="button"
+                className={`${formStyles.btn} ${formStyles.btnSave} ${styles.editButton}`}
+                disabled={following}
+                onClick={follow}
+              >
+                <PlusIcon size={16} />{following ? '加入中…' : '加入關注'}
+              </button>
+            ))}
           </div>
         </div>
       )} />

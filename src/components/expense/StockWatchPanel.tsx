@@ -277,11 +277,14 @@ export default function StockWatchPanel({ sections, live, sparks, canEdit, onQui
             placeholder={`搜尋代號或名稱，加入「${targetName}」`}
             disabled={adding}
             excludeSymbols={excluded}
+            enterPicksFirst
             onChange={setKeyword}
             onPick={(entry) => { void add(entry); }}
           />
         </div>
       )}
+
+      <QuoteBar live={live} />
 
       {/* 沒有持股、沒有群組、也沒有關注時才顯示空狀態；有空群組時要讓人看到群組 */}
       {sections.length === 0 ? (
@@ -293,7 +296,6 @@ export default function StockWatchPanel({ sections, live, sparks, canEdit, onQui
         />
       ) : (
         <>
-          <QuoteBar live={live} />
           {/* 切換群組時整塊淡出淡入，用 key 讓 AnimatePresence 認得是不同內容 */}
           <AnimatePresence mode="wait" initial={false}>
             <m.div

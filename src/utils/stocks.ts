@@ -1,4 +1,6 @@
 import { HOLDINGS_GROUP_ID, UNGROUPED_ID, type StockHolding, type StockWatch, type StockWatchGroup } from '@/data/expenses';
+import { localDateKey } from '@/utils/agenda';
+import { shortDateLabel } from '@/utils/expenses';
 import type { StockListEntry, StockQuote } from '../../workers/stock-quote/src/twse';
 
 export type { StockListEntry, StockMarket, StockQuote } from '../../workers/stock-quote/src/twse';
@@ -66,12 +68,39 @@ export function needsPriceSync(holding: StockHolding, quote: StockQuote | undefi
   return quote.date > holding.priceUpdatedAt || quote.price !== holding.price;
 }
 
-/** 報價時間的簡短說明：「13:25」或「12/18 收盤」 */
-export function quoteTimeLabel(quote: StockQuote, marketOpen: boolean): string {
-  const [, month, day] = quote.date.split('-');
-  const dateLabel = month && day ? `${Number(month)}/${Number(day)}` : '';
+/** 台股收盤時間（分鐘數與顯示文字）；冷門股最後成交可能更早，所以不用個股的成交時間 */
+const CLOSE_MINUTES = 13 * 60 + 30;
+const CLOSE_TIME = '13:30';
+const BEFORE_OPEN_LABEL = '前次收盤價';
+
+/** 「12/18（五）13:30 收盤」；今天還沒收盤（開盤前）時不能這樣寫，改說是前一次的收盤價 */
+function closeLabel(date: string, now: Date): string {
+  if (!date) return '收盤價';
+  const beforeClose = date === localDateKey(now) && now.getHours() * 60 + now.getMinutes() < CLOSE_MINUTES;
+  return beforeClose ? BEFORE_OPEN_LABEL : `${shortDateLabel(date)}${CLOSE_TIME} 收盤`;
+}
+
+/** 報價時間的簡短說明：「13:25」或「12/18（五）13:30 收盤」 */
+export function quoteTimeLabel(quote: StockQuote, marketOpen: boolean, now = new Date()): string {
   if (marketOpen && quote.time) return quote.time.slice(0, 5);
-  return dateLabel ? `${dateLabel} 收盤` : '收盤價';
+  return closeLabel(quote.date, now);
+}
+
+/**
+ * 股票頁上方的報價狀態
+ *
+ * 盤中寫最近一次更新的日期與時間；收盤後寫是哪一天收的盤，放假幾天後打開也不會誤會是今天的價格。
+ */
+export function marketStatusLabel(quotes: StockQuote[], marketOpen: boolean, fetchedAt: Date | null, now = new Date()): string {
+  if (marketOpen) {
+    if (!fetchedAt) return '盤中';
+    const time = fetchedAt.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    return `盤中・${shortDateLabel(localDateKey(fetchedAt))}${time} 更新`;
+  }
+  // 停牌的股票日期會停在很久以前，取最新的那天才是大盤的收盤日
+  const latest = quotes.reduce((date, quote) => (quote.date > date ? quote.date : date), '');
+  const label = closeLabel(latest, now);
+  return label === BEFORE_OPEN_LABEL ? `尚未開盤・顯示${label}` : label;
 }
 
 /** 漲跌加正負號，保留報價原本的小數位：+35／-0.06 */

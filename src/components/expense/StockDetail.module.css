@@ -381,6 +381,39 @@
 
 /* ========== 手機 ========== */
 
+/* ========== 持股分筆編輯 ========== */
+
+.lots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: 12px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lot:hover {
+  border-color: var(--color-primary);
+}
+
+.lot:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 @media (max-width: 640px) {
   .bigPrice {
     font-size: 1.7rem;

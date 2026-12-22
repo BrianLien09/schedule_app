@@ -14,6 +14,7 @@ import {
   formatPrice,
   needsPriceSync,
   priceTrack,
+  marketStatusLabel,
   quoteTimeLabel,
   searchStocks,
   sharesLabel,
@@ -199,7 +200,8 @@ test('寫回備用股價：價格或日期有變才寫，比記錄舊的報價�
 
 test('報價時間與漲跌文字', () => {
   assert.equal(quoteTimeLabel(QUOTE, true), '13:30');
-  assert.equal(quoteTimeLabel(QUOTE, false), '12/18 收盤');
+  assert.equal(quoteTimeLabel(QUOTE, false, new Date(2026, 11, 20, 10)), '12/18（五）13:30 收盤');
+  assert.equal(quoteTimeLabel(QUOTE, false, new Date(2026, 11, 18, 8, 45)), '前次收盤價');
   assert.equal(signedChange(35), '+35');
   assert.equal(signedChange(-0.06), '-0.06');
   assert.equal(signedChange(0), '0');
@@ -394,4 +396,17 @@ test('FinMind 本益比：取最近一天，0 視為沒有資料，全沒有回 
   );
   assert.equal(latestFinmindPer([{ date: '2026-12-18', stock_id: '6488', dividend_yield: 0, PER: 0, PBR: 0 }]), null);
   assert.equal(latestFinmindPer([]), null);
+});
+
+test('股票頁狀態列：收盤寫收盤日與星期，盤中寫更新時間，開盤前不誤寫成今天收盤', () => {
+  const halted = { ...QUOTE, symbol: '9999', date: '2026-10-01' };
+  assert.equal(
+    marketStatusLabel([halted, QUOTE], false, new Date(2026, 11, 20, 10), new Date(2026, 11, 20, 10)),
+    '12/18（五）13:30 收盤',
+  );
+  assert.equal(
+    marketStatusLabel([QUOTE], true, new Date(2026, 11, 18, 10, 5, 9), new Date(2026, 11, 18, 10, 5, 9)),
+    '盤中・12/18（五）10:05:09 更新',
+  );
+  assert.equal(marketStatusLabel([QUOTE], false, null, new Date(2026, 11, 18, 8, 45)), '尚未開盤・顯示前次收盤價');
 });

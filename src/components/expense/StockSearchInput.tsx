@@ -18,6 +18,8 @@ interface StockSearchInputProps {
   onPick: (entry: StockListEntry) => void;
   /** 不要出現在建議裡的代號，例如關注清單已經加過的 */
   excludeSymbols?: Set<string>;
+  /** 沒用方向鍵選時，Enter 直接選第一筆；加入關注用，表單裡的 Enter 要留給送出 */
+  enterPicksFirst?: boolean;
 }
 
 type ListState = 'idle' | 'loading' | 'ready' | 'error';
@@ -30,7 +32,7 @@ const MARKET_LABEL = { tse: '上市', otc: '上櫃' } as const;
  * 代號欄跟名稱欄都用這個元件：不管從哪一格開始打，選了之後兩格都會一起填好。
  * 清單第一次聚焦才抓，沒有要新增持股的人不用多下載 50KB；抓失敗也只是沒有建議，照樣可以手動輸入。
  */
-export default function StockSearchInput({ id, value, placeholder, disabled, onChange, onPick, excludeSymbols }: StockSearchInputProps) {
+export default function StockSearchInput({ id, value, placeholder, disabled, onChange, onPick, excludeSymbols, enterPicksFirst = false }: StockSearchInputProps) {
   // ========== 狀態 ==========
   const [list, setList] = useState<StockListEntry[]>([]);
   const [listState, setListState] = useState<ListState>('idle');
@@ -72,10 +74,10 @@ export default function StockSearchInput({ id, value, placeholder, disabled, onC
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       setActiveIndex((index) => (index <= 0 ? matches.length - 1 : index - 1));
-    } else if (event.key === 'Enter' && activeIndex >= 0) {
+    } else if (event.key === 'Enter' && (activeIndex >= 0 || enterPicksFirst)) {
       // 有選中建議時 Enter 是「選這檔」，不是送出整張表單
       event.preventDefault();
-      pick(matches[activeIndex]);
+      pick(matches[Math.max(activeIndex, 0)]);
     } else if (event.key === 'Escape') {
       event.stopPropagation();
       setOpen(false);
