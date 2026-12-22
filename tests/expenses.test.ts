@@ -6,7 +6,11 @@ import {
   cashBalance,
   cashOpeningFor,
   endpointLabel,
+  externalId,
+  externalNames,
+  transferDirection,
   transferFlow,
+  transferTotals,
   transfersInMonth,
   validateTransfer,
   accountBalance,
@@ -460,4 +464,29 @@ test('餘額走勢：每天只看當天以前的紀錄，自動扣繳在扣款�
   );
   assert.deepEqual(series.map((point) => point.date), ['2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21']);
   assert.deepEqual(series.map((point) => point.balance), [10000, 10500, 10500, 9800, 9800]);
+});
+
+test('外部轉帳：只動到自己那一邊的餘額，對方不用建帳戶', () => {
+  const transfers = [
+    { id: 't1', fromAccountId: externalId('公司'), toAccountId: 'bank', amount: 18000, date: '2026-12-05', note: '', timestamp: 1 },
+    { id: 't2', fromAccountId: 'bank', toAccountId: externalId(' 房東 '), amount: 6000, date: '2026-12-06', note: '', timestamp: 2 },
+    { id: 't3', fromAccountId: 'bank', toAccountId: '', amount: 1000, date: '2026-12-07', note: '', timestamp: 3 },
+  ];
+  assert.equal(accountBalance(bank, [bank], [], transfers, new Date(2026, 11, 19)), 21000);
+  assert.deepEqual(transfers.map(transferDirection), ['in', 'out', 'own']);
+  assert.equal(endpointLabel(transfers[1].toAccountId, [bank]), '房東');
+  assert.deepEqual(transferTotals(transfers), {
+    in: { amount: 18000, count: 1 },
+    out: { amount: 6000, count: 1 },
+    own: { amount: 1000, count: 1 },
+  });
+
+  // 同方向用過的排最前面，預設對象補在後面且不重複
+  assert.deepEqual(externalNames(transfers, 'out'), ['房東', '公司', '爸媽']);
+  assert.deepEqual(externalNames([], 'in'), ['公司', '爸媽']);
+
+  const base = { fromAccountId: externalId('爸媽'), toAccountId: 'bank', amount: 100, date: '2026-12-19', note: '' };
+  assert.equal(validateTransfer(base), null);
+  assert.ok(validateTransfer({ ...base, fromAccountId: externalId(' ') }));
+  assert.ok(validateTransfer({ ...base, toAccountId: externalId('公司') }));
 });

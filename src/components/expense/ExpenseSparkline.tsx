@@ -37,7 +37,6 @@ export default function ExpenseSparkline({ points, label }: ExpenseSparklineProp
   const area = `${line} L${VIEW_WIDTH},${VIEW_HEIGHT} L0,${VIEW_HEIGHT} Z`;
   const first = points[0]?.balance ?? 0;
   const last = points[points.length - 1]?.balance ?? 0;
-  const trendClass = last >= first ? styles.up : styles.down;
 
   // ========== 滑過顯示數值 ==========
   // 命中範圍是整張圖的寬度，不用剛好指到線上
@@ -53,7 +52,7 @@ export default function ExpenseSparkline({ points, label }: ExpenseSparklineProp
   // ========== 畫面 ==========
   return (
     <div
-      className={`${styles.spark} ${trendClass}`}
+      className={styles.spark}
       role="img"
       aria-label={`${label}，從 ${formatMoney(first)} 到 ${formatMoney(last)}`}
       onPointerMove={handleMove}

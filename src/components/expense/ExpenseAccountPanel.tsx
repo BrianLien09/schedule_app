@@ -9,12 +9,11 @@ import {
   type ExpenseAccount,
   type ExpenseRecord,
 } from '@/data/expenses';
-import { BankIcon, CreditCardIcon, PencilIcon, PlusIcon, WalletIcon } from '@/components/shared/Icons';
+import { BankIcon, CreditCardIcon, PlusIcon, WalletIcon } from '@/components/shared/Icons';
 import { EmptyState } from '@/components/shared/Loading';
 import {
   creditCardStatus,
   formatMoney,
-  monthDayLabel,
   needsPaymentReminder,
   recordsInMonth,
   shortDateLabel,
@@ -22,46 +21,22 @@ import {
   type BalancePoint,
   type CreditCardStatus,
 } from '@/utils/expenses';
-import { monthKeyOf, parseDateKey } from '@/utils/pickerDateTime';
-import { useCountUp } from '@/hooks/useCountUp';
-import { riseIn, SPRING_SNAPPY, staggerContainer } from '@/lib/motion';
-import ExpenseSparkline from './ExpenseSparkline';
+import { monthKeyOf } from '@/utils/pickerDateTime';
+import { SPRING_SNAPPY, staggerContainer } from '@/lib/motion';
+import DueBadge from './DueBadge';
+import { BalanceCard, CreditCard } from './AccountCard';
 import styles from './Expense.module.css';
+import cardStyles from './AccountCard.module.css';
 
-// ========== 共用小元件 ==========
+// ========== 信用卡狀態 ==========
 
-function AccountTypeIcon({ account }: { account: ExpenseAccount }) {
-  if (account.type === 'credit') return <CreditCardIcon size={20} />;
-  if (account.type === 'bank') return <BankIcon size={20} />;
-  return <WalletIcon size={20} />;
-}
-
-/** 繳款狀態徽章：已繳、逾期、剩幾天，三種顏色一眼分得出輕重 */
-function DueBadge({ status, autopayShort }: { status: CreditCardStatus; autopayShort: boolean }) {
-  if (status.previous.amount <= 0) return <span className={`${styles.badge} ${styles.badgeMuted}`}>無需繳款</span>;
-  if (status.autopay) {
-    // 自動扣繳不會逾期，重點變成「扣款帳戶夠不夠錢」
-    if (status.previousPaid) return <span className={`${styles.badge} ${styles.badgeOk}`}>已自動扣款</span>;
-    if (autopayShort) return <span className={`${styles.badge} ${styles.badgeDanger}`}>扣款帳戶餘額不足</span>;
-    return <span className={`${styles.badge} ${styles.badgeMuted}`}>{status.daysUntilDue} 天後自動扣款</span>;
-  }
-  if (status.previousPaid) return <span className={`${styles.badge} ${styles.badgeOk}`}>已繳清</span>;
-  if (status.daysUntilDue < 0) return <span className={`${styles.badge} ${styles.badgeDanger}`}>已逾期 {-status.daysUntilDue} 天</span>;
-  if (status.daysUntilDue === 0) return <span className={`${styles.badge} ${styles.badgeDanger}`}>今天截止</span>;
-  return (
-    <span className={`${styles.badge} ${status.daysUntilDue <= 7 ? styles.badgeWarn : styles.badgeMuted}`}>
-      剩 {status.daysUntilDue} 天
-    </span>
-  );
-}
-
-interface CardStatusEntry {
+export interface CardStatusEntry {
   account: ExpenseAccount;
   status: CreditCardStatus;
 }
 
 /** 自動扣繳的卡，上期還沒扣、扣款帳戶餘額又不夠付，就要提醒先轉帳進去 */
-function isAutopayShort(entry: CardStatusEntry, balances: Map<string, number>): boolean {
+export function isAutopayShort(entry: CardStatusEntry, balances: Map<string, number>): boolean {
   const { account, status } = entry;
   if (!status.autopay || status.previousPaid || status.previous.amount <= 0 || !account.autopayAccountId) return false;
   return (balances.get(account.autopayAccountId) ?? 0) < status.previous.amount;
@@ -145,31 +120,14 @@ interface ExpenseAccountPanelProps {
   onEditCash: () => void;
   /** 從某個帳戶發起轉帳，預先選好轉出 */
   onTransfer: (fromAccountId: string) => void;
+  /** 別人轉錢進這個帳戶，預先選好轉入 */
+  onReceive: (toAccountId: string) => void;
+  /** 帳戶 id → 代表色，跟上面的資產分布條同一組；現金用空字串當 key */
+  colors: Map<string, string>;
   canEdit: boolean;
   onAdd: () => void;
   onEdit: (account: ExpenseAccount) => void;
   onTogglePaid: (account: ExpenseAccount, statementDate: string) => void;
-}
-
-/** 本期帳單週期已經過了幾成：用結帳日倒數換算，畫成進度條 */
-function cycleProgress(status: CreditCardStatus): number {
-  const start = parseDateKey(status.current.start);
-  const end = parseDateKey(status.current.statementDate);
-  if (!start || !end) return 0;
-  const total = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
-  return Math.min(Math.max(1 - status.daysUntilStatement / total, 0), 1);
-}
-
-/** 餘額大字＋近 30 天走勢，現金卡和銀行卡共用 */
-function BalanceBlock({ balance, points, label }: { balance: number; points: BalancePoint[]; label: string }) {
-  const animated = useCountUp(balance);
-  return (
-    <div className={`${styles.billBlock} ${styles.balanceBlock}`}>
-      <span className={styles.billLabel}>目前餘額・近 30 天</span>
-      <strong className={`${styles.billAmount} ${balance < 0 ? styles.negativeText : ''}`}>{formatMoney(animated)}</strong>
-      <ExpenseSparkline points={points} label={`${label}近 30 天餘額`} />
-    </div>
-  );
 }
 
 export default function ExpenseAccountPanel({
@@ -184,6 +142,8 @@ export default function ExpenseAccountPanel({
   onEdit,
   onEditCash,
   onTransfer,
+  onReceive,
+  colors,
   onTogglePaid,
 }: ExpenseAccountPanelProps) {
   // 銀行與電子支付沒有帳單週期，顯示本月從這個帳戶花出去的錢就夠用
@@ -204,141 +164,55 @@ export default function ExpenseAccountPanel({
         )}
       </div>
 
-      <m.div className={styles.accountGrid} variants={staggerContainer} initial="hidden" animate="show">
+      <m.div className={cardStyles.grid} variants={staggerContainer} initial="hidden" animate="show">
         {/* 現金不是帳戶文件，但提款、找零都會動到，固定放第一張 */}
-        <m.article layout variants={riseIn} className={styles.accountCard}>
-          <header className={styles.accountHeader}>
-            <span className={`${styles.accountIcon} ${styles.cashIcon}`}><WalletIcon size={20} /></span>
-            <span className={styles.accountTitle}>
-              <strong>{CASH_ACCOUNT_LABEL}</strong>
-              <span>錢包裡的錢・ATM 提款記成轉帳到這裡</span>
-            </span>
-            {canEdit && (
-              <m.button type="button" className={styles.iconButton} aria-label="調整現金餘額" onClick={onEditCash} {...tapProps}>
-                <PencilIcon size={16} />
-              </m.button>
-            )}
-          </header>
-          <div className={styles.billGrid}>
-            <BalanceBlock balance={cashBalance} points={series.get(CASH_ACCOUNT_ID) ?? []} label={CASH_ACCOUNT_LABEL} />
-            <div className={styles.billBlock}>
-              <span className={styles.billLabel}>本月用現金支出</span>
-              <strong className={styles.billAmount}>{formatMoney(monthSpentOf(CASH_ACCOUNT_ID))}</strong>
-              {canEdit && (
-                <m.button type="button" className={styles.smallButton} onClick={() => onTransfer(CASH_ACCOUNT_ID)} {...tapProps}>
-                  轉帳
-                </m.button>
-              )}
-            </div>
-          </div>
-        </m.article>
+        <BalanceCard
+          name={CASH_ACCOUNT_LABEL}
+          typeLabel="錢包裡的錢"
+          icon={<WalletIcon size={20} />}
+          color={colors.get(CASH_ACCOUNT_ID)}
+          balance={cashBalance}
+          points={series.get(CASH_ACCOUNT_ID) ?? []}
+          monthSpent={monthSpentOf(CASH_ACCOUNT_ID)}
+          canEdit={canEdit}
+          onEdit={onEditCash}
+          onTransfer={() => onTransfer(CASH_ACCOUNT_ID)}
+          onReceive={() => onReceive(CASH_ACCOUNT_ID)}
+        />
 
-        {/* 不關掉 initial：第一次進資產頁時帳戶卡片也要淡入；之後新增、刪除則靠 layout 讓其他卡片補位 */}
+        {/* 新增、刪除帳戶時靠 layout 讓其他卡片補位 */}
         <AnimatePresence>
           {accounts.map((account) => {
             const entry = statuses.find((item) => item.account.id === account.id);
-            const status = entry?.status;
-            const autopayName = accounts.find((item) => item.id === account.autopayAccountId)?.name;
+            if (entry) {
+              return (
+                <CreditCard
+                  key={account.id}
+                  entry={entry}
+                  autopayName={accounts.find((item) => item.id === account.autopayAccountId)?.name}
+                  autopayShort={isAutopayShort(entry, balances)}
+                  canEdit={canEdit}
+                  onEdit={() => onEdit(account)}
+                  onTogglePaid={() => onTogglePaid(account, entry.status.previous.statementDate)}
+                />
+              );
+            }
             return (
-              <m.article
+              <BalanceCard
                 key={account.id}
-                layout
-                variants={riseIn}
-                initial="hidden"
-                animate="show"
-                exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.18 } }}
-                className={styles.accountCard}
-              >
-                <header className={styles.accountHeader}>
-                  <span className={styles.accountIcon}><AccountTypeIcon account={account} /></span>
-                  <span className={styles.accountTitle}>
-                    <strong>{account.name}</strong>
-                    <span>
-                      {ACCOUNT_TYPE_LABELS[account.type]}
-                      {status && `・每月 ${account.statementDay} 日結帳、${account.dueDay} 日繳款`}
-                    </span>
-                    {autopayName && <span>自動扣繳：{autopayName}</span>}
-                  </span>
-                  {canEdit && (
-                    <m.button
-                      type="button"
-                      className={styles.iconButton}
-                      aria-label={`編輯 ${account.name}`}
-                      onClick={() => onEdit(account)}
-                      {...tapProps}
-                    >
-                      <PencilIcon size={16} />
-                    </m.button>
-                  )}
-                </header>
-
-                {status ? (
-                  <>
-                    <div className={styles.billGrid}>
-                      <div className={styles.billBlock}>
-                        <span className={styles.billLabel}>上期帳單・{monthDayLabel(status.previous.statementDate)} 結帳</span>
-                        <strong className={styles.billAmount}>{formatMoney(Math.max(status.previous.amount, 0))}</strong>
-                        <span className={styles.billMeta}>
-                          {shortDateLabel(status.previous.dueDate)} {status.autopay ? '扣款' : '前繳款'}
-                          <DueBadge status={status} autopayShort={entry ? isAutopayShort(entry, balances) : false} />
-                        </span>
-                        {/* 自動扣繳的卡到期會自己算已繳，不需要手動按 */}
-                        {canEdit && !status.autopay && status.previous.amount > 0 && (
-                          <m.button
-                            type="button"
-                            className={`${styles.smallButton} ${status.previousPaid ? styles.smallButtonMuted : ''}`}
-                            onClick={() => onTogglePaid(account, status.previous.statementDate)}
-                            {...tapProps}
-                          >
-                            {status.previousPaid ? '取消已繳' : '標記已繳'}
-                          </m.button>
-                        )}
-                      </div>
-                      <div className={styles.billBlock}>
-                        <span className={styles.billLabel}>本期累積・{status.daysUntilStatement} 天後結帳</span>
-                        <strong className={styles.billAmount}>{formatMoney(Math.max(status.current.amount, 0))}</strong>
-                        <span className={styles.billMeta}>
-                          {monthDayLabel(status.current.start)}～{monthDayLabel(status.current.statementDate)}
-                        </span>
-                      </div>
-                    </div>
-                    {/* 帳單週期進度：今天走到這期的哪裡，離結帳還多遠 */}
-                    <div className={styles.cycle} aria-label={`本期已過 ${Math.round(cycleProgress(status) * 100)}%`}>
-                      <span className={styles.cycleTrack}>
-                        <m.span
-                          className={styles.cycleFill}
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: cycleProgress(status) }}
-                          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                        />
-                      </span>
-                      <span className={styles.cycleLabels}>
-                        <span>{monthDayLabel(status.current.start)} 開始・已過 {Math.round(cycleProgress(status) * 100)}%</span>
-                        <span>{monthDayLabel(status.current.statementDate)} 結帳</span>
-                      </span>
-                    </div>
-                  </>
-                ) : (
-                  <div className={styles.billGrid}>
-                    <BalanceBlock
-                      balance={balances.get(account.id) ?? 0}
-                      points={series.get(account.id) ?? []}
-                      label={account.name}
-                    />
-                    <div className={styles.billBlock}>
-                      <span className={styles.billLabel}>本月從這裡支出</span>
-                      <strong className={styles.billAmount}>{formatMoney(monthSpentOf(account.id))}</strong>
-                      {canEdit && (
-                        <m.button type="button" className={styles.smallButton} onClick={() => onTransfer(account.id)} {...tapProps}>
-                          轉帳
-                        </m.button>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {account.note && <p className={styles.accountNote}>{account.note}</p>}
-              </m.article>
+                name={account.name}
+                typeLabel={ACCOUNT_TYPE_LABELS[account.type]}
+                icon={account.type === 'bank' ? <BankIcon size={20} /> : <WalletIcon size={20} />}
+                color={colors.get(account.id)}
+                balance={balances.get(account.id) ?? 0}
+                points={series.get(account.id) ?? []}
+                monthSpent={monthSpentOf(account.id)}
+                note={account.note}
+                canEdit={canEdit}
+                onEdit={() => onEdit(account)}
+                onTransfer={() => onTransfer(account.id)}
+                onReceive={() => onReceive(account.id)}
+              />
             );
           })}
         </AnimatePresence>

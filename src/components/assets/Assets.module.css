@@ -1,0 +1,307 @@
+/* 資產頁：兩欄總覽、餘額走勢、扣款時間軸與股票摘要 */
+
+/* ========== 版面 ========== */
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-lg);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  min-width: 0;
+}
+
+.headerActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.headerActions > button {
+  min-height: 44px;
+}
+
+.strong {
+  color: var(--foreground);
+}
+
+/* ========== 走勢圖 ========== */
+
+.chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.6rem;
+}
+
+.scale {
+  position: relative;
+  width: 5rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.scale span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+}
+
+.plot {
+  position: relative;
+  height: 190px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gridLine {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background-color: var(--field-line);
+}
+
+/* 未來那一段底色稍深，不看虛線也分得出是預估 */
+.futureZone {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  border-left: 1px solid var(--field-line-strong);
+  border-radius: 0 10px 10px 0;
+  background-color: var(--surface-soft);
+  opacity: 0.6;
+}
+
+.pastLine,
+.futureLine {
+  fill: none;
+  stroke: var(--color-secondary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.futureLine {
+  stroke-dasharray: 5 4;
+}
+
+.marker,
+.cursorDot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 2px solid var(--glass-bg);
+  border-radius: 999px;
+  background-color: var(--color-primary);
+  pointer-events: none;
+}
+
+.markerShort {
+  background-color: #b4533f;
+}
+
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: var(--muted);
+  pointer-events: none;
+}
+
+.cursorDot {
+  background-color: var(--color-secondary);
+}
+
+.tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  margin-left: 10px;
+  padding: 0.4rem 0.65rem;
+  border-radius: 8px;
+  background-color: var(--foreground);
+  color: #fdfcf9;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tip strong {
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tipLeft {
+  margin-left: -10px;
+  transform: translateX(-100%);
+}
+
+.axis {
+  position: relative;
+  display: flex;
+  grid-column: 2;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.axisToday {
+  position: absolute;
+  font-weight: 800;
+  color: var(--foreground);
+  transform: translateX(-50%);
+}
+
+/* ========== 扣款時間軸 ========== */
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payment {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 12px;
+  background-color: var(--field-bg);
+  transition: background-color var(--dur-fast) ease;
+}
+
+.paymentActive {
+  background-color: var(--surface-soft);
+}
+
+.paymentDate,
+.paymentMain,
+.paymentSide {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.paymentDate strong,
+.paymentMain strong,
+.paymentSide strong {
+  font-size: 0.95rem;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.paymentSide {
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+/* ========== 股票摘要 ========== */
+
+.stockCard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  color: var(--foreground);
+}
+
+.stockCard:hover {
+  border-color: var(--glass-border-hover);
+}
+
+.stockCard:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.stockIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: rgba(184, 126, 107, 0.14);
+  color: var(--color-primary);
+}
+
+.stockMain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.stockMain strong {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.stockLabel {
+  font-weight: 700;
+}
+
+/* ========== 桌面：總覽兩欄 ========== */
+
+@media (min-width: 1024px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: start;
+  }
+}
+
+/* ========== 手機版 ========== */
+
+@media (max-width: 640px) {
+  .scale {
+    width: 4.2rem;
+  }
+
+  .plot {
+    height: 160px;
+  }
+
+  .payment {
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding: 0.7rem 0.6rem;
+  }
+
+  .stockCard {
+    padding: var(--spacing-md);
+    border-radius: var(--radius-md);
+  }
+}

@@ -264,9 +264,20 @@ export type StockWatchInput = Omit<StockWatch, 'id' | 'createdAt'>;
 export const STOCK_ACCOUNT_ID = 'stock';
 export const STOCK_ACCOUNT_LABEL = '股票交割';
 
+/**
+ * 外部對象（公司、爸媽、朋友）的 id 前綴，後面直接接名稱，例如 'external:公司'
+ *
+ * 對方的帳戶不歸我管，不需要餘額也不用先建檔；名稱直接寫在 id 裡，
+ * 沿用原本的轉出／轉入欄位就好，舊資料和 Firestore rules 都不用動。
+ */
+export const EXTERNAL_ID_PREFIX = 'external:';
+
+/** 還沒有任何外部轉帳時，先給兩個最常見的對象可以點 */
+export const DEFAULT_EXTERNAL_NAMES = ['公司', '爸媽'];
+
 export interface AccountTransfer {
   id: string;
-  /** 轉出帳戶；空字串代表現金，'stock' 代表股票交割 */
+  /** 轉出帳戶；空字串代表現金，'stock' 代表股票交割，'external:名稱' 代表別人 */
   fromAccountId: string;
   /** 轉入帳戶，規則同上 */
   toAccountId: string;

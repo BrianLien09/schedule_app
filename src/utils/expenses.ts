@@ -15,6 +15,8 @@ import {
   CASH_ACCOUNT_ID,
   CASH_ACCOUNT_LABEL,
   STOCK_ACCOUNT_ID,
+  DEFAULT_EXTERNAL_NAMES,
+  EXTERNAL_ID_PREFIX,
   STOCK_ACCOUNT_LABEL,
 } from '@/data/expenses';
 import { localDateKey } from '@/utils/agenda';
@@ -495,19 +497,77 @@ export function balanceSeries(
 
 // ========== 轉帳 ==========
 
+/** in：別人轉給我；out：我轉給別人；own：自己的帳戶互轉 */
+export type TransferDirection = 'in' | 'out' | 'own';
+
+export function externalId(name: string): string {
+  return `${EXTERNAL_ID_PREFIX}${name.trim()}`;
+}
+
+/** 外部對象的名稱；自己的帳戶回傳 null */
+export function externalName(id: string): string | null {
+  return id.startsWith(EXTERNAL_ID_PREFIX) ? id.slice(EXTERNAL_ID_PREFIX.length) : null;
+}
+
+export function transferDirection(transfer: Pick<AccountTransfer, 'fromAccountId' | 'toAccountId'>): TransferDirection {
+  if (externalName(transfer.fromAccountId) !== null) return 'in';
+  if (externalName(transfer.toAccountId) !== null) return 'out';
+  return 'own';
+}
+
+/**
+ * 可以快速點選的外部對象，最近用過的排前面
+ *
+ * 收錢與付錢的對象通常不同（公司只會付錢給我），所以同方向用過的優先，再接另一個方向與預設值。
+ */
+export function externalNames(transfers: AccountTransfer[], direction: 'in' | 'out'): string[] {
+  const latestFirst = [...transfers].sort((a, b) => b.timestamp - a.timestamp);
+  const namesOf = (side: 'in' | 'out'): string[] => latestFirst.flatMap((transfer) => {
+    const name = externalName(side === 'in' ? transfer.fromAccountId : transfer.toAccountId);
+    return name ? [name] : [];
+  });
+  return [...new Set([...namesOf(direction), ...namesOf(direction === 'in' ? 'out' : 'in'), ...DEFAULT_EXTERNAL_NAMES])];
+}
+
+export interface TransferTotal {
+  amount: number;
+  count: number;
+}
+
+/** 收到、轉給別人、自己互轉分開加總；混在一起會看不出錢是變多還是只是換位置 */
+export function transferTotals(transfers: AccountTransfer[]): Record<TransferDirection, TransferTotal> {
+  const totals: Record<TransferDirection, TransferTotal> = {
+    in: { amount: 0, count: 0 },
+    out: { amount: 0, count: 0 },
+    own: { amount: 0, count: 0 },
+  };
+  for (const transfer of transfers) {
+    const total = totals[transferDirection(transfer)];
+    total.amount += transfer.amount;
+    total.count += 1;
+  }
+  return totals;
+}
+
 export function validateTransfer(input: AccountTransferInput): string | null {
   if (!Number.isFinite(input.amount) || input.amount <= 0) return '請輸入大於 0 的金額';
   if (!Number.isInteger(input.amount)) return '金額請輸入整數';
   if (input.amount > 100_000_000) return '金額太大了，確認一下有沒有多按幾個 0';
+  const from = externalName(input.fromAccountId);
+  const to = externalName(input.toAccountId);
+  if (from === '' || to === '') return '請填寫對方是誰';
+  if (from !== null && to !== null) return '至少要有一邊是自己的帳戶';
   if (input.fromAccountId === input.toAccountId) return '轉出和轉入不能是同一個帳戶';
   if (!parseDateKey(input.date)) return '請選擇日期';
   return null;
 }
 
-/** 轉帳兩端的顯示名稱：現金、股票交割是虛擬帳戶，找不到的帳戶標示已刪除 */
+/** 轉帳兩端的顯示名稱：現金、股票交割是虛擬帳戶，外部對象直接用名稱，找不到的帳戶標示已刪除 */
 export function endpointLabel(id: string, accounts: ExpenseAccount[]): string {
   if (id === CASH_ACCOUNT_ID) return CASH_ACCOUNT_LABEL;
   if (id === STOCK_ACCOUNT_ID) return STOCK_ACCOUNT_LABEL;
+  const external = externalName(id);
+  if (external !== null) return external || '對方';
   return accounts.find((account) => account.id === id)?.name ?? '已刪除的帳戶';
 }
 

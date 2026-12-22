@@ -12,6 +12,10 @@
   padding-bottom: var(--spacing-2xl);
 }
 
+.containerWide {
+  max-width: 1180px;
+}
+
 .pageHeader {
   display: flex;
   flex-wrap: wrap;
@@ -414,26 +418,6 @@
   background-color: var(--field-bg-hover);
 }
 
-.iconButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 50%;
-  background-color: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
-}
-
-.iconButton:hover {
-  background-color: var(--surface-soft);
-  color: var(--color-primary);
-}
-
 .badge {
   display: inline-flex;
   align-items: center;
@@ -464,343 +448,6 @@
   color: #b4533f;
 }
 
-/* ========== 每月明細 ========== */
-
-.monthBody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-  /* 用模組內自己的 keyframes：全域 fadeIn 在 CSS Modules 裡會被改名而失效 */
-  animation: monthFadeIn var(--dur-slow) var(--ease-out) both;
-}
-
-.incomeText {
-  color: #4f7a4e;
-}
-
-/* ========== 明細列表 ========== */
-
-.dayGroups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-}
-
-.dayGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.dayHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-  padding: 0 0.25rem;
-  font-size: 0.85rem;
-  font-weight: 800;
-  color: var(--muted);
-}
-
-.dayTotal {
-  font-size: 0.8rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.recordList {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--line-subtle);
-  border-radius: var(--radius-md);
-  background-color: var(--field-bg);
-  list-style: none;
-}
-
-.recordList li + li {
-  border-top: 1px solid var(--line-subtle);
-}
-
-.recordRow {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  min-height: 60px;
-  padding: 0.6rem 1rem;
-  border: 0;
-  background-color: transparent;
-  color: var(--foreground);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--dur-fast) ease;
-}
-
-.recordRow:hover {
-  background-color: var(--field-bg-hover);
-}
-
-.recordRow:focus-visible {
-  outline: 3px solid rgba(184, 126, 107, 0.34);
-  outline-offset: -3px;
-}
-
-.recordIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background-color: color-mix(in srgb, var(--cat-color) 14%, transparent);
-  color: var(--cat-color);
-}
-
-.recordText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-.recordTitle {
-  overflow: hidden;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.recordMeta {
-  overflow: hidden;
-  font-size: 0.78rem;
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.recordNew {
-  /* 剛記的那筆：從右邊滑進來，底色閃一下再退掉 */
-  animation: recordArrive 1400ms var(--ease-out) both;
-}
-
-@keyframes recordArrive {
-  0% {
-    opacity: 0;
-    transform: translateX(24px);
-    background-color: rgba(184, 126, 107, 0.28);
-  }
-
-  20% {
-    opacity: 1;
-    transform: none;
-  }
-
-  100% {
-    background-color: transparent;
-  }
-}
-
-.recordAmount {
-  flex-shrink: 0;
-  font-size: 1rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ========== 帳戶卡片 ========== */
-
-.accountGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--spacing-md);
-}
-
-.accountCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-  padding: var(--spacing-lg);
-  border: 1px solid var(--line-subtle);
-  border-radius: var(--radius-md);
-  background-color: var(--field-bg);
-}
-
-.accountHeader {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.accountIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background-color: rgba(95, 113, 134, 0.12);
-  color: var(--color-secondary);
-}
-
-.accountTitle {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.accountTitle strong {
-  overflow: hidden;
-  font-size: 1.05rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.accountTitle span {
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: var(--muted);
-}
-
-.billGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-
-.billBlock {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
-  background-color: var(--surface-elevated);
-}
-
-.billLabel {
-  font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1.4;
-  color: var(--muted);
-}
-
-.billAmount {
-  font-size: 1.35rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.billMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
-/* 現金卡的圖示用琥珀色，跟資產分布圖裡現金的顏色一致 */
-.cashIcon {
-  background-color: rgba(201, 154, 0, 0.14);
-  color: #8a6a00;
-}
-
-/* 餘額格放得下走勢小圖，寬度撐滿 */
-.balanceBlock {
-  align-items: stretch;
-}
-
-/* ========== 信用卡帳單週期進度 ========== */
-
-.cycle {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.cycleTrack {
-  position: relative;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background-color: var(--surface-soft);
-}
-
-.cycleFill {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background-color: var(--color-secondary);
-  transform-origin: left;
-}
-
-.cycleLabels {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.72rem;
-  color: var(--muted);
-}
-
-.accountNote {
-  margin: 0;
-  font-size: 0.82rem;
-  color: var(--muted);
-}
-
-/* ========== 資產頁總覽的快捷按鈕 ========== */
-
-.quickActions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-sm);
-}
-
-.quickAction {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  min-height: 92px;
-  padding: var(--spacing-md);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  background-color: var(--glass-bg);
-  box-shadow: var(--glass-shadow);
-  color: var(--foreground);
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.quickAction:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.quickActionIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background-color: rgba(184, 126, 107, 0.14);
-  color: var(--color-primary);
-}
-
 /* ========== 資產總覽 ========== */
 
 .assetSummary {
@@ -818,39 +465,6 @@
   font-weight: 800;
   line-height: 1.1;
   color: var(--foreground);
-  font-variant-numeric: tabular-nums;
-}
-
-.assetTiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.6rem;
-  margin: 0;
-}
-
-.assetTile {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
-  background-color: var(--surface-elevated);
-}
-
-.assetTile dt {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.assetTile dd {
-  margin: 0;
-  overflow: hidden;
-  font-size: 1.15rem;
-  font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1117,18 +731,6 @@
 
 /* ========== 動畫 ========== */
 
-@keyframes monthFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .defaultRow {
     animation: none;
@@ -1138,15 +740,12 @@
     animation: none;
   }
 
-  .summaryMeterFill,
   .fab {
     animation: none;
   }
 
-  .monthBody,
   .categoryChip,
   .categoryChipActive .categoryIcon,
-  .recordNew,
   .manageItem {
     animation: none;
   }
@@ -1286,9 +885,15 @@
   margin: 0;
 }
 
+.defaultPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
 .defaultActions {
   position: sticky;
-  bottom: var(--spacing-md);
+  bottom: 0;
   z-index: 2;
   display: flex;
   align-items: center;
@@ -1313,17 +918,7 @@
   color: var(--muted);
 }
 
-/* ========== 手機版本月摘要（桌面隱藏） ========== */
-
-.mobileSummary {
-  display: none;
-}
-
-.summaryNumbers {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
+/* ========== 本月摘要 ========== */
 
 .summaryLabel {
   font-size: 0.82rem;
@@ -1331,74 +926,9 @@
   color: var(--muted);
 }
 
-.summarySpent {
-  font-size: 2.1rem;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-  color: var(--color-primary);
-}
-
 .summaryMeta {
   font-size: 0.85rem;
   color: var(--muted);
-}
-
-.summaryBudget {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.summaryMeter {
-  height: 10px;
-  overflow: hidden;
-  border-radius: 999px;
-  background-color: var(--surface-soft);
-}
-
-.summaryMeterFill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  transform-origin: left center;
-  animation: summaryMeterGrow 800ms var(--ease-out) 150ms both;
-}
-
-.summaryMeter_ok {
-  background-color: #6e8b5e;
-}
-
-.summaryMeter_warn {
-  background-color: var(--color-highlight);
-}
-
-.summaryMeter_over {
-  background-color: #b4533f;
-}
-
-@keyframes summaryMeterGrow {
-  from {
-    transform: scaleX(0);
-  }
-
-  to {
-    transform: scaleX(1);
-  }
-}
-
-.summaryBudgetText {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.summaryBudgetText strong {
-  color: var(--foreground);
-}
-
-.summaryBudgetText .overText {
-  color: #b4533f;
 }
 
 /* ========== 手機版「記一筆」浮動按鈕（桌面隱藏） ========== */
@@ -1445,24 +975,6 @@
   .categoryChip {
     min-height: 64px;
   }
-
-  .recordRow {
-    padding: 0.55rem 0.75rem;
-  }
-
-  .accountGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .accountCard {
-    padding: var(--spacing-md);
-  }
-}
-
-@media (max-width: 380px) {
-  .billGrid {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* 手機上資產總覽的數字縮小，小卡改成左右排列 */
@@ -1470,21 +982,11 @@
   .assetHeroValue {
     font-size: 2rem;
   }
-
-  .assetTiles {
-    grid-template-columns: 1fr;
-  }
-
-  .assetTile {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-  }
 }
 
 /*
- * 767px 以下跟底部導覽列同一個斷點：有底部導覽的寬度就改成「摘要 → 明細 → 收據」，
- * 記帳交給浮動按鈕打開的抽屜。
+ * 767px 以下跟底部導覽列同一個斷點：有底部導覽的寬度，
+ * 記帳就交給浮動按鈕打開的抽屜。
  */
 @media (max-width: 767px) {
   .container {
@@ -1496,28 +998,13 @@
     display: none;
   }
 
-  .mobileSummary {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-md);
-    padding: var(--spacing-lg);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-md);
-    background-color: var(--glass-bg);
-    box-shadow: var(--glass-shadow);
-  }
-
-  /* 收據移到最下面當月底回顧；其他區塊維持原本順序 */
-  .receiptSlot {
-    order: 1;
-  }
-
   .fab {
     position: fixed;
     bottom: calc(78px + env(safe-area-inset-bottom));
     left: 50%;
     z-index: 990;
     display: inline-flex;
+    white-space: nowrap;
     align-items: center;
     gap: 0.4rem;
     min-height: 52px;
@@ -1556,9 +1043,12 @@
     flex-wrap: nowrap;
     white-space: nowrap;
   }
+}
 
-  /* 底部導覽列蓋在下面，儲存列要停在它上方 */
-  .defaultActions {
-    bottom: calc(72px + env(safe-area-inset-bottom));
-  }
+/* ========== 日期與備註 ========== */
+
+/* 日期兩側有箭頭、裡面還有「今天」標籤，跟備註擠同一行會被截斷，所以各佔一行 */
+.dateRow {
+  display: grid;
+  gap: 0.75rem;
 }
