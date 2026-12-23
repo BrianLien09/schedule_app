@@ -1,49 +1,71 @@
 import { orderBy } from 'firebase/firestore';
-import type { GameGuide } from '@/data/gameGuides';
+import type { Game, GameInput } from '@/data/games';
+import type { GameCode, GameCodeInput } from '@/data/gameCodes';
+import type { GameGuide, GuideInput } from '@/data/gameGuides';
+import type { ImportPlan } from '@/utils/guideImport';
 import {
   addSharedDocument,
   deleteSharedDocument,
-  getSharedDocuments,
   subscribeToSharedCollection,
   updateSharedDocument,
+  writeSharedDocuments,
 } from '@/services/firestoreService';
 import { SHARED_COLLECTIONS } from '@/services/firestoreCollections';
 
-const GAME_GUIDES_COLLECTION = SHARED_COLLECTIONS.gameGuides;
+const { gameGuides, games, gameCodes } = SHARED_COLLECTIONS;
 
-export function getAllGameGuides(): Promise<GameGuide[]> {
-  return getSharedDocuments<GameGuide>(GAME_GUIDES_COLLECTION, orderBy('order', 'asc'));
+type Listener<T> = (items: T[]) => void;
+type ErrorListener = (error: Error) => void;
+
+// ========== 攻略 ==========
+
+export function subscribeToGameGuides(callback: Listener<GameGuide>, onError: ErrorListener) {
+  return subscribeToSharedCollection<GameGuide>(gameGuides, callback, onError, orderBy('order', 'desc'));
 }
 
-export function subscribeToGameGuides(
-  callback: (guides: GameGuide[]) => void,
-  onError?: (error: Error) => void,
-) {
-  return subscribeToSharedCollection<GameGuide>(
-    GAME_GUIDES_COLLECTION,
-    callback,
-    onError,
-    orderBy('order', 'asc')
-  );
+export function addGameGuide(guide: GuideInput): Promise<string> {
+  return addSharedDocument(gameGuides, guide);
 }
 
-export function addGameGuide(guide: Omit<GameGuide, 'id'>): Promise<string> {
-  return addSharedDocument(GAME_GUIDES_COLLECTION, guide);
+export function updateGameGuide(id: string, updates: Partial<GuideInput>): Promise<void> {
+  return updateSharedDocument(gameGuides, id, updates);
 }
 
-export function updateGameGuide(
-  guideId: string,
-  updates: Partial<GameGuide>
-): Promise<void> {
-  return updateSharedDocument(GAME_GUIDES_COLLECTION, guideId, updates);
+export function deleteGameGuide(id: string): Promise<void> {
+  return deleteSharedDocument(gameGuides, id);
 }
 
-export function deleteGameGuide(guideId: string): Promise<void> {
-  return deleteSharedDocument(GAME_GUIDES_COLLECTION, guideId);
+export function importGameGuides({ toCreate, toEnrich }: ImportPlan): Promise<void> {
+  return writeSharedDocuments(gameGuides, [
+    ...toCreate.map((data) => ({ data })),
+    ...toEnrich.map(({ id, updates }) => ({ id, data: updates })),
+  ]);
 }
 
-export async function batchImportGameGuides(
-  guides: Array<Omit<GameGuide, 'id'>>
-): Promise<void> {
-  await Promise.all(guides.map(addGameGuide));
+// ========== 遊戲 ==========
+
+export function subscribeToGames(callback: Listener<Game>, onError: ErrorListener) {
+  return subscribeToSharedCollection<Game>(games, callback, onError);
+}
+
+export function addGame(game: GameInput): Promise<string> {
+  return addSharedDocument(games, game);
+}
+
+// ========== 兌換碼 ==========
+
+export function subscribeToGameCodes(callback: Listener<GameCode>, onError: ErrorListener) {
+  return subscribeToSharedCollection<GameCode>(gameCodes, callback, onError);
+}
+
+export function addGameCodes(codes: GameCodeInput[]): Promise<void> {
+  return writeSharedDocuments(gameCodes, codes.map((data) => ({ data })));
+}
+
+export function updateGameCode(id: string, updates: Partial<GameCodeInput>): Promise<void> {
+  return updateSharedDocument(gameCodes, id, updates);
+}
+
+export function deleteGameCode(id: string): Promise<void> {
+  return deleteSharedDocument(gameCodes, id);
 }

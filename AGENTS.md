@@ -219,6 +219,8 @@ export function subscribeToCollection<T>(...) { ... }
       ├── /salaryRecords (sub-collection)   # 薪資記錄
       ├── /events (sub-collection)          # 重要事件
       ├── /gameGuides (sub-collection)      # 遊戲攻略
+      ├── /games (sub-collection)           # 攻略頁自行新增的遊戲
+      ├── /gameCodes (sub-collection)       # 手動新增的兌換碼
       └── /courseNotes (sub-collection)     # 課程筆記 🆕
 ```
 

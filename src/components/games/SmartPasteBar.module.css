@@ -1,0 +1,101 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem;
+  border: 1.5px solid var(--field-line-strong);
+  border-radius: 20px;
+  background-color: var(--field-bg);
+  box-shadow: var(--shadow-md);
+  transition:
+    border-color var(--dur-base) ease,
+    box-shadow var(--dur-base) ease,
+    background-color var(--dur-base) ease;
+}
+
+.bar:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px rgba(184, 126, 107, 0.18), var(--shadow-md);
+}
+
+.barDragging {
+  border-style: dashed;
+  border-color: var(--color-primary);
+  background-color: #ffffff;
+}
+
+.fileButton {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--surface-soft);
+  color: var(--color-primary-hover);
+  cursor: pointer;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem 0.25rem;
+  border: 0;
+  background-color: transparent;
+  color: var(--foreground);
+  font-size: 1.05rem;
+}
+
+/* 焦點框由外層整條顯示，輸入框自己不用再畫一次 */
+.input:focus,
+.input:focus-visible {
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--muted-dark);
+}
+
+.hint {
+  flex-shrink: 0;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background-color: rgba(95, 113, 134, 0.14);
+  color: #46566a;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.pasteButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  padding: 0 1.4rem;
+  border: 0;
+  border-radius: 14px;
+  background-color: var(--color-primary-hover);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(139, 90, 70, 0.28);
+}
+
+@media (max-width: 640px) {
+  .bar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .input {
+    font-size: 1rem;
+  }
+
+  .pasteButton {
+    justify-content: center;
+    width: 100%;
+  }
+}

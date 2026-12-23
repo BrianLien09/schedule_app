@@ -51,8 +51,19 @@ service cloud.firestore {
       allow create, update, delete: if isGuideEditor();
     }
 
-    // 遊戲攻略是唯一的家庭共用資料；家人可讀，管理帳號可維護。
+    // 遊戲攻略是家庭共用資料；家人可讀，管理帳號可維護。
     match /shared/data/gameGuides/{guideId} {
+      allow read: if isFamilyMember();
+      allow create, update, delete: if isGuideEditor();
+    }
+
+    // 攻略頁的遊戲清單與手動兌換碼，權限和攻略一致。
+    match /shared/data/games/{gameId} {
+      allow read: if isFamilyMember();
+      allow create, update, delete: if isGuideEditor();
+    }
+
+    match /shared/data/gameCodes/{codeId} {
       allow read: if isFamilyMember();
       allow create, update, delete: if isGuideEditor();
     }

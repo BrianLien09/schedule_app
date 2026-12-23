@@ -1,0 +1,145 @@
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  padding: 0.75rem 0 3rem;
+}
+
+/* ===== 標題與遊戲切換 ===== */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.title {
+  font-family: var(--font-guide);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.games {
+  display: flex;
+  max-width: 100%;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 0.35rem;
+  border-radius: 18px;
+  background-color: rgba(220, 208, 194, 0.45);
+  scrollbar-width: none;
+}
+
+.games::-webkit-scrollbar {
+  display: none;
+}
+
+.game {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0 1rem 0 0.5rem;
+  border: 0;
+  border-radius: 14px;
+  background-color: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gameActive,
+.game:hover {
+  color: var(--foreground);
+}
+
+.gamePill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--panel-bg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* 主題色印章：取代原本的表情符號 */
+.seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: #ffffff;
+  font-family: var(--font-guide);
+  font-weight: 900;
+}
+
+.gameName {
+  position: relative;
+}
+
+.addGame {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background-color: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.addGame:hover {
+  background-color: var(--panel-bg);
+  color: var(--color-primary-hover);
+}
+
+/* ===== 內容 ===== */
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3rem;
+}
+
+.seed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem;
+  border-radius: 16px;
+  background-color: #dfe3e6;
+}
+
+.seed strong {
+  font-family: var(--font-guide);
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.seed p {
+  margin-top: 0.25rem;
+  color: #4a525b;
+}
+
+.update {
+  justify-self: center;
+  margin-top: -1.5rem;
+}
+
+@media (max-width: 640px) {
+  .board {
+    gap: 1.25rem;
+  }
+
+  .sections {
+    gap: 2.25rem;
+  }
+}

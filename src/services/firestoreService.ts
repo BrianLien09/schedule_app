@@ -18,6 +18,8 @@
  * 共用資料結構：
  * /shared/data/courses/{courseId}
  * /shared/data/gameGuides/{guideId}
+ * /shared/data/games/{gameId}
+ * /shared/data/gameCodes/{codeId}
  */
 
 import {
@@ -166,6 +168,36 @@ export async function updateSharedDocument(
     docRef,
     cleanUndefined({ ...data, updatedAt: new Date().toISOString() })
   ));
+}
+
+/** 批次寫入的單筆內容；有 id 代表更新既有文件，沒有就新增 */
+export interface SharedBatchWrite {
+  id?: string;
+  data: DocumentData;
+}
+
+/** Firestore 單次批次上限 500 筆，留一點餘裕 */
+const BATCH_LIMIT = 400;
+
+/**
+ * 批次新增或更新共用文件。
+ * 大量匯入時一筆一筆寫會讓畫面跟著重繪上百次，用批次就只會收到一次更新。
+ */
+export async function writeSharedDocuments(
+  collectionName: SharedCollectionName,
+  writes: SharedBatchWrite[]
+): Promise<void> {
+  const colRef = getSharedCollection(collectionName);
+  const timestamp = new Date().toISOString();
+
+  for (let start = 0; start < writes.length; start += BATCH_LIMIT) {
+    const batch = writeBatch(colRef.firestore);
+    writes.slice(start, start + BATCH_LIMIT).forEach(({ id, data }) => {
+      if (id) batch.update(doc(colRef, id), cleanUndefined({ ...data, updatedAt: timestamp }));
+      else batch.set(doc(colRef), cleanUndefined({ ...data, createdAt: timestamp, updatedAt: timestamp }));
+    });
+    await trackDataOperation('save', `${colRef.path}#batch-${start}`, () => batch.commit());
+  }
 }
 
 /** 刪除共用文件。 */

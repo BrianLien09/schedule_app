@@ -1,0 +1,140 @@
+.scroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  overflow-y: auto;
+  padding: 0.25rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  gap: 1.75rem;
+}
+
+.layoutNote {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cover {
+  align-self: start;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: var(--shadow-md);
+}
+
+.info {
+  display: grid;
+  align-content: start;
+  gap: 1.1rem;
+}
+
+.name {
+  font-family: var(--font-guide);
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.nameEn,
+.subtitle,
+.tags {
+  color: var(--muted);
+}
+
+/* ===== 角色屬性 ===== */
+.facts {
+  display: grid;
+  border-top: 1px solid var(--line-strong);
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  font-weight: 700;
+}
+
+.stars {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.starOn {
+  color: #b46a0c;
+}
+
+.starOff {
+  color: #d6c8b8;
+}
+
+/* ===== 共鳴碼與連結 ===== */
+.resonance {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: 14px;
+  background-color: var(--surface-soft);
+}
+
+.resonance span {
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.resonance code {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.primaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0 1.5rem;
+  border-radius: 12px;
+  background-color: var(--color-primary-hover);
+  color: #ffffff;
+  font-weight: 800;
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) ease;
+}
+
+.primaryLink:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line-subtle);
+}
+
+@media (max-width: 640px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .cover {
+    justify-self: center;
+    width: min(100%, 220px);
+  }
+}

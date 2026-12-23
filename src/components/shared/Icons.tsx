@@ -380,3 +380,33 @@ export const UsersIcon = (props: IconProps) => (
     <path d="M16 3.13a4 4 0 0 1 0 7.75" />
   </StrokeIcon>
 );
+
+export const ClipboardPasteIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="M15 4h2a2 2 0 0 1 2 2v3" />
+    <path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h4" />
+    <rect x="9" y="2" width="6" height="4" rx="1" />
+    <path d="M13 16h8" />
+    <path d="m18 13 3 3-3 3" />
+  </StrokeIcon>
+);
+
+export const CopyIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <rect x="9" y="9" width="12" height="12" rx="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </StrokeIcon>
+);
+
+export const SearchIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.8-3.8" />
+  </StrokeIcon>
+);
+
+export const StarIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z" fill="currentColor" />
+  </StrokeIcon>
+);

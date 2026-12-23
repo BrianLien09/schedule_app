@@ -28,6 +28,8 @@ export type PersonalCollectionName =
 export const SHARED_COLLECTIONS = {
   courses: 'courses',
   gameGuides: 'gameGuides',
+  games: 'games',
+  gameCodes: 'gameCodes',
 } as const;
 
 export type SharedCollectionName =

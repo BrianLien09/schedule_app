@@ -1,0 +1,246 @@
+.section {
+  display: grid;
+  /* 不設最小寬度的話，時間軸會把整頁撐寬 */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+/* ===== 標題列 ===== */
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.heading {
+  font-family: var(--font-guide);
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.source {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.source a {
+  color: #4d5d70;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.source svg {
+  vertical-align: -2px;
+}
+
+.headerActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: border-color var(--dur-base) ease, background-color var(--dur-base) ease;
+}
+
+.iconButton:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background-color: #ffffff;
+}
+
+.iconButton:disabled {
+  cursor: progress;
+}
+
+.spinning {
+  animation: codeRefreshSpin 0.9s linear infinite;
+}
+
+@keyframes codeRefreshSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.warning,
+.empty {
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  background-color: rgba(217, 119, 6, 0.1);
+  color: #7a4a10;
+  font-size: 0.92rem;
+}
+
+.empty {
+  background-color: var(--surface-soft);
+  color: var(--muted);
+}
+
+/* ===== 票券 ===== */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 1rem;
+  list-style: none;
+}
+
+.ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  min-height: 124px;
+  filter: drop-shadow(0 6px 12px rgba(92, 74, 54, 0.1));
+}
+
+/* 票券兩側的半圓缺口用遮罩挖出來，底下是什麼背景都不會露餡 */
+.ticketBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 1.1rem 1.4rem 1.1rem 1.5rem;
+  border-radius: 14px 0 0 14px;
+  background-color: var(--panel-bg);
+  mask-image: radial-gradient(circle at 100% 0, transparent 9px, #000 9.5px), radial-gradient(circle at 100% 100%, transparent 9px, #000 9.5px);
+  mask-composite: intersect;
+}
+
+.deadline {
+  color: #4d5d70;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.deadlineSoon {
+  color: #9a4a30;
+}
+
+.code {
+  padding-right: 1.75rem;
+  font-family: var(--font-guide);
+  font-size: 1.3rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.edit {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--muted-dark);
+  cursor: pointer;
+}
+
+.edit:hover {
+  color: var(--color-primary-hover);
+}
+
+/* ===== 票根 ===== */
+.stubSlot {
+  position: relative;
+  display: grid;
+}
+
+.stub,
+.stamp {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stub {
+  border-left: 2px dashed rgba(255, 255, 255, 0.65);
+  border-radius: 0 14px 14px 0;
+  background-color: var(--color-primary-hover);
+  color: #ffffff;
+  transform-origin: left top;
+  mask-image: radial-gradient(circle at 0 0, transparent 9px, #000 9.5px), radial-gradient(circle at 0 100%, transparent 9px, #000 9.5px);
+  mask-composite: intersect;
+}
+
+.stamp {
+  flex-direction: row;
+  align-self: center;
+  justify-self: center;
+  gap: 0.2rem;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 2px solid #8b5140;
+  border-radius: 8px;
+  background-color: transparent;
+  color: #8b5140;
+  white-space: nowrap;
+}
+
+.ticketExpired {
+  filter: none;
+  opacity: 0.72;
+}
+
+.ticketExpired .code {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.ticketExpired .stub {
+  background-color: #78716c;
+}
+
+/* ===== 已失效 ===== */
+.expired {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.expiredToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  background-color: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chevron {
+  display: grid;
+}

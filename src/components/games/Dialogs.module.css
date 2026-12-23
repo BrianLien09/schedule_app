@@ -1,0 +1,195 @@
+/* 彈窗外框固定高度，內容太長時由這層捲動 */
+.scroll {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.25rem;
+}
+
+.textarea {
+  min-height: 180px;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+/* ===== 兌換碼列 ===== */
+.codeRows {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+}
+
+.codeRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px 44px;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.removeRow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background-color: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.removeRow:hover {
+  background-color: var(--surface-soft);
+  color: #a23d3b;
+}
+
+/* ===== 星等與屬性 ===== */
+.stars {
+  display: flex;
+}
+
+.star {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background-color: transparent;
+  color: #d6c8b8;
+  cursor: pointer;
+}
+
+.starOn {
+  color: #b46a0c;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1.5px solid var(--field-line-strong);
+  border-radius: 10px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--dur-base) ease, border-color var(--dur-base) ease, color var(--dur-base) ease;
+}
+
+.chipOn {
+  border-color: var(--color-primary-hover);
+  background-color: var(--color-primary-hover);
+  color: #ffffff;
+}
+
+/* ===== 主題色 ===== */
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--panel-bg);
+  border-radius: 12px;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.swatchOn {
+  box-shadow: 0 0 0 2px var(--foreground);
+}
+
+/* ===== 匯入 ===== */
+.stack {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.stack p {
+  line-height: 1.7;
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.counts > div {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1rem 0.5rem;
+  border-radius: 12px;
+  background-color: var(--surface-soft);
+}
+
+.counts dd {
+  order: -1;
+  font-family: var(--font-guide);
+  font-size: 1.8rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.counts dt {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.steps {
+  display: grid;
+  gap: 1rem;
+  padding-left: 1.4rem;
+  line-height: 1.7;
+}
+
+.steps li::marker {
+  color: var(--color-primary-hover);
+  font-weight: 800;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.links a {
+  color: #8b5140;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bookmarklet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin: 0.5rem 0.75rem 0 0;
+  padding: 0 1.1rem;
+  border: 1.5px dashed var(--color-primary-hover);
+  border-radius: 10px;
+  color: #8b5140;
+  font-weight: 800;
+  cursor: grab;
+}
+
+@media (max-width: 640px) {
+  .codeRow {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+
+  .codeRow > :first-child {
+    grid-column: 1 / -1;
+  }
+}

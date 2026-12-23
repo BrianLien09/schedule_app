@@ -1,120 +1,64 @@
-/**
- * useGameGuides Hook
- * 
- * 管理遊戲攻略資料的自訂 Hook，提供：
- * - 即時訂閱 Firestore 資料
- * - CRUD 操作方法
- * - 依遊戲/版本篩選
- * - 進度計算
- */
-
-import { startTransition, useState, useEffect, useCallback } from 'react';
-import type { GameGuide } from '@/data/gameGuides';
-import {
-  subscribeToGameGuides,
-  addGameGuide,
-  updateGameGuide,
-  deleteGameGuide,
-} from '@/services/gameGuideRepository';
+import { startTransition, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { hasGameGuideWriteAccess } from '@/config/permissions';
+import { mergeGames, type Game } from '@/data/games';
+import type { GameCode } from '@/data/gameCodes';
+import type { GameGuide } from '@/data/gameGuides';
+import { subscribeToGameCodes, subscribeToGameGuides, subscribeToGames } from '@/services/gameGuideRepository';
 
+interface Snapshot {
+  guides: GameGuide[] | null;
+  games: Game[];
+  codes: GameCode[];
+}
+
+const EMPTY: Snapshot = { guides: null, games: [], codes: [] };
+
+/**
+ * 訂閱攻略頁需要的三個共用集合
+ *
+ * 只有攻略沒讀到才算整頁失敗：遊戲有內建清單、兌換碼還有巴哈來源，
+ * 其中一個讀不到不該讓其他內容也看不見。
+ */
 export function useGameGuides() {
   const { user } = useAuth();
-  const [guides, setGuides] = useState<GameGuide[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const canEdit = hasGameGuideWriteAccess(user?.email);
+  const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY);
+  const [failed, setFailed] = useState<string[]>([]);
+  const userId = user?.uid;
 
-  // 訂閱 Firestore 資料變更
   useEffect(() => {
-    if (!user) {
-      startTransition(() => {
-        setLoading(false);
-        setGuides([]);
-        setLoadError(null);
-      });
-      return;
-    }
+    if (!userId) return;
+    const markFailed = (label: string) => (): void => {
+      setFailed((current) => (current.includes(label) ? current : [...current, label]));
+    };
 
-    startTransition(() => { setLoading(true); setLoadError(null); });
-    const failed = (): void => { setLoadError('遊戲攻略讀取失敗'); setLoading(false); };
+    const unsubscribers: (() => void)[] = [];
     try {
-      return subscribeToGameGuides((data) => {
-        setGuides(data); setLoadError(null); setLoading(false);
-      }, failed);
+      unsubscribers.push(
+        subscribeToGameGuides((guides) => setSnapshot((current) => ({ ...current, guides })), markFailed('攻略')),
+        subscribeToGames((games) => setSnapshot((current) => ({ ...current, games })), markFailed('遊戲清單')),
+        subscribeToGameCodes((codes) => setSnapshot((current) => ({ ...current, codes })), markFailed('手動兌換碼')),
+      );
     } catch {
-      startTransition(failed);
-    }
-  }, [user]);
-
-  // 新增攻略
-  const addGuide = useCallback(async (guide: Omit<GameGuide, 'id'>) => {
-    if (!canEdit) {
-      throw new Error('目前沒有遊戲攻略編輯權限');
+      startTransition(markFailed('攻略'));
     }
 
-    try {
-      const id = await addGameGuide(guide);
-      return id;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '新增失敗';
-      setError(message);
-      throw err;
-    }
-  }, [canEdit]);
+    return () => {
+      unsubscribers.forEach((unsubscribe) => unsubscribe());
+      // 換帳號時清掉上一個人的畫面
+      setSnapshot(EMPTY);
+      setFailed([]);
+    };
+  }, [userId]);
 
-  // 更新攻略
-  const updateGuide = useCallback(async (guideId: string, updates: Partial<GameGuide>) => {
-    if (!canEdit) {
-      throw new Error('目前沒有遊戲攻略編輯權限');
-    }
-
-    try {
-      await updateGameGuide(guideId, {
-        ...updates,
-        updatedAt: new Date().toISOString(),
-      });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '更新失敗';
-      setError(message);
-      throw err;
-    }
-  }, [canEdit]);
-
-  // 刪除攻略
-  const removeGuide = useCallback(async (guideId: string) => {
-    if (!canEdit) {
-      throw new Error('目前沒有遊戲攻略編輯權限');
-    }
-
-    try {
-      await deleteGameGuide(guideId);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '刪除失敗';
-      setError(message);
-      throw err;
-    }
-  }, [canEdit]);
-
-  // 切換完成狀態
-  const toggleCompleted = useCallback(
-    async (guideId: string, completed: boolean) => {
-      await updateGuide(guideId, { completed });
-    },
-    [updateGuide]
-  );
+  const games = useMemo(() => mergeGames(snapshot.games), [snapshot.games]);
 
   return {
-    guides,
-    loading,
-    error,
-    loadError,
-    canEdit,
-    addGuide,
-    updateGuide,
-    removeGuide,
-    toggleCompleted,
+    games,
+    guides: snapshot.guides ?? [],
+    codes: snapshot.codes,
+    loading: snapshot.guides === null && !failed.includes('攻略'),
+    loadError: failed.length > 0 ? `${failed.join('、')}讀取失敗` : null,
+    canEdit: hasGameGuideWriteAccess(user?.email),
   };
 }

@@ -1,176 +1,75 @@
-/**
- * 遊戲攻略資料型別定義
- * 
- * 這個檔案定義了遊戲攻略系統的資料結構，
- * 支援動態新增/編輯攻略內容，並提供視覺化資訊層次。
- */
+/** 遊戲攻略的資料型別，存在 shared/data/gameGuides */
 
-// 攻略分類類型
-export type GuideCategory = '角色攻略' | '活動攻略' | '通用資源' | '角色養成' | '版本總覽';
+export const GUIDE_CATEGORIES = ['角色養成', '角色狂想', '角色攻略', '活動攻略', '版本總覽', '通用資源'] as const;
+export type GuideCategory = (typeof GUIDE_CATEGORIES)[number];
 
-// 遊戲攻略主要資料結構
+/** 重返未來的六種靈感屬性，順序固定，圖表與篩選都照這個排 */
+export const AFFLATUS_LIST = ['岩', '星', '木', '獸', '靈', '智'] as const;
+export type Afflatus = (typeof AFFLATUS_LIST)[number];
+
 export interface GameGuide {
   id: string;
-  gameId: string;                  // 所屬遊戲 ID（對應 games.ts 的 Game.id）
-  version?: string;                 // 所屬版本（如 "3.1"）
-  title: string;                    // 攻略主題
-  subtitle?: string;                // 副標題/說明
-  url: string;                      // 攻略連結
-  resonanceCode?: string;           // 共鳴譜分享碼（Base64 編碼）
-  category: GuideCategory;          // 分類
-  priority: number;                 // 重要性（1-5 星）
-  tags: string[];                   // 自訂標籤
-  completed: boolean;               // 是否已完成（共用進度）
-  order: number;                    // 排序順序
-  createdAt: string;                // 建立時間（ISO 8601）
-  updatedAt: string;                // 更新時間（ISO 8601）
+  gameId: string;
+  version?: string;
+  title: string;
+  subtitle?: string;
+  /** 外部連結；純筆記或只有共鳴碼時是空字串 */
+  url: string;
+  resonanceCode?: string;
+  category: GuideCategory;
+  priority: number;
+  tags: string[];
+  completed: boolean;
+  /** 新的在前，用時間戳記或匯入順序產生 */
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+
+  // ========== 筆記與角色資料（舊資料沒有這些欄位） ==========
+  /** 上傳的 Markdown 內文 */
+  content?: string;
+  coverUrl?: string;
+  characterName?: string;
+  characterNameEn?: string;
+  rarity?: number;
+  afflatus?: Afflatus[];
+  trauma?: string;
+  roles?: string[];
+  /** 從哪個來源匯入，用來判斷重複 */
+  sourceId?: string;
 }
 
-// 攻略分類選項（用於下拉選單和顯示順序）
-export const GUIDE_CATEGORIES: GuideCategory[] = [
-  '角色養成',
-  '角色攻略',
-  '活動攻略',
-  '版本總覽',
-  '通用資源'
-];
+export type GuideInput = Omit<GameGuide, 'id' | 'createdAt' | 'updatedAt'>;
 
-// 常用標籤建議（用於快速選擇）
-export const COMMON_TAGS = [
-  '新手必看',
-  '速刷指南',
-  '配隊推薦',
-  '機制解析',
-  '資源規劃',
-  '限時活動',
-  '高難度',
-  '養成路線'
-];
+/** Firestore 單一文件上限 1 MiB，留一點空間給其他欄位 */
+export const MAX_CONTENT_BYTES = 900_000;
 
-// 標籤顏色配置（用於視覺化）
-export const TAG_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  '新手必看': {
-    bg: 'rgba(34, 197, 94, 0.15)',
-    text: '#22C55E',
-    border: 'rgba(34, 197, 94, 0.3)'
-  },
-  '速刷指南': {
-    bg: 'rgba(245, 158, 11, 0.15)',
-    text: '#F59E0B',
-    border: 'rgba(245, 158, 11, 0.3)'
-  },
-  '配隊推薦': {
-    bg: 'rgba(59, 130, 246, 0.15)',
-    text: '#3B82F6',
-    border: 'rgba(59, 130, 246, 0.3)'
-  },
-  '機制解析': {
-    bg: 'rgba(139, 92, 246, 0.15)',
-    text: '#8B5CF6',
-    border: 'rgba(139, 92, 246, 0.3)'
-  },
-  '資源規劃': {
-    bg: 'rgba(236, 72, 153, 0.15)',
-    text: '#EC4899',
-    border: 'rgba(236, 72, 153, 0.3)'
-  },
-  '限時活動': {
-    bg: 'rgba(239, 68, 68, 0.15)',
-    text: '#EF4444',
-    border: 'rgba(239, 68, 68, 0.3)'
-  },
-  '高難度': {
-    bg: 'rgba(251, 146, 60, 0.15)',
-    text: '#FB923C',
-    border: 'rgba(251, 146, 60, 0.3)'
-  },
-  '養成路線': {
-    bg: 'rgba(6, 182, 212, 0.15)',
-    text: '#06B6D4',
-    border: 'rgba(6, 182, 212, 0.3)'
-  }
-};
-
-// 取得標籤顏色（如果不在預設清單中，使用預設灰色）
-export const getTagColor = (tag: string): { bg: string; text: string; border: string } => {
-  return TAG_COLORS[tag] || {
-    bg: 'rgba(148, 163, 184, 0.15)',
-    text: '#94A3B8',
-    border: 'rgba(148, 163, 184, 0.3)'
-  };
-};
-
-// 分類對應的顏色配置（用於視覺化）
-export const CATEGORY_COLORS: Record<GuideCategory, { bg: string; text: string }> = {
-  '角色攻略': {
-    bg: 'rgba(8, 145, 178, 0.15)',    // Cyan
-    text: 'var(--color-primary)'
-  },
-  '活動攻略': {
-    bg: 'rgba(245, 158, 11, 0.15)',   // Amber
-    text: 'var(--color-highlight)'
-  },
-  '通用資源': {
-    bg: 'rgba(5, 150, 105, 0.15)',    // Emerald
-    text: 'var(--color-accent)'
-  },
-  '角色養成': {
-    bg: 'rgba(139, 92, 246, 0.15)',   // Violet
-    text: '#8B5CF6'
-  },
-  '版本總覽': {
-    bg: 'rgba(236, 72, 153, 0.15)',   // Pink
-    text: '#EC4899'
-  }
-};
-
-// 建立新攻略時的預設值
-export const createDefaultGuide = (gameId: string, version?: string): Omit<GameGuide, 'id'> => {
-  const now = new Date().toISOString();
+export function createDefaultGuide(gameId: string): GuideInput {
   return {
     gameId,
     title: '',
     url: '',
-    category: '角色攻略',
+    category: '角色養成',
     priority: 3,
     tags: [],
     completed: false,
-    order: Date.now(), // 使用時間戳作為初始排序值
-    createdAt: now,
-    updatedAt: now,
-    ...(version ? { version } : {}),
+    order: Date.now(),
   };
-};
+}
 
-// 驗證攻略資料是否完整
-export const validateGuide = (guide: Partial<GameGuide>): string[] => {
-  const errors: string[] = [];
-  
-  if (!guide.title?.trim()) {
-    errors.push('攻略主題不可為空');
-  }
-  
-  if (!guide.url?.trim() && !guide.resonanceCode?.trim()) {
-    errors.push('至少需要填寫攻略連結或共鳴譜代碼');
-  }
-  
-  if (guide.url && !isValidUrl(guide.url)) {
-    errors.push('攻略連結格式不正確');
-  }
-  
-  if (guide.priority && (guide.priority < 1 || guide.priority > 5)) {
-    errors.push('重要性必須在 1-5 之間');
-  }
-  
-  return errors;
-};
-
-// URL 格式驗證
-const isValidUrl = (url: string): boolean => {
+export function isHttpUrl(value: string): boolean {
   try {
-    new URL(url);
-    return true;
+    return ['http:', 'https:'].includes(new URL(value).protocol);
   } catch {
     return false;
   }
-};
+}
+
+/** 回傳第一個需要修正的問題；沒問題回 null */
+export function validateGuide(guide: GuideInput): string | null {
+  if (!guide.title.trim()) return '請填寫標題';
+  if (guide.url && !isHttpUrl(guide.url)) return '網址格式不正確，需要以 http 或 https 開頭';
+  if (!guide.url && !guide.content?.trim() && !guide.resonanceCode?.trim()) return '網址、筆記內容、共鳴碼至少要有一項';
+  if (new TextEncoder().encode(guide.content ?? '').length > MAX_CONTENT_BYTES) return '筆記超過 900 KB，請拆成多篇';
+  return null;
+}

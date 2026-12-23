@@ -1,0 +1,110 @@
+.chart {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: 16px;
+  background-color: var(--panel-bg);
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  font-weight: 800;
+}
+
+.caption span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.15rem 2.5rem;
+}
+
+.column {
+  display: grid;
+  grid-template-columns: 32px 1fr 2ch;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 10px;
+  background-color: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background-color var(--dur-base) ease, opacity var(--dur-base) ease;
+}
+
+.column:hover:not(:disabled) {
+  background-color: var(--surface-soft);
+}
+
+.column:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.dimmed {
+  opacity: 0.5;
+}
+
+.glyph {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 8px;
+  font-family: var(--font-guide);
+  font-weight: 900;
+}
+
+.active .glyph {
+  border-color: var(--color-primary-hover);
+  background-color: var(--color-primary-hover);
+  color: #ffffff;
+}
+
+.track {
+  height: 10px;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background-color: var(--color-primary);
+  transform-origin: left;
+}
+
+.active .bar {
+  background-color: var(--color-primary-hover);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .chart {
+    padding: 1rem;
+  }
+
+  .columns {
+    gap: 0 0.75rem;
+  }
+
+  .column {
+    gap: 0.5rem;
+    padding: 0 0.25rem;
+  }
+}
