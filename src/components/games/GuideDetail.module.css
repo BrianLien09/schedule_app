@@ -77,24 +77,6 @@
 }
 
 /* ===== 共鳴碼與連結 ===== */
-.resonance {
-  display: grid;
-  gap: 0.6rem;
-  padding: 1.1rem 1.25rem;
-  border-radius: 14px;
-  background-color: var(--surface-soft);
-}
-
-.resonance span {
-  font-size: 0.88rem;
-  font-weight: 800;
-}
-
-.resonance code {
-  font-size: 0.92rem;
-  overflow-wrap: anywhere;
-}
-
 .note {
   color: var(--muted);
   font-size: 0.9rem;

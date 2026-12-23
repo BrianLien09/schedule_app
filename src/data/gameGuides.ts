@@ -7,6 +7,12 @@ export type GuideCategory = (typeof GUIDE_CATEGORIES)[number];
 export const AFFLATUS_LIST = ['岩', '星', '木', '獸', '靈', '智'] as const;
 export type Afflatus = (typeof AFFLATUS_LIST)[number];
 
+/** 一組共鳴碼與它的擺法說明，例如「共鳴10 主攻擊副暴擊」 */
+export interface ResonanceCode {
+  label: string;
+  code: string;
+}
+
 export interface GameGuide {
   id: string;
   gameId: string;
@@ -15,7 +21,10 @@ export interface GameGuide {
   subtitle?: string;
   /** 外部連結；純筆記或只有共鳴碼時是空字串 */
   url: string;
+  /** 自己填的單一共鳴碼 */
   resonanceCode?: string;
+  /** 從原文匯入的共鳴碼，一篇可能有好幾種擺法 */
+  resonanceCodes?: ResonanceCode[];
   category: GuideCategory;
   priority: number;
   tags: string[];

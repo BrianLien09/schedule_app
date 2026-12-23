@@ -42,10 +42,10 @@ export function ImportConfirm({ gameName, plan, onConfirm, onClose }: ImportConf
           <div className={`${styles.scroll} ${styles.stack}`}>
             <dl className={styles.counts}>
               <div><dt>新增</dt><dd>{plan.toCreate.length}</dd></div>
-              <div><dt>補上封面與屬性</dt><dd>{plan.toEnrich.length}</dd></div>
+              <div><dt>補上缺少的資料</dt><dd>{plan.toEnrich.length}</dd></div>
               <div><dt>已經有了</dt><dd>{plan.skipped}</dd></div>
             </dl>
-            <p>只會存標題、連結、封面網址和角色屬性，內文請到原文閱讀。原本自己填的標題和共鳴碼不會被覆蓋。</p>
+            <p>只會存標題、連結、封面網址、角色屬性和共鳴碼，內文請到原文閱讀。原本自己填的標題和共鳴碼不會被覆蓋。</p>
             {error && <p className={form.error} role="alert">{error}</p>}
             <div className={form.actions}>
               <button type="button" className={`${form.btn} ${form.btnCancel}`} disabled={saving} onClick={requestClose}>取消</button>
@@ -103,7 +103,7 @@ export function TaptapGuideDialog({ onClose }: { onClose: () => void }) {
                   {COLLECTIONS.map((item) => <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer">{item.label}</a>)}
                 </span>
               </li>
-              <li>點一下書籤，等右下角整理完再按「複製」。</li>
+              <li>點一下書籤，它會順便讀最新 12 篇的共鳴碼，等右下角整理完再按「複製」。</li>
               <li>回到這裡按「貼上剪貼簿」，已經有的攻略會自動略過。</li>
             </ol>
           </div>

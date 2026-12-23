@@ -2,11 +2,12 @@
 
 import dynamic from 'next/dynamic';
 import type { GameGuide } from '@/data/gameGuides';
-import { useToast } from '@/context/ToastContext';
 import Modal, { ModalContent } from '@/components/shared/Modal';
 import Button from '@/components/shared/Button';
-import { CopyIcon, ExternalLinkIcon, PencilIcon, StarIcon, TrashIcon } from '@/components/shared/Icons';
+import { ExternalLinkIcon, PencilIcon, StarIcon, TrashIcon } from '@/components/shared/Icons';
+import { resolveResonance } from '@/utils/resonance';
 import GuideCover from './GuideCover';
+import ResonanceCodes from './ResonanceCodes';
 import styles from './GuideDetail.module.css';
 
 // Markdown 解析器只有打開筆記時才用得到，拆出去避免拖慢整頁
@@ -14,24 +15,15 @@ const MarkdownContent = dynamic(() => import('./MarkdownContent'), { loading: ()
 
 interface GuideDetailProps {
   guide: GameGuide;
+  guides: GameGuide[];
   canEdit: boolean;
   onClose: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }
 
-export default function GuideDetail({ guide, canEdit, onClose, onEdit, onDelete }: GuideDetailProps) {
-  const { toast } = useToast();
-
-  const copyResonance = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(guide.resonanceCode ?? '');
-      toast.success('已複製共鳴碼');
-    } catch {
-      toast.error('複製失敗，請長按共鳴碼自行複製');
-    }
-  };
-
+export default function GuideDetail({ guide, guides, canEdit, onClose, onEdit, onDelete }: GuideDetailProps) {
+  const resonance = resolveResonance(guide, guides);
   const facts: [string, string | undefined][] = [
     ['靈感', guide.afflatus?.join('、')],
     ['星級', guide.rarity ? `${guide.rarity} 星` : undefined],
@@ -78,16 +70,9 @@ export default function GuideDetail({ guide, canEdit, onClose, onEdit, onDelete 
                 )}
                 {guide.tags.length > 0 && <p className={styles.tags}>{guide.tags.join('、')}</p>}
 
-                {guide.resonanceCode ? (
-                  <div className={styles.resonance}>
-                    <span>共鳴碼</span>
-                    <code>{guide.resonanceCode}</code>
-                    <Button variant="secondary" onClick={() => void copyResonance()}>
-                      <CopyIcon size={18} /> 複製共鳴碼
-                    </Button>
-                  </div>
-                ) : guide.sourceId && (
-                  <p className={styles.note}>合集頁上的共鳴碼不完整，請到原文複製。</p>
+                <ResonanceCodes {...resonance} />
+                {resonance.codes.length === 0 && guide.sourceId && (
+                  <p className={styles.note}>這篇的共鳴畫在圖片裡，沒有可以複製的碼，請到原文查看。</p>
                 )}
 
                 {guide.url && (

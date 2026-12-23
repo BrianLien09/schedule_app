@@ -1,4 +1,4 @@
-import { AFFLATUS_LIST, type Afflatus, type GameGuide, type GuideInput } from '@/data/gameGuides';
+import { AFFLATUS_LIST, type Afflatus, type GameGuide, type GuideInput, type ResonanceCode } from '@/data/gameGuides';
 
 // ========== 書籤小工具產生的格式 ==========
 
@@ -7,6 +7,8 @@ export interface TaptapItem {
   title: string;
   summary: string;
   cover: string;
+  /** 貼文裡的完整共鳴碼；合集頁的摘要會被截斷，所以要另外讀原文 */
+  codes?: ResonanceCode[];
 }
 
 export interface TaptapPayload {
@@ -20,12 +22,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+function isResonanceCode(value: unknown): value is ResonanceCode {
+  return isRecord(value) && typeof value.label === 'string'
+    && typeof value.code === 'string' && /^[A-Za-z0-9+/]{16,}={0,2}$/.test(value.code);
+}
+
 function isTaptapItem(value: unknown): value is TaptapItem {
   return isRecord(value)
     && typeof value.id === 'string' && /^\d+$/.test(value.id)
     && typeof value.title === 'string'
     && typeof value.summary === 'string'
-    && typeof value.cover === 'string';
+    && typeof value.cover === 'string'
+    && (value.codes === undefined || (Array.isArray(value.codes) && value.codes.every(isResonanceCode)));
 }
 
 /** 剪貼簿內容不可信，逐欄檢查過才當成匯入資料 */
@@ -89,19 +97,14 @@ function readVersion(summary: string): string {
   return /V?(\d\.\d)(?=\s*(?:版本|上半|下半|巡游|周年|新春|卡池|登录))/i.exec(summary)?.[1] ?? '';
 }
 
-/**
- * 取出完整的共鳴碼
- *
- * 合集頁的摘要有字數上限，碼常常被切斷。切斷的碼貼進遊戲會失敗，所以只收看得出已經結束的：
- * 後面還有其他行，而且長度符合 Base64（4 的倍數）；結尾是 = 也代表完整。
- */
-export function readResonanceCode(summary: string): string {
-  const lines = summary.split('\n').map((line) => line.trim());
-  const index = lines.findIndex((line) => /^[A-Za-z0-9+/]{16,}={0,2}$/.test(line));
-  if (index === -1) return '';
-  const code = lines[index];
-  const finished = code.endsWith('=') || lines.slice(index + 1).some(Boolean);
-  return finished && code.length % 4 === 0 ? code : '';
+/** 「※共鸣1️⃣0️⃣『主暴击副攻击』摆法：」整理成「共鸣10 主暴击副攻击」 */
+function cleanLabel(label: string): string {
+  return label
+    .replace(/[\uFE0F\u20E3※]/g, '')
+    .replace(/摆法\s*[:：]?\s*$/, '')
+    .replace(/[『「』」，,丨|｜]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function guideKind(title: string): { category: GuideInput['category']; label: string } {
@@ -159,7 +162,7 @@ export function buildTaptapGuides(
     const rarity = readRarity(item.summary);
     const version = readVersion(item.summary);
     const trauma = readTrauma(item.summary);
-    const resonanceCode = readResonanceCode(item.summary);
+    const resonanceCodes = (item.codes ?? []).map(({ label: text, code }) => ({ label: toTraditional(cleanLabel(text)), code }));
     const plainTitle = item.title.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').trim();
 
     return {
@@ -179,7 +182,7 @@ export function buildTaptapGuides(
       ...(rarity ? { rarity } : {}),
       ...(version ? { version } : {}),
       ...(trauma ? { trauma: toTraditional(trauma) } : {}),
-      ...(resonanceCode ? { resonanceCode } : {}),
+      ...(resonanceCodes.length > 0 ? { resonanceCodes } : {}),
       ...(isTapImage(item.cover) ? { coverUrl: item.cover } : {}),
     };
   });
@@ -189,7 +192,7 @@ export function buildTaptapGuides(
 
 export interface ImportPlan {
   toCreate: GuideInput[];
-  /** 網址相同但還沒有角色資料的舊攻略，補上封面與屬性 */
+  /** 網址相同的舊攻略，補上缺少的封面、屬性或共鳴碼 */
   toEnrich: { id: string; updates: Partial<GameGuide> }[];
   skipped: number;
 }
@@ -210,17 +213,21 @@ export function planImport(incoming: GuideInput[], existing: GameGuide[]): Impor
     if (!current) {
       plan.toCreate.push(guide);
     } else if (current.sourceId) {
-      plan.skipped += 1;
+      // 匯入過的只補後來才讀到的共鳴碼
+      if (guide.resonanceCodes && !current.resonanceCodes?.length) {
+        plan.toEnrich.push({ id: current.id, updates: { resonanceCodes: guide.resonanceCodes } });
+      } else {
+        plan.skipped += 1;
+      }
     } else {
       // 使用者自己寫的標題、共鳴碼、評分都保留，只補上原本沒有的欄位
-      const { coverUrl, characterName, characterNameEn, rarity, afflatus, trauma, roles, sourceId } = guide;
+      const { coverUrl, characterName, characterNameEn, rarity, afflatus, trauma, roles, sourceId, resonanceCodes } = guide;
       plan.toEnrich.push({
         id: current.id,
         updates: {
-          coverUrl, characterName, characterNameEn, rarity, afflatus, trauma, roles, sourceId,
+          coverUrl, characterName, characterNameEn, rarity, afflatus, trauma, roles, sourceId, resonanceCodes,
           category: guide.category,
           version: current.version || guide.version,
-          resonanceCode: current.resonanceCode || guide.resonanceCode,
         },
       });
     }

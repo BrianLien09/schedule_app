@@ -1,5 +1,3 @@
-import type { RemoteCodeList } from '@/data/gameCodes';
-
 /**
  * 兌換碼 Worker 的網址
  *
@@ -11,8 +9,9 @@ const GAME_CODES_API_URL = (process.env.NEXT_PUBLIC_GAME_CODES_API_URL || 'https
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
-export async function fetchRemoteCodes(source: string): Promise<RemoteCodeList> {
-  const response = await fetch(`${GAME_CODES_API_URL}/codes/${source}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`兌換碼服務回應 ${response.status}`);
-  return response.json() as Promise<RemoteCodeList>;
+/** @param path Worker 路徑，例如 codes/reverse-1999、events/reverse-1999 */
+export async function fetchGameSource<T>(path: string): Promise<T> {
+  const response = await fetch(`${GAME_CODES_API_URL}/${path}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`資料服務回應 ${response.status}`);
+  return response.json() as Promise<T>;
 }

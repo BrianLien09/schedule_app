@@ -122,7 +122,6 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  align-items: start;
   gap: 1.5rem 1.25rem;
   list-style: none;
 }

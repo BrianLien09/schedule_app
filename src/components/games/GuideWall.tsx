@@ -113,7 +113,7 @@ export default function GuideWall({ guides, onOpen }: GuideWallProps) {
           <ul className={styles.wall}>
             <AnimatePresence mode="popLayout" initial={false}>
               {matched.slice(0, limit).map((guide, index) => (
-                <GuideCard key={guide.id} guide={guide} index={index % PAGE_SIZE} onOpen={onOpen} />
+                <GuideCard key={guide.id} guide={guide} guides={guides} index={index % PAGE_SIZE} onOpen={onOpen} />
               ))}
             </AnimatePresence>
           </ul>

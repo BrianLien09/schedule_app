@@ -5,18 +5,17 @@ import { AnimatePresence, m } from 'motion/react';
 import type { RemoteCodeList } from '@/data/gameCodes';
 import { useToast } from '@/context/ToastContext';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import type { RemoteState } from '@/hooks/useRemoteList';
 import { CheckIcon, ChevronDownIcon, CopyIcon, ExternalLinkIcon, PencilIcon, PlusIcon, RefreshIcon } from '@/components/shared/Icons';
 import { EASE_OUT, SPRING_SOFT, listItem, staggerContainer } from '@/lib/motion';
 import { deadlineLabel, shortDate, type CodeView } from '@/utils/gameCodes';
-import CodeTimeline from './CodeTimeline';
 import styles from './CodeTickets.module.css';
 
 interface CodeTicketsProps {
   gameId: string;
   codes: CodeView[];
-  today: string;
   /** 有自動來源的遊戲才有；null 代表只能手動新增 */
-  remote: { status: 'loading' | 'ready' | 'error'; list: RemoteCodeList | null } | null;
+  remote: RemoteState<RemoteCodeList> | null;
   canEdit: boolean;
   onRetry: () => void;
   onAdd: () => void;
@@ -24,7 +23,7 @@ interface CodeTicketsProps {
 }
 
 /** 兌換碼票券區：每組碼是一張票，複製後票根會撕開，代表自己已經拿去兌換 */
-export default function CodeTickets({ gameId, codes, today, remote, canEdit, onRetry, onAdd, onEdit }: CodeTicketsProps) {
+export default function CodeTickets({ gameId, codes, remote, canEdit, onRetry, onAdd, onEdit }: CodeTicketsProps) {
   const { toast } = useToast();
   // 是否兌換過是每個人自己的狀態，兌換碼卻是全家共用，所以只記在這台裝置
   const [redeemed, setRedeemed] = useLocalStorage<string[]>('schedule-app:redeemed-codes', []);
@@ -148,8 +147,6 @@ export default function CodeTickets({ gameId, codes, today, remote, canEdit, onR
             : '目前讀不到巴哈的兌換碼，可以按右邊的重新整理再試一次。'}
         </p>
       )}
-
-      <CodeTimeline codes={available} today={today} />
 
       {available.length > 0 ? (
         <m.ul key={gameId} className={styles.grid} variants={staggerContainer} initial="hidden" animate="show">

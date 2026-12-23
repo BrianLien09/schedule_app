@@ -1,0 +1,45 @@
+.codes {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.code {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  background-color: var(--surface-soft);
+  color: var(--foreground);
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-base) ease, background-color var(--dur-base) ease;
+}
+
+.code:hover {
+  border-color: var(--color-primary);
+  background-color: #ffffff;
+}
+
+.done {
+  border-color: #5c7a4a;
+  background-color: #e6ecdd;
+}
+
+.icon,
+.icon > span {
+  display: grid;
+  flex-shrink: 0;
+}
+
+.source {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}

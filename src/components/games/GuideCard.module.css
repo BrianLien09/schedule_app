@@ -9,19 +9,30 @@
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  padding: 0;
   border: 1px solid var(--line-subtle);
   border-radius: 14px;
   background-color: var(--panel-bg);
-  color: var(--foreground);
-  text-align: left;
-  cursor: pointer;
   box-shadow: var(--shadow-sm);
   transition: box-shadow var(--dur-slow) ease;
 }
 
 .card:hover {
   box-shadow: var(--shadow-lg);
+}
+
+.open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+}
+
+.open:focus-visible {
+  outline-offset: -3px;
 }
 
 .card:hover img {
@@ -79,7 +90,38 @@
   font-size: 0.82rem;
 }
 
+/* ===== 直接操作 ===== */
+.actions {
+  display: grid;
+  gap: 0.4rem;
+  /* 同一排卡片等高時，按鈕固定靠下對齊 */
+  margin-top: auto;
+  padding: 0 1rem 1rem;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  border-radius: 10px;
+  background-color: var(--color-primary-hover);
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 800;
+  transition: filter var(--dur-base) ease;
+}
+
+.link:hover {
+  filter: brightness(1.08);
+}
+
 @media (max-width: 640px) {
+  .actions {
+    padding: 0 0.7rem 0.7rem;
+  }
+
   .body {
     padding: 0.75rem 0.8rem 0.9rem;
   }

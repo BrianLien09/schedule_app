@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import type { GameGuide, GuideInput } from '../src/data/gameGuides';
 import seed from '../src/data/seeds/reverse1999Guides.json';
 import { countAfflatus } from '../src/utils/guideFilters';
-import { buildTaptapGuides, planImport, readResonanceCode } from '../src/utils/guideImport';
+import { buildTaptapGuides, parseTaptapPayload, planImport } from '../src/utils/guideImport';
+import { resolveResonance } from '../src/utils/resonance';
 
 const SUMMARY = '烏爾里希｜Ulrich\n星级：☆☆☆☆☆☆\n灵感：智\n创伤：现实创伤\n定位：输出/辅助\n4.1版本上半';
 
@@ -29,21 +30,34 @@ test('從標題與摘要讀出角色資料，並修正會轉錯的專名', () =>
   assert.equal(guide.coverUrl, undefined);
 });
 
-test('被截斷的共鳴碼不收', () => {
-  assert.equal(readResonanceCode('共鳴\nAjhFNAI0ADwgPDA6BCkF'), '');
-  assert.equal(readResonanceCode('共鳴\nAjhFNAI0ADwgPDA6BCkF\n下一行'), 'AjhFNAI0ADwgPDA6BCkF');
+test('原文的多組共鳴碼連同擺法說明一起保留，格式不對的資料不收', () => {
+  const item = { id: '9', title: '『梁月』養成攻略', summary: '', cover: '', codes: [{ label: '※共鸣1️⃣0️⃣『主暴击副攻击』摆法：', code: 'AjhFNAI0ADwgPDA6BCkF' }] };
+  const [guide] = buildTaptapGuides({ type: 'daymate-taptap', version: 1, collectionTitle: '', items: [item] }, 'reverse-1999', (text) => text, 1);
+  assert.deepEqual(guide.resonanceCodes, [{ label: '共鸣10 主暴击副攻击', code: 'AjhFNAI0ADwgPDA6BCkF' }]);
+
+  const broken = { type: 'daymate-taptap', items: [{ ...item, codes: [{ label: '', code: '<script>' }] }] };
+  assert.equal(parseTaptapPayload(JSON.stringify(broken)), null);
+});
+
+test('沒有共鳴碼的舊攻略改用同角色最新一篇，並標明出處', () => {
+  const codes = [{ label: '共鳴10', code: 'AjhFNAI0ADwgPDA6BCkF' }];
+  const old = stored({ id: '1', characterName: '梁月' });
+  const latest = stored({ id: '2', title: '梁月｜狂想攻略', characterName: '梁月', order: 5, resonanceCodes: codes });
+  assert.deepEqual(resolveResonance(old, [old, latest]), { codes, borrowedFrom: '梁月｜狂想攻略' });
+  assert.equal(resolveResonance(latest, [old, latest]).borrowedFrom, '');
+  assert.deepEqual(resolveResonance(stored({ id: '3', characterName: '露西' }), [latest]).codes, []);
 });
 
 test('匯入時略過重複，舊攻略只補欄位、不蓋掉自己寫的內容', () => {
   const guides = seed as GuideInput[];
   const enriched = stored({ url: `${guides[0].url}?share=1`, resonanceCode: '自己的碼' });
-  const imported = stored({ id: 'imported', url: guides[1].url, sourceId: guides[1].sourceId });
+  const imported = stored({ id: 'imported', url: guides[1].url, sourceId: guides[1].sourceId, resonanceCodes: guides[1].resonanceCodes });
   const plan = planImport(guides, [enriched, imported]);
 
   assert.equal(plan.toCreate.length, guides.length - 2);
   assert.equal(plan.skipped, 1);
   assert.equal(plan.toEnrich[0].id, 'old');
-  assert.equal(plan.toEnrich[0].updates.resonanceCode, '自己的碼');
+  assert.equal('resonanceCode' in plan.toEnrich[0].updates, false);
   assert.equal('title' in plan.toEnrich[0].updates, false);
 });
 

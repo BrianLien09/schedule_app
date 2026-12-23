@@ -5,9 +5,10 @@ import { AnimatePresence, m } from 'motion/react';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useToast } from '@/context/ToastContext';
 import type { Game, GameInput } from '@/data/games';
-import type { GameCode, GameCodeInput } from '@/data/gameCodes';
+import type { GameCode, GameCodeInput, RemoteCodeList } from '@/data/gameCodes';
 import type { GameGuide, GuideInput } from '@/data/gameGuides';
-import { useRemoteCodes } from '@/hooks/useRemoteCodes';
+import type { VersionEventList } from '@/data/versionEvents';
+import { useRemoteList } from '@/hooks/useRemoteList';
 import Button from '@/components/shared/Button';
 import Modal, { ModalContent } from '@/components/shared/Modal';
 import { PlusIcon, RefreshIcon } from '@/components/shared/Icons';
@@ -24,6 +25,7 @@ import GuideForm from './GuideForm';
 import GuideWall from './GuideWall';
 import { ImportConfirm, TaptapGuideDialog } from './ImportDialogs';
 import SmartPasteBar from './SmartPasteBar';
+import VersionTimeline from './VersionTimeline';
 // 標題字體：自架並切成許多小檔，瀏覽器只下載畫面上用到的字
 import '@fontsource/noto-serif-tc/900.css';
 import dialogStyles from './Dialogs.module.css';
@@ -72,8 +74,11 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
   const [preparing, setPreparing] = useState(false);
 
   const game = games.find((item) => item.id === selectedId) ?? games[0];
-  const remote = useRemoteCodes(game.codeSource);
-  const today = taipeiDateKey(new Date());
+  const remote = useRemoteList<RemoteCodeList>(game.codeSource);
+  const events = useRemoteList<VersionEventList>(game.eventSource);
+  // 進頁面時的時間就夠用，倒數以天為單位不必每秒更新
+  const [now] = useState(() => Date.now());
+  const today = taipeiDateKey(new Date(now));
 
   const gameGuides = guides.filter((guide) => guide.gameId === game.id);
   const codeViews = mergeCodes(codes.filter((code) => code.gameId === game.id), remote.state?.list?.codes ?? [], today);
@@ -227,10 +232,11 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
       <m.div variants={riseIn}>
         <AnimatePresence mode="wait" initial={false}>
           <m.div key={game.id} className={styles.sections} variants={tabContent} initial="hidden" animate="show" exit="exit">
+            {events.state && <VersionTimeline remote={events.state} now={now} onRetry={events.retry} />}
+
             <CodeTickets
               gameId={game.id}
               codes={codeViews}
-              today={today}
               remote={remote.state}
               canEdit={canEdit}
               onRetry={remote.retry}
@@ -300,6 +306,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
       {dialog?.type === 'guide' && openGuide && (
         <GuideDetail
           guide={openGuide}
+          guides={gameGuides}
           canEdit={canEdit}
           onClose={close}
           onEdit={() => setDialog({ type: 'guide-edit', guideId: openGuide.id })}

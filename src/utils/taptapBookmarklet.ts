@@ -2,7 +2,8 @@
  * TapTap 合集的書籤小工具
  *
  * 為什麼不做成自動抓取：TapTap 用防機器人驗證擋程式連線，robots.txt 也禁止爬它的 API，
- * 所以改成「使用者自己打開合集頁 → 點一下書籤」，只整理畫面上已經顯示的標題、連結和封面。
+ * 所以改成「使用者自己打開合集頁 → 點一下書籤」，整理畫面上的標題、連結和封面；
+ * 合集頁的共鳴碼會被截斷，因此最新的幾篇再放慢速度打開原文頁讀完整的碼。
  *
  * 內容是一段會在 TapTap 網頁上執行的純 JS，不能用到這個專案的任何東西，因此以字串保存。
  */
@@ -53,6 +54,33 @@ const CAPTURE_SOURCE = `
     idle = found.size === before ? idle + 1 : 0;
   }
   collect();
+
+  const readCodes = async (id) => {
+    const response = await fetch('/moment/' + id);
+    if (!response.ok) return [];
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    page.querySelectorAll('script,style').forEach((node) => node.remove());
+    page.querySelectorAll('br').forEach((node) => node.replaceWith('\\n'));
+    page.querySelectorAll('p,div,li').forEach((node) => node.append('\\n'));
+    const text = page.body.textContent;
+    const end = text.search(/\\n\\s*合集\\s*\\n|猜你想搜|前往论坛/);
+    if (end < 0) return [];
+    const lines = text.slice(0, end).split('\\n').map((line) => line.trim()).filter(Boolean);
+    return lines.flatMap((line, index) => (
+      /^[A-Za-z0-9+/]{16,}={0,2}$/.test(line) ? [{ label: lines[index - 1] || '', code: line }] : []
+    ));
+  };
+  const latest = [...found.keys()].sort((a, b) => b.length - a.length || b.localeCompare(a)).slice(0, 12);
+  for (const [index, id] of latest.entries()) {
+    label.textContent = '讀取最新攻略的共鳴碼… ' + (index + 1) + ' / ' + latest.length;
+    try {
+      const codes = await readCodes(id);
+      if (codes.length) found.get(id).codes = codes;
+    } catch (error) {
+      console.warn(error);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
 
   const heading = document.querySelector('main') ? document.querySelector('main').innerText.trim().split('\\n')[0] : '';
   const payload = JSON.stringify({
