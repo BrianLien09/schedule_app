@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
+import type { GameGuide } from '@/data/gameGuides';
 import type { VersionEventKind, VersionEventList } from '@/data/versionEvents';
 import type { RemoteState } from '@/hooks/useRemoteList';
 import { ChevronDownIcon, ExternalLinkIcon, RefreshIcon } from '@/components/shared/Icons';
 import { EASE_OUT, SPRING_SOFT, tabContent } from '@/lib/motion';
-import { buildRows, monthDay, nowPosition, versionStatus, weekTicks } from '@/utils/versionTimeline';
+import { buildRows, monthDay, nowPosition, splitBannerName, versionStatus, weekTicks, type TimelineRow } from '@/utils/versionTimeline';
 import styles from './VersionTimeline.module.css';
 
 const KINDS: { value: VersionEventKind; label: string }[] = [
@@ -20,12 +21,38 @@ const COLLAPSED_ROWS = 6;
 
 interface VersionTimelineProps {
   remote: RemoteState<VersionEventList>;
+  /** 徵集角色的封面從攻略裡找 */
+  guides: GameGuide[];
   now: number;
   onRetry: () => void;
 }
 
+/** 徵集角色的頭像；沒有封面或圖片載入失敗時用名稱首字 */
+function Portrait({ name, coverUrl }: { name: string; coverUrl?: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className={styles.portrait} aria-hidden="true">
+      {coverUrl && !failed ? (
+        <picture>
+          <img src={coverUrl} alt="" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+        </picture>
+      ) : [...name][0]}
+    </span>
+  );
+}
+
+function RowCountdown({ row }: { row: TimelineRow }) {
+  if (!row.countdown) return <span className={styles.countdown}><small>已結束</small></span>;
+  return (
+    <span className={styles.countdown}>
+      <span><strong>{row.countdown.value}</strong> {row.countdown.unit}</span>
+      <small>{row.phase === 'upcoming' ? `${monthDay(row.startsOn)} 開始` : `${monthDay(row.endsAt)} 結束`}</small>
+    </span>
+  );
+}
+
 /** 版本活動時間軸：整條軸是一個版本，每列是一個檔期，直線是今天 */
-export default function VersionTimeline({ remote, now, onRetry }: VersionTimelineProps) {
+export default function VersionTimeline({ remote, guides, now, onRetry }: VersionTimelineProps) {
   const [kind, setKind] = useState<VersionEventKind>('banner');
   const [expanded, setExpanded] = useState(false);
   const { list } = remote;
@@ -50,6 +77,9 @@ export default function VersionTimeline({ remote, now, onRetry }: VersionTimelin
   const rows = buildRows(list, kind, now);
   const visible = expanded ? rows : rows.slice(0, COLLAPSED_ROWS);
   const today = nowPosition(list, now);
+  const coverOf = (character: string): string | undefined => (
+    character ? guides.find((guide) => guide.characterName === character && guide.coverUrl)?.coverUrl : undefined
+  );
 
   return (
     <section className={styles.section} aria-labelledby="version-heading">
@@ -85,7 +115,7 @@ export default function VersionTimeline({ remote, now, onRetry }: VersionTimelin
       )}
 
       <div className={styles.panel}>
-        {/* 刻度與今天的直線鋪在所有列後面，才能一眼對到每個檔期 */}
+        {/* 刻度與今天的直線只鋪在長條那一欄，不會穿過文字 */}
         <div className={styles.grid} aria-hidden="true">
           {weekTicks(list).map((tick) => (
             <span key={tick.key} className={styles.tick} style={{ left: `${tick.left}%` }}>{monthDay(tick.key)}</span>
@@ -94,33 +124,44 @@ export default function VersionTimeline({ remote, now, onRetry }: VersionTimelin
             <m.span
               className={styles.today}
               style={{ left: `${today}%` }}
-              initial={{ scaleY: 0 }}
-              animate={{ scaleY: 1 }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            />
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ ...EASE_OUT, delay: 0.35 }}
+            >
+              <span>今天</span>
+            </m.span>
           )}
         </div>
 
         <AnimatePresence mode="wait" initial={false}>
           <m.ul key={kind} className={styles.rows} variants={tabContent} initial="hidden" animate="show" exit="exit">
-            {visible.map((row, index) => (
-              <li key={`${row.name}-${row.startsOn}`} className={`${styles.row} ${styles[row.phase]}`}>
-                <span className={styles.label}>
-                  <strong>{row.name}</strong>
-                  {row.featured && <span>{row.featured}</span>}
-                  <span className={styles.status}>{row.status}</span>
-                </span>
-                <span className={styles.track} title={`${monthDay(row.startsOn)} 到 ${monthDay(row.endsAt)} ${row.endsAt.slice(11)}`}>
-                  <m.span
-                    className={styles.bar}
-                    style={{ left: `${row.left}%`, width: `${row.width}%` }}
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={{ duration: 0.55, delay: Math.min(index, 8) * 0.05, ease: [0.22, 1, 0.36, 1] }}
-                  />
-                </span>
-              </li>
-            ))}
+            {visible.map((row, index) => {
+              const { title, type } = kind === 'banner' ? splitBannerName(row.name) : { title: row.name, type: '' };
+              return (
+                <li key={`${row.name}-${row.startsOn}`} className={`${styles.row} ${styles[row.phase]}`}>
+                  <span className={styles.label}>
+                    {kind === 'banner' && <Portrait key={coverOf(row.featured)} name={row.featured || title} coverUrl={coverOf(row.featured)} />}
+                    <span className={styles.text}>
+                      <strong>{title}</strong>
+                      {(row.featured || type) && <small>{[row.featured, type].filter(Boolean).join('，')}</small>}
+                    </span>
+                  </span>
+                  <span className={styles.track} title={`${monthDay(row.startsOn)} 到 ${monthDay(row.endsAt)} ${row.endsAt.slice(11)}`}>
+                    <m.span
+                      className={styles.bar}
+                      style={{ left: `${row.left}%`, width: `${row.width}%` }}
+                      initial={{ clipPath: 'inset(0 100% 0 0 round 9px)' }}
+                      animate={{ clipPath: 'inset(0 0% 0 0 round 9px)' }}
+                      transition={{ duration: 0.6, delay: Math.min(index, 8) * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      {row.phase === 'ongoing' && <span className={styles.elapsed} style={{ width: `${row.elapsed}%` }} />}
+                    </m.span>
+                    {today !== null && <span className={styles.notch} style={{ left: `${today}%` }} />}
+                  </span>
+                  <RowCountdown row={row} />
+                </li>
+              );
+            })}
           </m.ul>
         </AnimatePresence>
       </div>

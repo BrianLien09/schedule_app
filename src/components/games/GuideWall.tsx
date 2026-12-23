@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
-import type { GameGuide } from '@/data/gameGuides';
+import { AFFLATUS_LIST, type GameGuide } from '@/data/gameGuides';
 import Button from '@/components/shared/Button';
 import { SearchIcon } from '@/components/shared/Icons';
 import { SPRING_SOFT } from '@/lib/motion';
@@ -15,7 +15,6 @@ import {
   type CategoryFilter,
   type GuideFilter,
 } from '@/utils/guideFilters';
-import AfflatusChart from './AfflatusChart';
 import GuideCard from './GuideCard';
 import styles from './GuideWall.module.css';
 
@@ -43,7 +42,7 @@ export default function GuideWall({ guides, onOpen }: GuideWallProps) {
     { value: 'all', label: '全部', count: guides.length },
     ...countCategories(guides).map(({ category, count }) => ({ value: category, label: category, count })),
   ];
-  // 屬性圖跟著分類變動，但不受屬性自己影響，不然選了一個其他都會變成 0
+  // 屬性的人數跟著分類變動，但不受屬性自己影響，不然選了一個其他都會變成 0
   const afflatusCounts = countAfflatus(filterGuides(guides, { ...filter, afflatus: null }));
   const hasAfflatus = guides.some((guide) => guide.afflatus?.length);
   const versions = listVersions(guides);
@@ -56,6 +55,32 @@ export default function GuideWall({ guides, onOpen }: GuideWallProps) {
     <section className={styles.section} aria-labelledby="guides-heading">
       <header className={styles.header}>
         <h2 id="guides-heading" className={styles.heading}>攻略</h2>
+        {versions.length > 0 && (
+          <select
+            className={styles.select}
+            value={filter.version}
+            onChange={(event) => changeFilter({ version: event.target.value })}
+            aria-label="版本"
+          >
+            <option value="">全部版本</option>
+            {versions.map((version) => <option key={version} value={version}>{version} 版</option>)}
+          </select>
+        )}
+        {hasAfflatus && (
+          <select
+            className={styles.select}
+            value={filter.afflatus ?? ''}
+            onChange={(event) => changeFilter({ afflatus: AFFLATUS_LIST.find((item) => item === event.target.value) ?? null })}
+            aria-label="靈感屬性"
+          >
+            <option value="">全部屬性</option>
+            {afflatusCounts.map(({ afflatus, count }) => (
+              <option key={afflatus} value={afflatus} disabled={count === 0 && filter.afflatus !== afflatus}>
+                {afflatus}（{count} 位）
+              </option>
+            ))}
+          </select>
+        )}
         <div className={styles.search}>
           <SearchIcon size={18} />
           <input
@@ -66,17 +91,6 @@ export default function GuideWall({ guides, onOpen }: GuideWallProps) {
             aria-label="搜尋攻略"
           />
         </div>
-        {versions.length > 0 && (
-          <select
-            className={styles.version}
-            value={filter.version}
-            onChange={(event) => changeFilter({ version: event.target.value })}
-            aria-label="版本"
-          >
-            <option value="">全部版本</option>
-            {versions.map((version) => <option key={version} value={version}>{version} 版</option>)}
-          </select>
-        )}
       </header>
 
       <div className={styles.tabs} role="group" aria-label="攻略分類">
@@ -97,10 +111,6 @@ export default function GuideWall({ guides, onOpen }: GuideWallProps) {
           );
         })}
       </div>
-
-      {hasAfflatus && (
-        <AfflatusChart counts={afflatusCounts} selected={filter.afflatus} onSelect={(afflatus) => changeFilter({ afflatus })} />
-      )}
 
       {matched.length === 0 ? (
         <div className={styles.empty}>

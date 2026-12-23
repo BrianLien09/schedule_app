@@ -70,7 +70,7 @@ export default function GuideDetail({ guide, guides, canEdit, onClose, onEdit, o
                 )}
                 {guide.tags.length > 0 && <p className={styles.tags}>{guide.tags.join('、')}</p>}
 
-                <ResonanceCodes {...resonance} />
+                <ResonanceCodes {...resonance} expanded />
                 {resonance.codes.length === 0 && guide.sourceId && (
                   <p className={styles.note}>這篇的共鳴畫在圖片裡，沒有可以複製的碼，請到原文查看。</p>
                 )}

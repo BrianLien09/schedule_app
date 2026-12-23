@@ -1,16 +1,25 @@
 import type { VersionEvent, VersionEventKind, VersionEventList } from '@/data/versionEvents';
 
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
 
 export type EventPhase = 'ongoing' | 'upcoming' | 'ended';
+
+/** 倒數拆成數字和單位，畫面才能把數字放大 */
+export interface Countdown {
+  value: number;
+  unit: '天' | '小時';
+}
 
 export interface TimelineRow extends VersionEvent {
   phase: EventPhase;
   /** 在整個版本期間裡的位置，0～100 */
   left: number;
   width: number;
-  /** 例如「剩 5 天」「1/7 開始」 */
-  status: string;
+  /** 這個檔期已經過了多少，0～100 */
+  elapsed: number;
+  /** 進行中是距離結束，未開始是距離開始；已結束沒有倒數 */
+  countdown: Countdown | null;
 }
 
 /** 公告都是台灣時間，明確加上時區，人在國外也不會算錯 */
@@ -27,9 +36,16 @@ function toPercent(list: VersionEventList, time: number): number {
   return Math.min(100, Math.max(0, ((time - start) / (toTime(list.endsAt) - start)) * 100));
 }
 
-function remaining(endTime: number, now: number): string {
-  const days = Math.floor((endTime - now) / DAY_MS);
-  return days >= 1 ? `剩 ${days} 天` : `剩 ${Math.max(1, Math.ceil((endTime - now) / 3_600_000))} 小時`;
+function countdownTo(time: number, now: number): Countdown {
+  const days = Math.floor((time - now) / DAY_MS);
+  return days >= 1
+    ? { value: days, unit: '天' }
+    : { value: Math.max(1, Math.ceil((time - now) / HOUR_MS)), unit: '小時' };
+}
+
+/** 開始日都是半夜 0 點，無條件進位才會跟翻日曆數的天數一樣 */
+function countdownToStart(time: number, now: number): Countdown {
+  return { value: Math.ceil((time - now) / DAY_MS), unit: '天' };
 }
 
 /** 進行中的照結束時間排（快結束的先看到），接著是還沒開始的，已結束的放最後 */
@@ -47,7 +63,8 @@ export function buildRows(list: VersionEventList, kind: VersionEventKind, now: n
         phase,
         left,
         width: toPercent(list, end) - left,
-        status: phase === 'ended' ? '已結束' : phase === 'upcoming' ? `${monthDay(event.startsOn)} 開始` : remaining(end, now),
+        elapsed: Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100)),
+        countdown: phase === 'ended' ? null : phase === 'upcoming' ? countdownToStart(start, now) : countdownTo(end, now),
       };
     })
     .sort((a, b) => order[a.phase] - order[b.phase]
@@ -60,7 +77,7 @@ export function weekTicks(list: VersionEventList): { key: string; left: number }
   const weeks = Math.ceil((toTime(list.endsAt) - start) / (7 * DAY_MS));
   return Array.from({ length: weeks }, (_, index) => {
     const time = start + index * 7 * DAY_MS;
-    return { key: new Date(time + 8 * 3_600_000).toISOString().slice(0, 10), left: toPercent(list, time) };
+    return { key: new Date(time + 8 * HOUR_MS).toISOString().slice(0, 10), left: toPercent(list, time) };
   }).filter((tick) => tick.left < 95);
 }
 
@@ -71,5 +88,13 @@ export function nowPosition(list: VersionEventList, now: number): number | null 
 
 export function versionStatus(list: VersionEventList, now: number): string {
   if (now < toTime(list.startsOn)) return `${monthDay(list.startsOn)} 開始`;
-  return now >= toTime(list.endsAt) ? '這個版本已經結束' : `版本${remaining(toTime(list.endsAt), now)}`;
+  if (now >= toTime(list.endsAt)) return '這個版本已經結束';
+  const { value, unit } = countdownTo(toTime(list.endsAt), now);
+  return `版本剩 ${value} ${unit}`;
+}
+
+/** 徵集名稱「命運亦需捧場」巡遊限定復刻徵集，拆成主標與類型；其他格式整串當主標 */
+export function splitBannerName(name: string): { title: string; type: string } {
+  const match = name.match(/^「(.+?)」\s*(.+)$/);
+  return match ? { title: match[1], type: match[2] } : { title: name, type: '' };
 }

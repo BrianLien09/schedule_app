@@ -156,6 +156,27 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
     finish('已更新兌換碼');
   };
 
+  /** 票券上的快速標註；invalid 傳 false 代表恢復可用 */
+  const markCode = async (view: CodeView, invalid: boolean): Promise<void> => {
+    const { manual } = view;
+    try {
+      if (invalid && manual) {
+        await actions.updateCode(manual.id, { invalid: true });
+      } else if (invalid) {
+        // 期限和備註留空，巴哈之後更新時才會跟著變
+        await actions.addCodes([{ gameId: game.id, code: view.code, expiresOn: '', note: '', invalid: true }]);
+      } else if (manual && view.fromRemote && !manual.expiresOn && !manual.note) {
+        // 這筆只用來記標註，恢復後就沒有用處了
+        await actions.deleteCode(manual.id);
+      } else if (manual) {
+        await actions.updateCode(manual.id, { invalid: false });
+      }
+      toast.success(invalid ? `已把 ${view.code} 移到下方的「已失效」` : `已恢復 ${view.code}`);
+    } catch {
+      toast.error('標註失敗，請確認網路後再試一次');
+    }
+  };
+
   const removeCode = async (view: CodeView): Promise<void> => {
     if (!view.manual) return;
     const confirmed = await confirm({
@@ -232,7 +253,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
       <m.div variants={riseIn}>
         <AnimatePresence mode="wait" initial={false}>
           <m.div key={game.id} className={styles.sections} variants={tabContent} initial="hidden" animate="show" exit="exit">
-            {events.state && <VersionTimeline remote={events.state} now={now} onRetry={events.retry} />}
+            {events.state && <VersionTimeline remote={events.state} guides={gameGuides} now={now} onRetry={events.retry} />}
 
             <CodeTickets
               gameId={game.id}
@@ -242,6 +263,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
               onRetry={remote.retry}
               onAdd={() => setDialog({ type: 'capture', result: { kind: 'codes', codes: [] }, raw: '' })}
               onEdit={(view) => setDialog({ type: 'code', view })}
+              onMark={markCode}
             />
 
             {canImportSeed && (

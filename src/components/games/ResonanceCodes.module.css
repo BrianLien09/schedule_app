@@ -32,14 +32,67 @@
   background-color: #e6ecdd;
 }
 
-.icon,
-.icon > span {
-  display: grid;
+.code svg {
   flex-shrink: 0;
+}
+
+.chevron {
+  margin-left: auto;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
 }
 
 .source {
   color: var(--muted);
   font-size: 0.78rem;
   line-height: 1.5;
+}
+
+/* ===== 擺法選單 ===== */
+.menu {
+  inset: auto;
+  max-height: 60vh;
+  margin: 0;
+  padding: 0.6rem;
+  overflow-y: auto;
+  border: 1px solid var(--field-line-strong);
+  border-radius: 14px;
+  background-color: var(--panel-bg);
+  color: var(--foreground);
+  box-shadow: var(--shadow-lg);
+}
+
+.menu:popover-open {
+  display: grid;
+  gap: 0.4rem;
+  animation: resonanceMenuEnter var(--dur-base) var(--ease-out);
+}
+
+.menu .source {
+  padding: 0.2rem 0.4rem;
+}
+
+@keyframes resonanceMenuEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* 手機一排兩張卡，縮小間距才不會把「共鳴碼 2 組」折成兩行 */
+@media (max-width: 640px) {
+  .code[popovertarget] {
+    gap: 0.35rem;
+    padding: 0.4rem 0.5rem;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu:popover-open {
+    animation: none;
+  }
 }

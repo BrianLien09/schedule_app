@@ -20,14 +20,17 @@ interface CodeTicketsProps {
   onRetry: () => void;
   onAdd: () => void;
   onEdit: (code: CodeView) => void;
+  /** 標註失效；invalid 傳 false 恢復可用 */
+  onMark: (code: CodeView, invalid: boolean) => Promise<void>;
 }
 
 /** 兌換碼票券區：每組碼是一張票，複製後票根會撕開，代表自己已經拿去兌換 */
-export default function CodeTickets({ gameId, codes, remote, canEdit, onRetry, onAdd, onEdit }: CodeTicketsProps) {
+export default function CodeTickets({ gameId, codes, remote, canEdit, onRetry, onAdd, onEdit, onMark }: CodeTicketsProps) {
   const { toast } = useToast();
   // 是否兌換過是每個人自己的狀態，兌換碼卻是全家共用，所以只記在這台裝置
   const [redeemed, setRedeemed] = useLocalStorage<string[]>('schedule-app:redeemed-codes', []);
   const [showExpired, setShowExpired] = useState(false);
+  const [markingKey, setMarkingKey] = useState('');
 
   const available = codes.filter((code) => code.status !== 'expired');
   const expired = codes.filter((code) => code.status === 'expired');
@@ -49,6 +52,13 @@ export default function CodeTickets({ gameId, codes, remote, canEdit, onRetry, o
     setRedeemed((current) => current.filter((key) => key !== redeemedKey(view)));
   };
 
+  // 儲存期間先鎖住按鈕，連點才不會建立兩筆同樣的標註
+  const mark = async (view: CodeView, invalid: boolean): Promise<void> => {
+    setMarkingKey(view.key);
+    await onMark(view, invalid);
+    setMarkingKey('');
+  };
+
   // ========== 畫面 ==========
 
   const renderTicket = (view: CodeView) => {
@@ -59,9 +69,23 @@ export default function CodeTickets({ gameId, codes, remote, canEdit, onRetry, o
         <div className={styles.ticketBody}>
           <span className={`${styles.deadline} ${view.status === 'soon' ? styles.deadlineSoon : ''}`}>{deadlineLabel(view)}</span>
           <strong className={styles.code}>{view.code}</strong>
-          <span className={styles.meta}>
-            {[view.note, view.confirmedOn && `${shortDate(view.confirmedOn)} 確認有效`].filter(Boolean).join('・') || '手動新增'}
-          </span>
+          <div className={styles.footer}>
+            <span className={styles.meta}>
+              {[view.note, view.confirmedOn && `${shortDate(view.confirmedOn)} 確認有效`].filter(Boolean).join('・') || '手動新增'}
+            </span>
+            {/* 期限已過的票會自動歸類，不需要再標註；手動標註的才能恢復 */}
+            {canEdit && (!isExpired || (view.invalid && view.manual)) && (
+              <button
+                type="button"
+                className={styles.mark}
+                aria-label={`${view.code} ${isExpired ? '恢復可用' : '標註已失效'}`}
+                disabled={markingKey !== ''}
+                onClick={() => void mark(view, !isExpired)}
+              >
+                <span>{isExpired ? '恢復' : '已失效'}</span>
+              </button>
+            )}
+          </div>
           {canEdit && (
             <button type="button" className={styles.edit} aria-label={`編輯 ${view.code}`} onClick={() => onEdit(view)}>
               <PencilIcon size={16} />
