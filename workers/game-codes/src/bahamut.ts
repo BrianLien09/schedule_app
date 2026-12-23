@@ -1,3 +1,5 @@
+import { addDays, dateKey, decodeEntities } from './html';
+
 /**
  * 解析巴哈姆特「兌換碼集中串」首篇的表格
  *
@@ -29,17 +31,9 @@ const DATE_PATTERN = /(\d{1,2})\/(\d{1,2})/g;
 
 // ========== 文字處理 ==========
 
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-
 /** 拿掉標籤並還原 HTML 實體；br 換成空白，避免前後文字黏在一起 */
 function toText(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&#(\d+);/g, (_, value: string) => String.fromCodePoint(Number(value)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, value: string) => String.fromCodePoint(parseInt(value, 16)))
-    .replace(/&([a-z]+);/gi, (raw, name: string) => ENTITIES[name.toLowerCase()] ?? raw)
-    .replace(/[\u200b\ufeff]/g, '')
+  return decodeEntities(html.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ''))
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -52,28 +46,18 @@ function monthDays(text: string): MonthDay[] {
 
 // ========== 補上年份 ==========
 
-function dateKey(year: number, { month, day }: MonthDay): string {
-  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-}
-
-function addDays(key: string, days: number): string {
-  const date = new Date(`${key}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
 /** 文章只寫月/日。更新日一定是過去，所以比今天還晚就代表是去年；多留一天容忍時區差 */
 function pastDate(value: MonthDay, today: string): string {
   const year = Number(today.slice(0, 4));
-  const key = dateKey(year, value);
-  return key > addDays(today, 1) ? dateKey(year - 1, value) : key;
+  const key = dateKey(year, value.month, value.day);
+  return key > addDays(today, 1) ? dateKey(year - 1, value.month, value.day) : key;
 }
 
 /** 期限不會早於更新日，早於就代表跨年了（12/28 更新、1/3 到期） */
 function deadlineDate(value: MonthDay, confirmedOn: string): string {
   const year = Number(confirmedOn.slice(0, 4));
-  const key = dateKey(year, value);
-  return key < confirmedOn ? dateKey(year + 1, value) : key;
+  const key = dateKey(year, value.month, value.day);
+  return key < confirmedOn ? dateKey(year + 1, value.month, value.day) : key;
 }
 
 // ========== 主要流程 ==========

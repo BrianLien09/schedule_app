@@ -1,4 +1,5 @@
 import { parseBahamutCodes, type BahamutCodeList } from './bahamut';
+import { findVersionPages, parseVersionEvents, type VersionEventList } from './versionEvents';
 
 export interface Env {
   /** 允許跨網域呼叫的網站，逗號分隔；localhost 與區網開發一律放行 */
@@ -7,44 +8,68 @@ export interface Env {
 
 // ========== 資料來源 ==========
 
-/** 路徑名稱對應來源文章；只開放清單內的來源，避免變成任意網址的代理 */
-const SOURCES: Record<string, string> = {
-  'reverse-1999': 'https://forum.gamer.com.tw/C.php?bsn=75028&snA=2034',
-};
-
 const UPSTREAM_TIMEOUT_MS = 8000;
-/** 文章一天最多更新一兩次，半小時抓一次就夠新，也不會造成巴哈負擔 */
+/** 兩個來源一天最多更新一兩次，半小時抓一次就夠新，也不會造成對方負擔 */
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
-interface CodesPayload extends BahamutCodeList {
-  game: string;
+interface SourceInfo {
   sourceUrl: string;
   fetchedAt: string;
 }
 
-// ========== 記憶體快取 ==========
-
-/** 不用 KV：isolate 被回收頂多多抓一次文章，不值得多一個要設定的資源 */
-const cache = new Map<string, { value: CodesPayload; expiresAt: number }>();
+type Payload = (BahamutCodeList | VersionEventList) & SourceInfo;
 
 function taipeiToday(): string {
   return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-async function loadCodes(game: string, sourceUrl: string): Promise<CodesPayload> {
-  const cached = cache.get(game);
+async function fetchHtml(url: string): Promise<string> {
+  const response = await fetch(url, {
+    headers: { Accept: 'text/html', 'User-Agent': 'game-codes-worker/1.0' },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`${new URL(url).hostname} 回應 ${response.status}`);
+  return response.text();
+}
+
+async function loadBahamutCodes(sourceUrl: string): Promise<Payload> {
+  const list = parseBahamutCodes(await fetchHtml(sourceUrl), taipeiToday());
+  return { ...list, sourceUrl, fetchedAt: new Date().toISOString() };
+}
+
+/** 新版本的公告會提早一兩週貼出來，這段期間要繼續顯示還在進行的那一版 */
+async function loadVersionEvents(homeUrl: string): Promise<Payload> {
+  const pages = findVersionPages(await fetchHtml(homeUrl), homeUrl).slice(0, 2);
+  if (pages.length === 0) throw new Error('官網首頁找不到版本活動一覽');
+
+  let upcoming: Payload | null = null;
+  for (const sourceUrl of pages) {
+    const payload = { ...parseVersionEvents(await fetchHtml(sourceUrl)), sourceUrl, fetchedAt: new Date().toISOString() };
+    if (payload.startsOn <= taipeiToday()) return payload;
+    upcoming = payload;
+  }
+  if (!upcoming) throw new Error('沒有可用的版本活動');
+  return upcoming;
+}
+
+/** 只開放清單內的路徑，避免變成任意網址的代理 */
+const ROUTES: Record<string, () => Promise<Payload>> = {
+  '/codes/reverse-1999': () => loadBahamutCodes('https://forum.gamer.com.tw/C.php?bsn=75028&snA=2034'),
+  '/events/reverse-1999': () => loadVersionEvents('https://re1999.movergames.com/index.html'),
+};
+
+// ========== 記憶體快取 ==========
+
+/** 不用 KV：isolate 被回收頂多多抓一次，不值得多一個要設定的資源 */
+const cache = new Map<string, { value: Payload; expiresAt: number }>();
+
+async function loadCached(path: string, load: () => Promise<Payload>): Promise<Payload> {
+  const cached = cache.get(path);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
 
   try {
-    const response = await fetch(sourceUrl, {
-      headers: { Accept: 'text/html', 'User-Agent': 'game-codes-worker/1.0' },
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
-    if (!response.ok) throw new Error(`巴哈回應 ${response.status}`);
-
-    const list = parseBahamutCodes(await response.text(), taipeiToday());
-    const value: CodesPayload = { ...list, game, sourceUrl, fetchedAt: new Date().toISOString() };
-    cache.set(game, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+    const value = await load();
+    cache.set(path, { value, expiresAt: Date.now() + CACHE_TTL_MS });
     return value;
   } catch (error) {
     // 抓新的失敗時先給舊的，fetchedAt 會讓前端看得出這是多久以前的資料
@@ -80,16 +105,14 @@ function json(body: unknown, status: number, maxAgeSeconds = 0): Response {
 }
 
 async function route(url: URL): Promise<Response> {
-  if (url.pathname === '/') return json({ ok: true, endpoints: Object.keys(SOURCES).map((game) => `/codes/${game}`) }, 200);
-
-  const game = /^\/codes\/([a-z0-9-]+)$/.exec(url.pathname)?.[1];
-  if (!game || !Object.hasOwn(SOURCES, game)) return json({ error: 'Not found' }, 404);
+  if (url.pathname === '/') return json({ ok: true, endpoints: Object.keys(ROUTES) }, 200);
+  if (!Object.hasOwn(ROUTES, url.pathname)) return json({ error: 'Not found' }, 404);
 
   try {
-    return json(await loadCodes(game, SOURCES[game]), 200, 300);
+    return json(await loadCached(url.pathname, ROUTES[url.pathname]), 200, 300);
   } catch (error) {
     console.error(error);
-    return json({ error: '兌換碼暫時抓不到，請稍後再試' }, 502);
+    return json({ error: '資料暫時抓不到，請稍後再試' }, 502);
   }
 }
 
