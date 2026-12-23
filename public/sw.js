@@ -1,5 +1,5 @@
 // Service Worker for PWA offline support
-const CACHE_NAME = 'daymate-cache-v6';
+const CACHE_NAME = 'daymate-cache-v7';
 
 // Install event - 預先快取應用程式首頁，確保首次離線時仍有可載入的內容
 self.addEventListener('install', (event) => {
@@ -32,6 +32,24 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/**
+ * 快取優先：只給 /_next/static/ 用。
+ * 這些檔名帶有內容 hash，內容一改檔名就會變，直接拿快取不會看到舊版，開啟時也不用等網路。
+ */
+async function cacheFirst(request) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+
+  const response = await fetch(request);
+  if (response.status === 200 && response.type === 'basic') {
+    const copy = response.clone();
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.put(request, copy))
+      .catch((error) => console.warn('靜態檔寫入快取失敗:', error));
+  }
+  return response;
+}
+
 // Fetch event - 網路優先、快取備援 (Network First)
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -40,6 +58,11 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.includes('/api/')) return;
+
+  if (url.pathname.includes('/_next/static/')) {
+    event.respondWith(cacheFirst(request));
+    return;
+  }
 
   event.respondWith(
     fetch(request)
