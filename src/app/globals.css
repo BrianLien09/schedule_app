@@ -38,9 +38,24 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --app-bar-height: 52px;
-  --bottom-nav-height: 64px;
-  /* 底部導覽列實際佔用的高度（含手勢列安全區） */
-  --bottom-nav-space: calc(var(--bottom-nav-height) + var(--safe-bottom));
+  --bottom-nav-height: 66px;
+  /* 分頁列浮在畫面上，離底邊至少 12px；有手勢列的手機改用安全區高度 */
+  --bottom-nav-gap: max(0.75rem, var(--safe-bottom));
+  /* 從螢幕底邊算到分頁列上緣的高度，浮動按鈕與頁面留白都以它為準 */
+  --bottom-nav-space: calc(var(--bottom-nav-height) + var(--bottom-nav-gap));
+
+  /* ===== 液態玻璃分頁列 =====
+     頁面的卡片本來就是米色，玻璃再染米色會跟卡片糊成一塊、看起來像實心的，
+     所以底色改用很淡的白；飽和度也不能高，不然米色會被推成黃色。
+     玻璃越透，未選取的文字就要越深，後面捲過深色按鈕時才讀得到 */
+  --tab-glass: rgba(255, 255, 255, 0.12);
+  --tab-glass-menu: rgba(250, 247, 241, 0.5);
+  --tab-glass-solid: #f0ece1;
+  --tab-ink: #3d3a36;
+  --tab-active: #87452f;
+  --tab-pill: rgba(211, 196, 179, 0.75);
+  --tab-rim-warm: #d9a08e;
+  --tab-rim-cool: #8fa3b8;
 }
 
 /* ===== Woven & Weft 織物質感大地色系 (風格 B) ===== */

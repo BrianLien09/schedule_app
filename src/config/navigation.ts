@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { CalculatorIcon, ReceiptIcon, TrendingUpIcon, WalletIcon } from '@/components/shared/Icons';
+import { CalculatorIcon, GamepadIcon, ReceiptIcon, TrendingUpIcon, WalletIcon } from '@/components/shared/Icons';
 
 export interface NavLinkItem {
   href: string;
@@ -37,6 +37,23 @@ export const FINANCE_LINKS: NavLinkItem[] = [
 
 export function isFinancePath(pathname: string): boolean {
   return FINANCE_LINKS.some((link) => pathname.startsWith(link.href));
+}
+
+/** 手機分頁列「更多」裡的頁面：四格分頁放不下、又不必每天一鍵直達的都收在這 */
+export const MORE_LINKS: NavLinkItem[] = [
+  ...FINANCE_LINKS,
+  { href: '/games', label: '遊戲攻略', shortLabel: '遊戲', description: '版本活動與兌換碼', Icon: GamepadIcon },
+];
+
+/**
+ * 目前路徑屬於哪一格分頁；不屬於任何一格時回傳 null
+ * 首頁要完全比對，不然每個路徑都會被當成首頁；整合週視圖是從首頁進去的，也算首頁。
+ */
+export function findActiveTab(pathname: string, hrefs: string[]): string | null {
+  if (pathname === '/' || pathname.startsWith('/schedule/overview')) {
+    return hrefs.includes('/') ? '/' : null;
+  }
+  return hrefs.find((href) => href !== '/' && pathname.startsWith(href)) ?? null;
 }
 
 /** 手機頂部列的頁名；比對前綴，網址帶參數或結尾斜線時也對得到 */
