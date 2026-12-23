@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import type { GameGuide } from '@/data/gameGuides';
+import type { GameProfile } from '@/data/gameProfiles';
 import type { VersionEventKind, VersionEventList } from '@/data/versionEvents';
 import type { RemoteState } from '@/hooks/useRemoteList';
 import { ChevronDownIcon, ExternalLinkIcon, RefreshIcon } from '@/components/shared/Icons';
@@ -10,24 +11,19 @@ import { EASE_OUT, SPRING_SOFT, tabContent } from '@/lib/motion';
 import { buildRows, monthDay, nowPosition, splitBannerName, versionStatus, weekTicks, type TimelineRow } from '@/utils/versionTimeline';
 import styles from './VersionTimeline.module.css';
 
-const KINDS: { value: VersionEventKind; label: string }[] = [
-  { value: 'banner', label: '徵集' },
-  { value: 'event', label: '活動' },
-  { value: 'gift', label: '福利' },
-];
-
 /** 活動常有十幾個，先顯示最急的幾個，其他展開再看 */
 const COLLAPSED_ROWS = 6;
 
 interface VersionTimelineProps {
   remote: RemoteState<VersionEventList>;
-  /** 徵集角色的封面從攻略裡找 */
+  profile: GameProfile;
+  /** 抽卡角色的封面從攻略裡找 */
   guides: GameGuide[];
   now: number;
   onRetry: () => void;
 }
 
-/** 徵集角色的頭像；沒有封面或圖片載入失敗時用名稱首字 */
+/** 抽卡角色的頭像；沒有封面或圖片載入失敗時用名稱首字 */
 function Portrait({ name, coverUrl }: { name: string; coverUrl?: string }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -43,6 +39,8 @@ function Portrait({ name, coverUrl }: { name: string; coverUrl?: string }) {
 
 function RowCountdown({ row }: { row: TimelineRow }) {
   if (!row.countdown) return <span className={styles.countdown}><small>已結束</small></span>;
+  // 官方還沒公布結束日，不能拿版本結束日來倒數
+  if (row.endsLabel && row.phase === 'ongoing') return <span className={styles.countdown}><small>{row.endsLabel}</small></span>;
   return (
     <span className={styles.countdown}>
       <span><strong>{row.countdown.value}</strong> {row.countdown.unit}</span>
@@ -52,17 +50,22 @@ function RowCountdown({ row }: { row: TimelineRow }) {
 }
 
 /** 版本活動時間軸：整條軸是一個版本，每列是一個檔期，直線是今天 */
-export default function VersionTimeline({ remote, guides, now, onRetry }: VersionTimelineProps) {
+export default function VersionTimeline({ remote, profile, guides, now, onRetry }: VersionTimelineProps) {
   const [kind, setKind] = useState<VersionEventKind>('banner');
   const [expanded, setExpanded] = useState(false);
   const { list } = remote;
+  const kinds: { value: VersionEventKind; label: string }[] = [
+    { value: 'banner', label: profile.bannerLabel },
+    { value: 'event', label: '活動' },
+    { value: 'gift', label: '福利' },
+  ];
 
   // ========== 還沒有資料 ==========
 
   if (!list) {
     return (
       <section className={styles.placeholder} aria-live="polite">
-        <p>{remote.status === 'loading' ? '正在讀取官網的版本活動…' : '目前讀不到官網的版本活動'}</p>
+        <p>{remote.status === 'loading' ? '正在讀取官方的版本活動…' : '目前讀不到官方的版本活動'}</p>
         {remote.status === 'error' && (
           <button type="button" className={styles.more} onClick={onRetry}>
             <RefreshIcon size={18} /> 重新讀取
@@ -88,11 +91,11 @@ export default function VersionTimeline({ remote, guides, now, onRetry }: Versio
           <h2 id="version-heading" className={styles.heading}>{list.version}</h2>
           <p className={styles.source}>
             {monthDay(list.startsOn)} 到 {monthDay(list.endsAt)}，{versionStatus(list, now)}
-            <a href={list.sourceUrl} target="_blank" rel="noopener noreferrer">官網公告 <ExternalLinkIcon size={14} /></a>
+            <a href={list.sourceUrl} target="_blank" rel="noopener noreferrer">{profile.eventSourceLabel} <ExternalLinkIcon size={14} /></a>
           </p>
         </div>
         <div className={styles.kinds} role="group" aria-label="檔期類型">
-          {KINDS.map((item) => (
+          {kinds.map((item) => (
             <button
               key={item.value}
               type="button"
@@ -111,7 +114,7 @@ export default function VersionTimeline({ remote, guides, now, onRetry }: Versio
       </header>
 
       {remote.status === 'error' && (
-        <p className={styles.warning} role="status">目前連不上官網，先顯示 {new Date(list.fetchedAt).toLocaleString('zh-TW')} 的內容。</p>
+        <p className={styles.warning} role="status">目前連不上官方公告，先顯示 {new Date(list.fetchedAt).toLocaleString('zh-TW')} 的內容。</p>
       )}
 
       <div className={styles.panel}>
@@ -146,7 +149,7 @@ export default function VersionTimeline({ remote, guides, now, onRetry }: Versio
                       {(row.featured || type) && <small>{[row.featured, type].filter(Boolean).join('，')}</small>}
                     </span>
                   </span>
-                  <span className={styles.track} title={`${monthDay(row.startsOn)} 到 ${monthDay(row.endsAt)} ${row.endsAt.slice(11)}`}>
+                  <span className={styles.track} title={`${monthDay(row.startsOn)} 到 ${row.endsLabel ?? `${monthDay(row.endsAt)} ${row.endsAt.slice(11)}`}`}>
                     <m.span
                       className={styles.bar}
                       style={{ left: `${row.left}%`, width: `${row.width}%` }}

@@ -1,6 +1,8 @@
 /** 遊戲攻略的資料型別，存在 shared/data/gameGuides */
 
-export const GUIDE_CATEGORIES = ['角色養成', '角色狂想', '角色攻略', '活動攻略', '版本總覽', '通用資源'] as const;
+export const GUIDE_CATEGORIES = [
+  '角色養成', '角色狂想', '抽取建議', '活動日曆', '前瞻匯總', '貨幣戰爭', '角色攻略', '活動攻略', '版本總覽', '通用資源',
+] as const;
 export type GuideCategory = (typeof GUIDE_CATEGORIES)[number];
 
 /** 重返未來的六種靈感屬性，順序固定，圖表與篩選都照這個排 */

@@ -1,4 +1,5 @@
 import { AFFLATUS_LIST, type Afflatus, type GameGuide, type GuideInput, type ResonanceCode } from '@/data/gameGuides';
+import { readHsrTitle } from './hsrGuideTitle';
 
 // ========== 書籤小工具產生的格式 ==========
 
@@ -132,10 +133,54 @@ const TERM_FIXES: [string, string][] = [
   ['烏爾裡希', '烏爾里希'],
   ['冷週六', '冷周六'],
   ['餘輝', '餘暉'],
+  ['鳴笛于', '鳴笛於'],
+  ['彙總', '匯總'],
 ];
 
 function fixTerms(text: string): string {
   return TERM_FIXES.reduce((result, [wrong, right]) => result.replaceAll(wrong, right), text);
+}
+
+// ========== 各遊戲作者的寫法 ==========
+
+type GuideDescription = Pick<GuideInput, 'title' | 'category'> & Partial<GuideInput>;
+
+/** 拿掉表情符號；★ 是角色名「星神★阿哈」的一部分，要留著 */
+function plainTitle(title: string): string {
+  return title.replace(/(?!★)\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').trim();
+}
+
+function describeReverse(item: TaptapItem, toTraditional: (text: string) => string): GuideDescription {
+  const name = readName(item.title, item.summary);
+  const englishName = name ? readEnglishName(name, item.summary) : '';
+  const { category, label } = guideKind(item.title);
+  const rarity = readRarity(item.summary);
+  const version = readVersion(item.summary);
+  const trauma = readTrauma(item.summary);
+  const resonanceCodes = (item.codes ?? []).map(({ label: text, code }) => ({ label: toTraditional(cleanLabel(text)), code }));
+
+  return {
+    title: toTraditional(name ? `${name}｜${label}攻略` : plainTitle(item.title)),
+    category,
+    afflatus: readAfflatus(item.summary),
+    roles: readRoles(item.summary).map(toTraditional),
+    ...(name ? { characterName: toTraditional(name) } : {}),
+    ...(englishName ? { characterNameEn: englishName } : {}),
+    ...(rarity ? { rarity } : {}),
+    ...(version ? { version } : {}),
+    ...(trauma ? { trauma: toTraditional(trauma) } : {}),
+    ...(resonanceCodes.length > 0 ? { resonanceCodes } : {}),
+  };
+}
+
+function describeHsr(item: TaptapItem, toTraditional: (text: string) => string): GuideDescription {
+  const { category, name, title, version } = readHsrTitle(plainTitle(item.title));
+  return {
+    title: toTraditional(title),
+    category,
+    ...(name ? { characterName: toTraditional(name) } : {}),
+    ...(version ? { version } : {}),
+  };
 }
 
 /**
@@ -155,37 +200,17 @@ export function buildTaptapGuides(
   // 貼文 ID 隨時間遞增，照 ID 排才是真正的發文順序（合集本身的順序有幾篇是亂的）
   const items = [...payload.items].sort((a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id));
 
-  return items.map((item, index) => {
-    const name = readName(item.title, item.summary);
-    const englishName = name ? readEnglishName(name, item.summary) : '';
-    const { category, label } = guideKind(item.title);
-    const rarity = readRarity(item.summary);
-    const version = readVersion(item.summary);
-    const trauma = readTrauma(item.summary);
-    const resonanceCodes = (item.codes ?? []).map(({ label: text, code }) => ({ label: toTraditional(cleanLabel(text)), code }));
-    const plainTitle = item.title.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').trim();
-
-    return {
-      gameId,
-      title: toTraditional(name ? `${name}｜${label}攻略` : plainTitle),
-      url: `https://www.taptap.cn/moment/${item.id}`,
-      category,
-      priority: 3,
-      tags: [],
-      completed: false,
-      order: now + index,
-      sourceId: `taptap-${item.id}`,
-      afflatus: readAfflatus(item.summary),
-      roles: readRoles(item.summary).map(toTraditional),
-      ...(name ? { characterName: toTraditional(name) } : {}),
-      ...(englishName ? { characterNameEn: englishName } : {}),
-      ...(rarity ? { rarity } : {}),
-      ...(version ? { version } : {}),
-      ...(trauma ? { trauma: toTraditional(trauma) } : {}),
-      ...(resonanceCodes.length > 0 ? { resonanceCodes } : {}),
-      ...(isTapImage(item.cover) ? { coverUrl: item.cover } : {}),
-    };
-  });
+  return items.map((item, index) => ({
+    gameId,
+    url: `https://www.taptap.cn/moment/${item.id}`,
+    priority: 3,
+    tags: [],
+    completed: false,
+    order: now + index,
+    sourceId: `taptap-${item.id}`,
+    ...(gameId === 'hsr' ? describeHsr(item, toTraditional) : describeReverse(item, toTraditional)),
+    ...(isTapImage(item.cover) ? { coverUrl: item.cover } : {}),
+  }));
 }
 
 // ========== 與現有攻略比對 ==========

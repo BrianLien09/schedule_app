@@ -1,4 +1,4 @@
-/** 官網「版本活動一覽」整理出來的檔期，由 Worker 提供 */
+/** 官方版本公告整理出來的檔期，由 Worker 提供 */
 
 export type VersionEventKind = 'banner' | 'event' | 'gift';
 
@@ -9,7 +9,9 @@ export interface VersionEvent {
   startsOn: string;
   /** 台灣時間 YYYY-MM-DDTHH:mm */
   endsAt: string;
-  /** 徵集才有：機率提升的六星角色 */
+  /** 沒有確切結束日時，公告上的原文，例如「5.0版本結束前」 */
+  endsLabel?: string;
+  /** 抽卡檔期才有：機率提升的最高星角色 */
   featured: string;
 }
 

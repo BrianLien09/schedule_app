@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { AFFLATUS_LIST, GUIDE_CATEGORIES, validateGuide, type Afflatus, type GuideCategory, type GuideInput } from '@/data/gameGuides';
+import { AFFLATUS_LIST, validateGuide, type Afflatus, type GuideCategory, type GuideInput } from '@/data/gameGuides';
+import type { GameProfile } from '@/data/gameProfiles';
 import { EditorField, EditorRow } from '@/components/shared/EditorForm';
 import { StarIcon } from '@/components/shared/Icons';
 import form from '@/components/shared/EditorForm.module.css';
@@ -11,13 +12,12 @@ interface GuideFormProps {
   initial: GuideInput;
   /** 決定哪些欄位要一開始就顯示；編輯時全部顯示 */
   mode: 'link' | 'markdown' | 'resonance' | 'edit';
-  /** 靈感屬性是重返未來才有的設定 */
-  showAfflatus: boolean;
+  profile: GameProfile;
   onSave: (guide: GuideInput) => Promise<void>;
   onCancel: () => void;
 }
 
-export default function GuideForm({ initial, mode, showAfflatus, onSave, onCancel }: GuideFormProps) {
+export default function GuideForm({ initial, mode, profile, onSave, onCancel }: GuideFormProps) {
   const [guide, setGuide] = useState<GuideInput>(initial);
   // 標籤打字中可能停在「速刷、」，先存原始文字，送出時才切開
   const [tagText, setTagText] = useState(initial.tags.join('、'));
@@ -57,6 +57,10 @@ export default function GuideForm({ initial, mode, showAfflatus, onSave, onCance
   };
 
   const isEditing = mode === 'edit';
+  // 沒有共鳴碼的遊戲不用多一格；已經填過的還是要能改
+  const showResonance = mode === 'resonance' || (isEditing && (profile.hasResonance || Boolean(initial.resonanceCode)));
+  // 手動新增的攻略可能用了這個遊戲沒列的分類，補進選項才不會一存就被改掉
+  const categories = [...new Set([...profile.categories, initial.category])];
 
   return (
     <form className={form.form} onSubmit={(event) => void handleSubmit(event)}>
@@ -76,7 +80,7 @@ export default function GuideForm({ initial, mode, showAfflatus, onSave, onCance
         </EditorField>
       )}
 
-      {(mode === 'resonance' || isEditing) && (
+      {showResonance && (
         <EditorField label="共鳴碼" htmlFor="guide-resonance">
           <input id="guide-resonance" className={`${form.control} ${styles.mono}`} value={guide.resonanceCode ?? ''} onChange={(event) => update({ resonanceCode: event.target.value })} />
         </EditorField>
@@ -85,7 +89,7 @@ export default function GuideForm({ initial, mode, showAfflatus, onSave, onCance
       <EditorRow>
         <EditorField label="分類" htmlFor="guide-category">
           <select id="guide-category" className={`${form.control} ${form.select}`} value={guide.category} onChange={(event) => update({ category: event.target.value as GuideCategory })}>
-            {GUIDE_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+            {categories.map((category) => <option key={category} value={category}>{category}</option>)}
           </select>
         </EditorField>
         <EditorField label="版本" htmlFor="guide-version">
@@ -93,7 +97,7 @@ export default function GuideForm({ initial, mode, showAfflatus, onSave, onCance
         </EditorField>
       </EditorRow>
 
-      {showAfflatus && (
+      {profile.hasResonance && (
         <EditorField label="靈感屬性">
           <div className={styles.chips} role="group" aria-label="靈感屬性">
             {AFFLATUS_LIST.map((item) => {

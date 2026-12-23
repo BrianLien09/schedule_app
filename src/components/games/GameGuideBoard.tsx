@@ -7,6 +7,7 @@ import { useToast } from '@/context/ToastContext';
 import type { Game, GameInput } from '@/data/games';
 import type { GameCode, GameCodeInput, RemoteCodeList } from '@/data/gameCodes';
 import type { GameGuide, GuideInput } from '@/data/gameGuides';
+import { getGameProfile } from '@/data/gameProfiles';
 import type { VersionEventList } from '@/data/versionEvents';
 import { useRemoteList } from '@/hooks/useRemoteList';
 import Button from '@/components/shared/Button';
@@ -30,9 +31,6 @@ import VersionTimeline from './VersionTimeline';
 import '@fontsource/noto-serif-tc/900.css';
 import dialogStyles from './Dialogs.module.css';
 import styles from './GameGuideBoard.module.css';
-
-/** 有完整攻略合集與靈感屬性設定的遊戲 */
-const REVERSE_1999 = 'reverse-1999';
 
 /** 資料寫入全部由外面傳入，這個元件只管畫面與流程 */
 export interface GameGuideActions {
@@ -74,6 +72,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
   const [preparing, setPreparing] = useState(false);
 
   const game = games.find((item) => item.id === selectedId) ?? games[0];
+  const profile = getGameProfile(game.id);
   const remote = useRemoteList<RemoteCodeList>(game.codeSource);
   const events = useRemoteList<VersionEventList>(game.eventSource);
   // 進頁面時的時間就夠用，倒數以天為單位不必每秒更新
@@ -82,7 +81,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
 
   const gameGuides = guides.filter((guide) => guide.gameId === game.id);
   const codeViews = mergeCodes(codes.filter((code) => code.gameId === game.id), remote.state?.list?.codes ?? [], today);
-  const canImportSeed = canEdit && game.id === REVERSE_1999 && !gameGuides.some((guide) => guide.sourceId);
+  const canImportSeed = canEdit && profile.seed !== null && !gameGuides.some((guide) => guide.sourceId);
 
   const openGuide = dialog?.type === 'guide' || dialog?.type === 'guide-edit'
     ? guides.find((guide) => guide.id === dialog.guideId)
@@ -116,9 +115,9 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
   });
 
   const importSeed = (): Promise<void> => prepareImport(async () => {
-    const { default: seed } = await import('@/data/seeds/reverse1999Guides.json');
+    const seed = await profile.seed?.load() ?? [];
     const now = Date.now();
-    return (seed as GuideInput[]).map((guide) => ({ ...guide, order: now + guide.order }));
+    return seed.map((guide) => ({ ...guide, order: now + guide.order }));
   });
 
   const handleDetect = (result: PasteResult, raw: string): void => {
@@ -150,7 +149,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
   };
 
   const saveCode = async (view: CodeView, input: GameCodeInput): Promise<void> => {
-    // 巴哈來的碼沒有自己的文件，改動時建立一筆同名資料蓋過去
+    // 自動抓來的碼沒有自己的文件，改動時建立一筆同名資料蓋過去
     if (view.manual) await actions.updateCode(view.manual.id, input);
     else await actions.addCodes([input]);
     finish('已更新兌換碼');
@@ -163,7 +162,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
       if (invalid && manual) {
         await actions.updateCode(manual.id, { invalid: true });
       } else if (invalid) {
-        // 期限和備註留空，巴哈之後更新時才會跟著變
+        // 期限和備註留空，來源之後更新時才會跟著變
         await actions.addCodes([{ gameId: game.id, code: view.code, expiresOn: '', note: '', invalid: true }]);
       } else if (manual && view.fromRemote && !manual.expiresOn && !manual.note) {
         // 這筆只用來記標註，恢復後就沒有用處了
@@ -180,7 +179,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
   const removeCode = async (view: CodeView): Promise<void> => {
     if (!view.manual) return;
     const confirmed = await confirm({
-      title: view.fromRemote ? '還原成巴哈的資料' : '刪除兌換碼',
+      title: view.fromRemote ? '還原成自動來源的資料' : '刪除兌換碼',
       message: view.fromRemote
         ? `會刪掉你對「${view.code}」填的期限、備註與失效標註。`
         : `確定要刪除「${view.code}」嗎？刪除後無法復原。`,
@@ -253,10 +252,11 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
       <m.div variants={riseIn}>
         <AnimatePresence mode="wait" initial={false}>
           <m.div key={game.id} className={styles.sections} variants={tabContent} initial="hidden" animate="show" exit="exit">
-            {events.state && <VersionTimeline remote={events.state} guides={gameGuides} now={now} onRetry={events.retry} />}
+            {events.state && <VersionTimeline remote={events.state} profile={profile} guides={gameGuides} now={now} onRetry={events.retry} />}
 
             <CodeTickets
               gameId={game.id}
+              profile={profile}
               codes={codeViews}
               remote={remote.state}
               canEdit={canEdit}
@@ -266,11 +266,11 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
               onMark={markCode}
             />
 
-            {canImportSeed && (
+            {canImportSeed && profile.seed && (
               <div className={styles.seed}>
                 <div>
-                  <strong>小丸犢几的角色攻略</strong>
-                  <p>角色養成和角色狂想共 115 篇已經整理好，匯入後就能依屬性與版本篩選。</p>
+                  <strong>{profile.seed.title}</strong>
+                  <p>{profile.seed.description}</p>
                 </div>
                 <Button loading={preparing} onClick={() => void importSeed()}>匯入攻略</Button>
               </div>
@@ -278,7 +278,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
 
             <GuideWall guides={gameGuides} onOpen={(guide) => setDialog({ type: 'guide', guideId: guide.id })} />
 
-            {canEdit && game.id === REVERSE_1999 && !canImportSeed && (
+            {canEdit && profile.collections.length > 0 && !canImportSeed && (
               <Button variant="ghost" className={styles.update} loading={preparing} onClick={() => setDialog({ type: 'taptap-help' })}>
                 <RefreshIcon size={18} /> 從 TapTap 更新攻略
               </Button>
@@ -294,7 +294,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
           gameName={game.name}
           result={dialog.result}
           raw={dialog.raw}
-          showAfflatus={game.id === REVERSE_1999}
+          profile={profile}
           onSaveCodes={saveNewCodes}
           onSaveGuide={async (guide) => {
             await actions.addGuide(guide);
@@ -344,7 +344,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
                 <GuideForm
                   mode="edit"
                   initial={openGuide}
-                  showAfflatus={game.id === REVERSE_1999}
+                  profile={profile}
                   onSave={async (guide) => {
                     // 表單以整份攻略當初始值，文件 ID 不用再存進欄位裡
                     const updates: Partial<GameGuide> = { ...guide };
@@ -372,7 +372,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
         />
       )}
 
-      {dialog?.type === 'taptap-help' && <TaptapGuideDialog onClose={close} />}
+      {dialog?.type === 'taptap-help' && <TaptapGuideDialog profile={profile} onClose={close} />}
 
       {dialog?.type === 'game' && (
         <GameForm

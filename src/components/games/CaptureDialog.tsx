@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import type { GameCodeInput } from '@/data/gameCodes';
 import { createDefaultGuide, type GuideInput } from '@/data/gameGuides';
+import type { GameProfile } from '@/data/gameProfiles';
 import Modal, { ModalContent } from '@/components/shared/Modal';
 import { EditorSegmented } from '@/components/shared/EditorForm';
 import { tabContent } from '@/lib/motion';
@@ -29,7 +30,7 @@ interface CaptureDialogProps {
   result: CaptureResult;
   /** 使用者貼上的原文，手動改類型時重新帶入 */
   raw: string;
-  showAfflatus: boolean;
+  profile: GameProfile;
   onSaveCodes: (codes: GameCodeInput[]) => Promise<void>;
   onSaveGuide: (guide: GuideInput) => Promise<void>;
   onClose: () => void;
@@ -50,7 +51,7 @@ function guideDraft(kind: Exclude<CaptureKind, 'codes'>, gameId: string, result:
     : { ...base, title: markdownTitle(text), content: text };
 }
 
-export default function CaptureDialog({ gameId, gameName, result, raw, showAfflatus, onSaveCodes, onSaveGuide, onClose }: CaptureDialogProps) {
+export default function CaptureDialog({ gameId, gameName, result, raw, profile, onSaveCodes, onSaveGuide, onClose }: CaptureDialogProps) {
   const [kind, setKind] = useState<CaptureKind>(result.kind);
   const initialCodes = result.kind === 'codes'
     ? result.codes
@@ -71,7 +72,7 @@ export default function CaptureDialog({ gameId, gameName, result, raw, showAffla
                     <GuideForm
                       mode={kind}
                       initial={guideDraft(kind, gameId, result, raw)}
-                      showAfflatus={showAfflatus}
+                      profile={profile}
                       onSave={onSaveGuide}
                       onCancel={requestClose}
                     />

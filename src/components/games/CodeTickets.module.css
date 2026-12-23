@@ -135,6 +135,8 @@
   letter-spacing: 0.02em;
   line-height: 1.35;
   overflow-wrap: anywhere;
+  /* 留給右上角的編輯鈕，長的兌換碼寧可換行也不要疊在圖示上 */
+  padding-right: 1.75rem;
 }
 
 .meta {
@@ -283,4 +285,11 @@
 
 .chevron {
   display: grid;
+}
+
+/* 手機票券比較窄，字小一點讓 13 碼左右的兌換碼維持一行 */
+@media (max-width: 480px) {
+  .code {
+    font-size: 1.12rem;
+  }
 }

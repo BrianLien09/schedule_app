@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import type { RemoteCodeList } from '@/data/gameCodes';
+import type { GameProfile } from '@/data/gameProfiles';
 import { useToast } from '@/context/ToastContext';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { RemoteState } from '@/hooks/useRemoteList';
@@ -13,6 +14,7 @@ import styles from './CodeTickets.module.css';
 
 interface CodeTicketsProps {
   gameId: string;
+  profile: GameProfile;
   codes: CodeView[];
   /** 有自動來源的遊戲才有；null 代表只能手動新增 */
   remote: RemoteState<RemoteCodeList> | null;
@@ -25,7 +27,7 @@ interface CodeTicketsProps {
 }
 
 /** 兌換碼票券區：每組碼是一張票，複製後票根會撕開，代表自己已經拿去兌換 */
-export default function CodeTickets({ gameId, codes, remote, canEdit, onRetry, onAdd, onEdit, onMark }: CodeTicketsProps) {
+export default function CodeTickets({ gameId, profile, codes, remote, canEdit, onRetry, onAdd, onEdit, onMark }: CodeTicketsProps) {
   const { toast } = useToast();
   // 是否兌換過是每個人自己的狀態，兌換碼卻是全家共用，所以只記在這台裝置
   const [redeemed, setRedeemed] = useLocalStorage<string[]>('schedule-app:redeemed-codes', []);
@@ -71,7 +73,7 @@ export default function CodeTickets({ gameId, codes, remote, canEdit, onRetry, o
           <strong className={styles.code}>{view.code}</strong>
           <div className={styles.footer}>
             <span className={styles.meta}>
-              {[view.note, view.confirmedOn && `${shortDate(view.confirmedOn)} 確認有效`].filter(Boolean).join('・') || '手動新增'}
+              {[view.note, view.confirmedOn && `${shortDate(view.confirmedOn)} 確認有效`].filter(Boolean).join('・') || (view.fromRemote ? '獎勵未註明' : '手動新增')}
             </span>
             {/* 期限已過的票會自動歸類，不需要再標註；手動標註的才能恢復 */}
             {canEdit && (!isExpired || (view.invalid && view.manual)) && (
@@ -143,16 +145,17 @@ export default function CodeTickets({ gameId, codes, remote, canEdit, onRetry, o
             {remote?.list ? (
               <>
                 <a href={remote.list.sourceUrl} target="_blank" rel="noopener noreferrer">
-                  巴哈姆特集中串 <ExternalLinkIcon size={14} />
+                  {profile.codeSourceLabel} <ExternalLinkIcon size={14} />
                 </a>
                 {remote.list.lastTestedOn && `，板友 ${shortDate(remote.list.lastTestedOn)} 全部實測`}
+                {profile.codeSourceNote && `，${profile.codeSourceNote}`}
               </>
-            ) : remote?.status === 'loading' ? '正在讀取巴哈姆特集中串…' : '手動整理的兌換碼'}
+            ) : remote?.status === 'loading' ? `正在讀取${profile.codeSourceLabel}…` : '手動整理的兌換碼'}
           </p>
         </div>
         <div className={styles.headerActions}>
           {remote && (
-            <button type="button" className={styles.iconButton} aria-label="重新讀取巴哈兌換碼" disabled={remote.status === 'loading'} onClick={onRetry}>
+            <button type="button" className={styles.iconButton} aria-label="重新讀取兌換碼" disabled={remote.status === 'loading'} onClick={onRetry}>
               <RefreshIcon size={18} className={remote.status === 'loading' ? styles.spinning : ''} />
             </button>
           )}
@@ -167,8 +170,8 @@ export default function CodeTickets({ gameId, codes, remote, canEdit, onRetry, o
       {remote?.status === 'error' && (
         <p className={styles.warning} role="status">
           {remote.list
-            ? `目前連不上巴哈，先顯示 ${new Date(remote.list.fetchedAt).toLocaleString('zh-TW')} 的內容。`
-            : '目前讀不到巴哈的兌換碼，可以按右邊的重新整理再試一次。'}
+            ? `目前連不上${profile.codeSourceLabel}，先顯示 ${new Date(remote.list.fetchedAt).toLocaleString('zh-TW')} 的內容。`
+            : '目前讀不到兌換碼，可以按右邊的重新整理再試一次。'}
         </p>
       )}
 

@@ -15,7 +15,7 @@ export type GameInput = Omit<Game, 'id'>;
 /** 內建遊戲不需要先寫進資料庫；Firestore 裡有同 id 的文件時以資料庫為準 */
 export const DEFAULT_GAMES: Game[] = [
   { id: 'reverse-1999', name: '重返未來：1999', accent: '#a66a58', order: 0, codeSource: 'codes/reverse-1999', eventSource: 'events/reverse-1999' },
-  { id: 'hsr', name: '崩壞：星穹鐵道', accent: '#5f7186', order: 1 },
+  { id: 'hsr', name: '崩壞：星穹鐵道', accent: '#5f7186', order: 1, codeSource: 'codes/hsr', eventSource: 'events/hsr' },
 ];
 
 /** 新增遊戲時可選的主題色，都是在燕麥白底上放白字仍清楚的深度 */

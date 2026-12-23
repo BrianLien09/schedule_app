@@ -6,6 +6,7 @@ import Modal, { ModalContent } from '@/components/shared/Modal';
 import Button from '@/components/shared/Button';
 import { CopyIcon } from '@/components/shared/Icons';
 import form from '@/components/shared/EditorForm.module.css';
+import type { GameProfile } from '@/data/gameProfiles';
 import type { ImportPlan } from '@/utils/guideImport';
 import { buildTaptapBookmarklet } from '@/utils/taptapBookmarklet';
 import styles from './Dialogs.module.css';
@@ -62,12 +63,7 @@ export function ImportConfirm({ gameName, plan, onConfirm, onClose }: ImportConf
 
 // ========== 書籤小工具教學 ==========
 
-const COLLECTIONS = [
-  { label: '角色養成攻略', url: 'https://www.taptap.cn/user/8268254/collections/821801145092541969' },
-  { label: '角色狂想攻略', url: 'https://www.taptap.cn/user/8268254/collections/838317180079574262' },
-];
-
-export function TaptapGuideDialog({ onClose }: { onClose: () => void }) {
+export function TaptapGuideDialog({ profile, onClose }: { profile: GameProfile; onClose: () => void }) {
   const { toast } = useToast();
 
   // React 會擋掉 href 裡的 javascript:，書籤又一定要這種網址，所以掛載後才直接寫進 DOM
@@ -100,10 +96,10 @@ export function TaptapGuideDialog({ onClose }: { onClose: () => void }) {
               <li>
                 打開合集頁：
                 <span className={styles.links}>
-                  {COLLECTIONS.map((item) => <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer">{item.label}</a>)}
+                  {profile.collections.map((item) => <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer">{item.label}</a>)}
                 </span>
               </li>
-              <li>點一下書籤，它會順便讀最新 12 篇的共鳴碼，等右下角整理完再按「複製」。</li>
+              <li>點一下書籤，{profile.hasResonance && '它會順便讀最新 12 篇的共鳴碼，'}等右下角整理完再按「複製」。</li>
               <li>回到這裡按「貼上剪貼簿」，已經有的攻略會自動略過。</li>
             </ol>
           </div>

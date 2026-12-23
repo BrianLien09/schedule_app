@@ -13,7 +13,7 @@ export interface GameCode {
 
 export type GameCodeInput = Omit<GameCode, 'id' | 'createdAt'>;
 
-/** Worker 從巴哈整理出來的兌換碼 */
+/** Worker 從各遊戲的來源整理出來的兌換碼 */
 export interface RemoteCode {
   code: string;
   confirmedOn: string | null;
