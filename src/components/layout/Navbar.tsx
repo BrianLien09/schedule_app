@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { SchoolIcon, BriefcaseIcon, GamepadIcon, WalletIcon } from '../shared/Icons';
-import { FINANCE_LINKS, SALARY_LINK, isFinancePath } from '@/config/navigation';
+import { FINANCE_LINKS, SALARY_LINK, getPageTitle, isFinancePath } from '@/config/navigation';
 import GlassRadioNav from './GlassRadioNav';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { useBackToClose } from '@/hooks/useBackToClose';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { brandFont } from '@/lib/brandFont';
 import styles from './Navbar.module.css';
@@ -19,6 +20,7 @@ export default function Navbar() {
   const { user, loading, signOut } = useAuth();
   const { toast } = useToast();
   const isMobile = useIsMobile(768);
+  const pageTitle = getPageTitle(pathname);
 
   const [isVisible, setIsVisible] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -126,6 +128,8 @@ export default function Navbar() {
     setOpenDropdown(prev => prev === key ? null : key);
   }, [isMobile]);
 
+  useBackToClose(menuOpen, () => setMenuOpen(false));
+
   // 關閉選單的通用 handler（點擊連結後）
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
@@ -137,146 +141,123 @@ export default function Navbar() {
       <nav
         ref={navRef}
         className={`glass ${styles.navbar} ${isVisible ? styles.navbarVisible : styles.navbarHidden}`}
-        style={{
-          position: 'sticky',
-          top: '0',
-          zIndex: 100,
-        }}
       >
         <div className="container navbar-content">
-          {/* 行動版：頂部列 (Logo + 漢堡選單) */}
-          {isMobile && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-              <Link
-                href="/"
-                onClick={closeMenu}
-                style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-sm)', textDecoration: 'none' }}
-              >
-                <img
-                  src={`${BASE_PATH}/avatar.jpg`}
-                  alt="Avatar"
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '50%',
-                    objectFit: 'cover',
-                    border: '2px solid rgba(255,255,255,0.2)'
-                  }}
-                />
-                <h1 className={`${brandFont.className} ${styles.brandName} ${styles.brandNameMobile}`}>
-                  DayMate
-                </h1>
-              </Link>
-              
-              <button
-                type="button"
-                className={`${styles.hamburger} ${menuOpen ? styles.hamburgerActive : ''}`}
-                onClick={() => setMenuOpen(prev => !prev)}
-                aria-label={menuOpen ? '關閉選單' : '開啟選單'}
-                aria-expanded={menuOpen}
-                aria-controls="mobile-navigation"
-              >
-                <span className={styles.hamburgerLine} />
-                <span className={styles.hamburgerLine} />
-                <span className={styles.hamburgerLine} />
-              </button>
-            </div>
-          )}
-
+          {/* 桌面與手機兩份都輸出、由 CSS 決定顯示哪份：靠 JS 判斷的話，手機第一次開啟會先閃過桌面版 */}
           {/* 桌面版：左側 Logo */}
-          {!isMobile && (
-            <Link
-              href="/"
-              style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-sm)', marginLeft: '-0.75rem', textDecoration: 'none' }}
-            >
-              <img
-                src={`${BASE_PATH}/icon-192.png?v=3`}
-                alt="DayMate Logo"
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '12px',
-                  objectFit: 'cover',
-                  border: '2px solid rgba(255,255,255,0.2)'
-                }}
-              />
-              <h1 className={`${brandFont.className} ${styles.brandName} ${styles.brandNameDesktop}`}>
-                DayMate
-              </h1>
-            </Link>
-          )}
+          <Link href="/" className={`${styles.desktopOnly} ${styles.brandLink}`}>
+            <img
+              src={`${BASE_PATH}/icon-192.png?v=3`}
+              alt="DayMate Logo"
+              style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '12px',
+                objectFit: 'cover',
+                border: '2px solid rgba(255,255,255,0.2)'
+              }}
+            />
+            <h1 className={`${brandFont.className} ${styles.brandName} ${styles.brandNameDesktop}`}>
+              DayMate
+            </h1>
+          </Link>
 
           {/* 桌面版：Glass Radio Navigation（置中偏右） */}
-          {!isMobile && (
+          <div className={styles.desktopOnly}>
             <GlassRadioNav />
-          )}
+          </div>
 
           {/* 右側：使用者頭像（桌面版）*/}
-          {!isMobile && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-              {!loading && (
-                <>
-                  {user ? (
-                    <div className="dropdown" style={{ position: 'relative' }}>
-                      <button
-                        className="nav-link"
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center' }}
-                      >
-                        <img
-                          src={user.photoURL || `${BASE_PATH}/avatar.jpg`}
-                          alt="User Avatar"
-                          style={{
-                            width: '38px',
-                            height: '38px',
-                            borderRadius: '50%',
-                            objectFit: 'cover',
-                            border: '2px solid var(--color-primary)',
-                            boxShadow: '0 2px 8px rgba(184, 126, 107, 0.25)',
-                            display: 'block'
-                          }}
-                        />
-                      </button>
-                      <div
-                        className="dropdown-content dropdown-content-right"
-                      >
-                        <div className="dropdown-item" style={{ cursor: 'default', opacity: 0.7 }}>
-                          <span>{user.displayName || user.email}</span>
-                        </div>
-                        <button
-                          onClick={handleSignOut}
-                          className="dropdown-item"
-                          style={{
-                            width: '100%',
-                            textAlign: 'left',
-                            background: 'none',
-                            border: 'none',
-                            cursor: 'pointer',
-                            color: 'var(--color-accent)'
-                          }}
-                        >
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                            <polyline points="16 17 21 12 16 7" />
-                            <line x1="21" y1="12" x2="9" y2="12" />
-                          </svg>
-                          <span>登出</span>
-                        </button>
+          <div className={`${styles.desktopOnly} ${styles.desktopUser}`}>
+            {!loading && (
+              <>
+                {user ? (
+                  <div className="dropdown" style={{ position: 'relative' }}>
+                    <button
+                      className="nav-link"
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center' }}
+                    >
+                      <img
+                        src={user.photoURL || `${BASE_PATH}/avatar.jpg`}
+                        alt="User Avatar"
+                        style={{
+                          width: '38px',
+                          height: '38px',
+                          borderRadius: '50%',
+                          objectFit: 'cover',
+                          border: '2px solid var(--color-primary)',
+                          boxShadow: '0 2px 8px rgba(184, 126, 107, 0.25)',
+                          display: 'block'
+                        }}
+                      />
+                    </button>
+                    <div
+                      className="dropdown-content dropdown-content-right"
+                    >
+                      <div className="dropdown-item" style={{ cursor: 'default', opacity: 0.7 }}>
+                        <span>{user.displayName || user.email}</span>
                       </div>
+                      <button
+                        onClick={handleSignOut}
+                        className="dropdown-item"
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          color: 'var(--color-accent)'
+                        }}
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                          <polyline points="16 17 21 12 16 7" />
+                          <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                        <span>登出</span>
+                      </button>
                     </div>
-                  ) : (
-                    <Link href="/login" className="nav-link">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-                        <polyline points="10 17 15 12 10 7" />
-                        <line x1="15" y1="12" x2="3" y2="12" />
-                      </svg>
-                      <span>登入</span>
-                    </Link>
-                  )}
-                </>
-              )}
-            </div>
-          )}
+                  </div>
+                ) : (
+                  <Link href="/login" className="nav-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                      <polyline points="10 17 15 12 10 7" />
+                      <line x1="15" y1="12" x2="3" y2="12" />
+                    </svg>
+                    <span>登入</span>
+                  </Link>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* 手機版頂部列：左邊回首頁、中間頁名、右邊選單 */}
+          <div className={styles.appBar}>
+            <Link href="/" onClick={closeMenu} className={styles.appBarHome} aria-label="回首頁">
+              <img src={`${BASE_PATH}/avatar.jpg`} alt="" className={styles.appBarAvatar} />
+            </Link>
+
+            {/* key 跟著頁名換，切頁時標題會輕輕淡入 */}
+            {pageTitle ? (
+              <h1 key={pageTitle} className={styles.appBarTitle}>{pageTitle}</h1>
+            ) : (
+              <h1 key="brand" className={`${brandFont.className} ${styles.brandName} ${styles.brandNameMobile}`}>DayMate</h1>
+            )}
+
+            <button
+              type="button"
+              className={`${styles.hamburger} ${menuOpen ? styles.hamburgerActive : ''}`}
+              onClick={() => setMenuOpen(prev => !prev)}
+              aria-label={menuOpen ? '關閉選單' : '開啟選單'}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-navigation"
+            >
+              <span className={styles.hamburgerLine} />
+              <span className={styles.hamburgerLine} />
+              <span className={styles.hamburgerLine} />
+            </button>
+          </div>
 
           {/* 行動版：導航連結列表（扁平直接呈現所有頁面按鈕） */}
           {isMobile && (

@@ -12,6 +12,8 @@
   --modal-exit-ease: cubic-bezier(0.4, 0, 1, 1);
   --modal-enter-offset: 28px;
   --modal-enter-scale: 0.96;
+  --modal-exit-offset: 14px;
+  --modal-exit-scale: 0.97;
 
   position: fixed;
   inset: 0;
@@ -144,7 +146,7 @@
 
   to {
     opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.97);
+    transform: translate3d(0, var(--modal-exit-offset), 0) scale(var(--modal-exit-scale));
   }
 }
 
@@ -221,25 +223,76 @@
   }
 }
 
-@media (max-width: 640px) {
+/*
+ * 手機：所有彈窗都改成從底部滑上來的抽屜。
+ * 拇指搆得到標題列與按鈕，也能往下拖關閉，跟原生 App 的操作一致。
+ */
+@media (max-width: 767px) {
   .overlay {
-    padding: 0.5rem;
+    --modal-enter-offset: 100%;
+    --modal-enter-scale: 1;
+    --modal-exit-offset: 100%;
+    --modal-exit-scale: 1;
+
+    align-items: flex-end;
+    padding: 0;
   }
 
-  .dialog {
-    width: 96%;
-    max-height: calc(100dvh - 1rem);
-    padding: 0.85rem;
+  /* 疊兩次 class：.glass 的圓角與邊框同權重，打包後先後不固定 */
+  .dialog.dialog {
+    width: 100%;
+    max-width: 100% !important;
+    max-height: calc(100dvh - var(--safe-top) - 20px);
+    padding: 0 1rem calc(1rem + var(--safe-bottom));
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
   }
 
+  /* 內容的捲軸不佔寬度，左右邊距才會對稱 */
+  .dialog > *:not(.header) {
+    overscroll-behavior: contain;
+    scrollbar-gutter: auto;
+    scrollbar-width: none;
+  }
+
+  .dialog > *:not(.header)::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 整條標題列都是拖曳區，上緣的短橫線是提示 */
   .header {
-    margin-bottom: 0.65rem;
-    padding-bottom: 0.5rem;
+    position: relative;
     gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    padding: 1.15rem 0 0.5rem;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .header::before {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background-color: var(--line-strong);
+    content: '';
+    transform: translateX(-50%);
   }
 
   .title {
+    overflow: hidden;
     font-size: 1.1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .closeButton {
+    width: 44px;
+    height: 44px;
+    margin-right: -0.6rem;
+    font-size: 1.15rem;
   }
 }
 

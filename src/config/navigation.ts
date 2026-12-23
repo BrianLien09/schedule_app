@@ -38,3 +38,20 @@ export const FINANCE_LINKS: NavLinkItem[] = [
 export function isFinancePath(pathname: string): boolean {
   return FINANCE_LINKS.some((link) => pathname.startsWith(link.href));
 }
+
+/** 手機頂部列的頁名；比對前綴，網址帶參數或結尾斜線時也對得到 */
+const PAGE_TITLES: Array<{ prefix: string; title: string }> = [
+  { prefix: '/schedule/school', title: '學校課表' },
+  { prefix: '/schedule/work', title: '行程月曆' },
+  { prefix: '/schedule/overview', title: '整合週視圖' },
+  { prefix: SALARY_LINK.href, title: SALARY_LINK.label },
+  { prefix: '/tools/allowance', title: '生活費' },
+  ...FINANCE_LINKS.map(({ href, label }) => ({ prefix: href, title: label })),
+  { prefix: '/games', title: '遊戲攻略' },
+  { prefix: '/login', title: '登入' },
+];
+
+/** 取得目前頁面的名稱；首頁與未知路徑回傳 null，由呼叫端顯示品牌字 */
+export function getPageTitle(pathname: string): string | null {
+  return PAGE_TITLES.find(({ prefix }) => pathname.startsWith(prefix))?.title ?? null;
+}

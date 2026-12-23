@@ -11,6 +11,8 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useBackToClose } from '@/hooks/useBackToClose';
+import { useSheetDrag } from '@/hooks/useSheetDrag';
 import styles from './Modal.module.css';
 
 // 取 Modal.module.css 裡最長的離場時間（桌面 --modal-exit-duration），
@@ -120,9 +122,15 @@ export default function Modal({
       closeTimerRef.current = null;
       setIsClosing(false);
       restoreFocus();
+      // 儲存中的表單會拒絕關閉，把拖曳留下的位移歸零，抽屜才會回到原位
+      if (dialogRef.current) dialogRef.current.style.translate = '';
       onClose();
     }, MODAL_EXIT_DURATION);
   }, [clearCloseTimer, isClosing, isOpen, onClose, restoreFocus]);
+
+  // 手機：返回鍵先關彈窗，標題列可以往下拖曳關閉
+  useBackToClose(isOpen, requestClose);
+  const dragHandlers = useSheetDrag(dialogRef, requestClose);
 
   // 開啟時保存觸發元素並把焦點移入 Modal；外部關閉時也還原焦點。
   useEffect(() => {
@@ -225,7 +233,7 @@ export default function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <div className={styles.header}>
+        <div className={styles.header} {...dragHandlers}>
           <h2 id={titleId} className={styles.title}>{title}</h2>
           <div className={styles.headerActions}>
             {headerExtra}

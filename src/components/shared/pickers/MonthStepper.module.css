@@ -81,8 +81,43 @@
   }
 }
 
+.shortLabel {
+  display: none;
+}
+
+/* 手機：箭頭放大到好按的尺寸 */
+@media (max-width: 767px) {
+  .arrow {
+    width: 40px;
+    height: 40px;
+  }
+
+  .compact {
+    gap: 0;
+    padding: 2px;
+  }
+
+  .compact .label {
+    min-width: 4.4rem;
+    padding: 0;
+  }
+
+  .compact .longLabel {
+    display: none;
+  }
+
+  .compact .shortLabel {
+    display: inline;
+  }
+
+  .compact .today {
+    min-height: 36px;
+    padding: 0 0.6rem;
+  }
+}
+
 @media (max-width: 480px) {
-  .label {
+  .stepper:not(.compact) .label {
     min-width: 6.5rem;
     font-size: 0.85rem;
   }

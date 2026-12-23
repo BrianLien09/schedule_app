@@ -3,18 +3,7 @@
  * 從底部滑上來的卡片：上面是金額與分類，下面是數字鍵盤，拇指不用離開下半部就能記完一筆。
  */
 
-/* ========== 抽屜外框 ========== */
-
-/*
- * 疊兩次 class 提高權重：Modal 自己的 .dialog 規則跟這裡同權重，
- * 打包後兩份 CSS 的先後不固定，不加權重偶爾會被蓋回置中彈窗。
- */
-.sheet.sheet {
-  /* 在 overlay 的 flex 裡把自己推到最底，看起來像從底部長出來的抽屜 */
-  margin-top: auto;
-  --modal-enter-offset: 64px;
-  --modal-enter-scale: 1;
-}
+/* 抽屜外框（貼底、把手、拖曳關閉）由共用的 Modal 處理，這裡只管內容 */
 
 .body {
   display: flex;
@@ -465,15 +454,6 @@
   .categoryChip,
   .categoryChipActive .categoryIcon {
     animation: none;
-  }
-}
-
-/* ========== 手機版 ========== */
-
-@media (max-width: 640px) {
-  /* Modal 手機版預設 96% 寬，抽屜貼滿比較像原生 App 的底部面板 */
-  .sheet.sheet {
-    width: 100%;
   }
 }
 

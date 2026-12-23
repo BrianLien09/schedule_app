@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import { useAuth } from '@/context/AuthContext';
 import { FINANCE_LINKS, SALARY_LINK, isFinancePath } from '@/config/navigation';
+import { useBackToClose } from '@/hooks/useBackToClose';
 import { useDismissOnOutside } from '@/hooks/useDismissOnOutside';
 import { EASE_OUT, SPRING_SNAPPY } from '@/lib/motion';
 import { BriefcaseIcon, CalendarIcon, GamepadIcon, SchoolIcon, WalletIcon } from '../shared/Icons';
@@ -45,6 +46,7 @@ export default function BottomNav() {
 
   // ========== 財務選單開關 ==========
   useDismissOnOutside(wrapRef, financeOpen, () => setFinanceOpen(false));
+  useBackToClose(financeOpen, () => setFinanceOpen(false));
 
   // 換頁後收起來
   useEffect(() => {

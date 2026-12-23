@@ -394,3 +394,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 手機：緊湊版也要有好按的高度 */
+@media (max-width: 767px) {
+  .segmentedCompact .segment {
+    min-height: 40px;
+  }
+}

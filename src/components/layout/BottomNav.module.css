@@ -19,7 +19,7 @@
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     gap: 2px;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 8px calc(5px + var(--safe-bottom));
     background-color: var(--glass-bg);
     border-top: 1px solid var(--glass-border);
     box-shadow: 0 -8px 24px rgba(92, 74, 54, 0.08);
@@ -75,7 +75,7 @@
   .sheet {
     position: fixed;
     right: 12px;
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    bottom: calc(var(--bottom-nav-space) + 12px);
     left: 12px;
     z-index: var(--z-navbar);
     display: grid;
@@ -132,6 +132,13 @@
     border-radius: 12px;
     background-color: rgba(184, 126, 107, 0.14);
     color: var(--color-primary);
+  }
+}
+
+/* 鍵盤跳出來時畫面剩不到一半高，導覽列先讓位給輸入框 */
+@media (max-width: 767px) and (max-height: 480px) {
+  .wrap {
+    display: none;
   }
 }
 

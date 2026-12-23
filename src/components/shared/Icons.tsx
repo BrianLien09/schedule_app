@@ -426,3 +426,36 @@ export const StarIcon = (props: IconProps) => (
     <path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z" fill="currentColor" />
   </StrokeIcon>
 );
+
+/** 「更多」：三個點，收納次要操作 */
+export const MoreIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <circle cx="5" cy="12" r="1" />
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+  </StrokeIcon>
+);
+
+export const DownloadIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="M12 3v12" />
+    <path d="m7 10 5 5 5-5" />
+    <path d="M4 20h16" />
+  </StrokeIcon>
+);
+
+export const UploadIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="M12 15V3" />
+    <path d="m7 8 5-5 5 5" />
+    <path d="M4 20h16" />
+  </StrokeIcon>
+);
+
+export const PrinterIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="M7 8V3h10v5" />
+    <path d="M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3" />
+    <path d="M7 14h10v7H7z" />
+  </StrokeIcon>
+);

@@ -109,7 +109,8 @@
 /* RWD：手機上全寬居中 */
 @media (max-width: 640px) {
   .container {
-    top: var(--spacing-md);
+    /* 從頂部列下方滑出來，不蓋住頁名與狀態列 */
+    top: calc(var(--safe-top) + var(--app-bar-height) + 8px);
     right: var(--spacing-md);
     left: var(--spacing-md);
     max-width: none;

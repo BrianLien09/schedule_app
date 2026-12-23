@@ -32,6 +32,15 @@
   --z-navbar: 1000;
   --z-modal: 2000;
   --z-toast: 3000;
+
+  /* ===== App 外框尺寸 =====
+     頂部列、底部導覽列、浮動按鈕共用同一組數值，改一個地方就不會互相遮擋 */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-bar-height: 52px;
+  --bottom-nav-height: 64px;
+  /* 底部導覽列實際佔用的高度（含手勢列安全區） */
+  --bottom-nav-space: calc(var(--bottom-nav-height) + var(--safe-bottom));
 }
 
 /* ===== Woven & Weft 織物質感大地色系 (風格 B) ===== */
@@ -129,11 +138,14 @@ a {
     background-color var(--dur-base) ease;
 }
 
-.glass:hover {
-  background: var(--glass-bg-hover);
-  border-color: var(--glass-border-hover);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
+/* 只給有滑鼠的裝置：手指點過會殘留 hover，整張卡會卡在浮起來的樣子 */
+@media (hover: hover) {
+  .glass:hover {
+    background: var(--glass-bg-hover);
+    border-color: var(--glass-border-hover);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
 }
 
 .container {
@@ -171,10 +183,12 @@ a {
   box-shadow: 0 4px 12px rgba(139, 121, 101, 0.12);
 }
 
-.btn:hover {
-  background: var(--color-primary-hover); /* #a66a58 */
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--color-primary-hover); /* #a66a58 */
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
 }
 
 .btn:active {
@@ -196,11 +210,13 @@ a {
   cursor: default;
 }
 
-.card:hover {
-  transform: translateY(-2px);
-  background: var(--glass-bg-hover);
-  border-color: var(--glass-border-hover);
-  box-shadow: var(--glass-shadow-hover);
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-2px);
+    background: var(--glass-bg-hover);
+    border-color: var(--glass-border-hover);
+    box-shadow: var(--glass-shadow-hover);
+  }
 }
 
 /* ===== Navigation 樣式 ===== */
@@ -554,9 +570,89 @@ textarea:focus-visible,
   }
 }
 
-/* 手機有底部導覽列：預留空間，避免內容被遮住 */
+/* ===== 手機：App 手感 ===== */
 @media (max-width: 767px) {
+  /* 小螢幕把大間距縮一級，卡片內距與區塊間距一起變緊，不用逐頁改 */
+  :root {
+    --spacing-lg: 1rem;
+    --spacing-xl: 1.5rem;
+    --spacing-2xl: 2rem;
+  }
+
   body {
-    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    /* 底部導覽列＋一點呼吸空間，最後一塊內容才不會被遮住 */
+    padding-bottom: calc(var(--bottom-nav-space) + 12px);
+    /* iOS 橫放或系統字級變大時，不要自己放大文字 */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  .site-main,
+  .site-main:has(> .page-transition-compact) {
+    padding-top: 12px;
+  }
+
+  /* 整頁的捲軸在手機上只是佔位置，捲動位置靠手感就知道 */
+  html {
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 換頁要像切分頁一樣俐落，桌面的 450ms 在手機上會覺得慢半拍 */
+  .page-transition {
+    animation-duration: 200ms;
+  }
+
+  /*
+   * 按鈕與連結：去掉瀏覽器的灰色點擊底、取消雙擊縮放的延遲，
+   * 長按也不會跳出文字選取；一般內容文字仍然可以選取複製。
+   */
+  a,
+  button,
+  summary,
+  label,
+  [role='button'],
+  [role='tab'] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  button,
+  nav,
+  [role='button'],
+  [role='tab'] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /*
+   * 輸入框小於 16px 時 iOS 會自動把整頁放大。
+   * 用 !important 是因為各模組的表單都有自己的字級，這條要當全站的最低保證。
+   */
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* 捲動定位時避開貼頂的頂部列 */
+  html {
+    scroll-padding-top: calc(var(--safe-top) + var(--app-bar-height) + 12px);
+  }
+
+  /* 頂部列已經有頁名，頁面裡重複的大標題在手機上收起來 */
+  .hide-on-mobile {
+    display: none !important;
+  }
+}
+
+/* 裝到主畫面後：關掉下拉重新整理與邊緣回彈（資料是即時同步，不需要重整） */
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
   }
 }

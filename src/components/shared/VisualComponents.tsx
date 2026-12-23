@@ -1,4 +1,5 @@
 // 統計卡片與視覺化元件
+import styles from './VisualComponents.module.css';
 
 interface StatCardProps {
   icon: React.ReactNode;
@@ -9,38 +10,11 @@ interface StatCardProps {
 }
 
 export const StatCard = ({ icon, label, value, subtext, color }: StatCardProps) => (
-  <div 
-    className="glass card" 
-    style={{ 
-      padding: 'var(--spacing-md)', 
-      textAlign: 'center',
-      borderTop: `3px solid ${color}`,
-      transition: 'all 300ms ease',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center'
-    }}
-  >
-    <div style={{ 
-      color: color, 
-      marginBottom: 'var(--spacing-sm)',
-      display: 'flex',
-      justifyContent: 'center'
-    }}>
-      {icon}
-    </div>
-    <div style={{ fontSize: '1rem', color: 'var(--muted)', marginBottom: 'var(--spacing-xs)', fontWeight: 'bold' }}>
-      {label}
-    </div>
-    <div style={{ fontSize: '2.5rem', fontWeight: 'bold', marginBottom: 'var(--spacing-xs)', color: 'var(--foreground)' }}>
-      {value}
-    </div>
-    {subtext && (
-      <div style={{ fontSize: '0.9rem', color: 'var(--foreground)', opacity: 0.8 }}>
-        {subtext}
-      </div>
-    )}
+  <div className={`glass card ${styles.statCard}`} style={{ borderTop: `3px solid ${color}` }}>
+    <div className={styles.statIcon} style={{ color }}>{icon}</div>
+    <div className={styles.statLabel}>{label}</div>
+    <div className={styles.statValue}>{value}</div>
+    {subtext && <div className={styles.statSubtext}>{subtext}</div>}
   </div>
 );
 

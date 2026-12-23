@@ -34,6 +34,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  // 內容延伸到瀏海與手勢列底下，CSS 的 env(safe-area-inset-*) 才拿得到真正的數值
+  viewportFit: 'cover',
+  // Android 跳出鍵盤時縮小版面而不是蓋上去，底部抽屜的輸入框才不會被鍵盤遮住
+  interactiveWidget: 'resizes-content',
   themeColor: '#e6e2d8',
 };
 

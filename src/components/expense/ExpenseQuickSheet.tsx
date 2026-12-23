@@ -65,7 +65,7 @@ export default function ExpenseQuickSheet({
   const draft = useExpenseDraft({ accounts, settings, defaultDate, records });
 
   return (
-    <Modal isOpen onClose={onClose} title="記一筆" maxWidth="560px" className={styles.sheet}>
+    <Modal isOpen onClose={onClose} title="記一筆" maxWidth="560px">
       <ModalContent render={(requestClose) => (
         <QuickSheetBody
           draft={draft}

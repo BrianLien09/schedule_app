@@ -1,5 +1,9 @@
 /* ===== 漢堡按鈕 ===== */
-.navbar {
+/* 疊兩次 class：.glass 自己有 position: relative，權重要比它高 */
+.navbar.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
   margin: 0 var(--spacing-md) var(--spacing-md);
   padding: var(--spacing-sm);
   box-sizing: border-box;
@@ -16,6 +20,29 @@
   transform: translateY(calc(-100% - 1rem));
   opacity: 0;
   pointer-events: none;
+}
+
+/* ===== 桌面三欄 ===== */
+.desktopOnly {
+  min-width: 0;
+}
+
+.brandLink {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-left: -0.75rem;
+}
+
+.desktopUser {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* 手機頂部列：桌面版不顯示 */
+.appBar {
+  display: none;
 }
 
 /* ===== 品牌名稱 ===== */
@@ -362,5 +389,97 @@
 
   .overlay {
     animation: none;
+  }
+}
+
+/* ===== 手機：貼頂的 App 頂部列 ===== */
+@media (max-width: 767px) {
+  .desktopOnly {
+    display: none;
+  }
+
+  /*
+   * 疊兩次 class 提高權重，蓋過 .glass 的卡片外觀。
+   * 底色跟 theme-color 一樣，裝成 App 後狀態列和頂部列會連成一片。
+   */
+  .navbar.navbar {
+    margin: 0;
+    padding: var(--safe-top) 0 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-subtle);
+    border-radius: 0;
+    background-color: var(--bg-base);
+    box-shadow: none;
+    transform: none;
+  }
+
+  .appBar {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    width: 100%;
+    height: var(--app-bar-height);
+  }
+
+  .appBarHome {
+    display: flex;
+    align-items: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  .appBarAvatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .appBarTitle,
+  .brandNameMobile {
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    animation: titleIn var(--dur-base) var(--ease-out);
+  }
+
+  .appBarTitle {
+    font-size: 1.05rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .brandNameMobile {
+    /* 草寫字的筆畫會超出行高，留一點空間才不會被 overflow 切到 */
+    padding-block: 0.3rem;
+    font-size: 1.7rem;
+  }
+
+  .hamburger {
+    border-color: transparent;
+  }
+
+  .hamburger:active {
+    background-color: rgba(184, 126, 107, 0.14);
+  }
+
+  .mobileMenu {
+    top: calc(100% + 8px);
+  }
+
+  .mobileMenuOpen {
+    max-height: calc(100dvh - var(--safe-top) - var(--app-bar-height) - var(--bottom-nav-space) - 20px);
+  }
+}
+
+@keyframes titleIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConfirm } from '@/context/ConfirmContext';
+import { useBackToClose } from '@/hooks/useBackToClose';
 import styles from './ConfirmDialog.module.css';
 
 const CONFIRM_EXIT_DURATION = 220;
@@ -90,6 +91,9 @@ export default function ConfirmDialog() {
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [requestResponse, state.isOpen]);
+
+  // Android 返回鍵等同取消
+  useBackToClose(state.isOpen, () => requestResponse(false));
 
   // 開啟時鎖定 body 滾動
   useEffect(() => {
