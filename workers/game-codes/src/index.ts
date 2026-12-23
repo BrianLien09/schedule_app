@@ -1,4 +1,6 @@
 import { parseBahamutCodes, type BahamutCodeList } from './bahamut';
+import { parseHoyoVersion, readAnnouncements } from './hoyoAnnouncements';
+import { parseHoyoCodes } from './hoyoCodes';
 import { findVersionPages, parseVersionEvents, type VersionEventList } from './versionEvents';
 
 export interface Env {
@@ -23,13 +25,21 @@ function taipeiToday(): string {
   return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-async function fetchHtml(url: string): Promise<string> {
+async function fetchSource(url: string, accept: string): Promise<Response> {
   const response = await fetch(url, {
-    headers: { Accept: 'text/html', 'User-Agent': 'game-codes-worker/1.0' },
+    headers: { Accept: accept, 'User-Agent': 'game-codes-worker/1.0' },
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`${new URL(url).hostname} 回應 ${response.status}`);
-  return response.text();
+  return response;
+}
+
+async function fetchHtml(url: string): Promise<string> {
+  return (await fetchSource(url, 'text/html')).text();
+}
+
+async function fetchJson(url: string): Promise<unknown> {
+  return (await fetchSource(url, 'application/json')).json();
 }
 
 async function loadBahamutCodes(sourceUrl: string): Promise<Payload> {
@@ -52,10 +62,27 @@ async function loadVersionEvents(homeUrl: string): Promise<Payload> {
   return upcoming;
 }
 
+/** 遊戲內公告畫面用的公開 API；region 指定台港澳服，時間才會是台灣時間 */
+const HSR_ANNOUNCEMENTS = 'https://sg-hkrpg-api.hoyoverse.com/common/hkrpg_global/announcement/api/getAnnContent'
+  + '?game=hkrpg&game_biz=hkrpg_global&bundle_id=hkrpg_global&platform=pc&region=prod_official_cht&level=70&channel_id=1&lang=zh-tw';
+
+async function loadHsrEvents(): Promise<Payload> {
+  const version = parseHoyoVersion(readAnnouncements(await fetchJson(HSR_ANNOUNCEMENTS)));
+  // API 回的是 JSON，給人看的連結改放官網的公告列表
+  return { ...version, sourceUrl: 'https://hsr.hoyoverse.com/zh-tw/news', fetchedAt: new Date().toISOString() };
+}
+
+async function loadHsrCodes(): Promise<Payload> {
+  const list = parseHoyoCodes(await fetchJson('https://hoyo-codes.seria.moe/codes?game=hkrpg'));
+  return { ...list, sourceUrl: 'https://hoyo-codes.seria.moe', fetchedAt: new Date().toISOString() };
+}
+
 /** 只開放清單內的路徑，避免變成任意網址的代理 */
 const ROUTES: Record<string, () => Promise<Payload>> = {
   '/codes/reverse-1999': () => loadBahamutCodes('https://forum.gamer.com.tw/C.php?bsn=75028&snA=2034'),
   '/events/reverse-1999': () => loadVersionEvents('https://re1999.movergames.com/index.html'),
+  '/codes/hsr': loadHsrCodes,
+  '/events/hsr': loadHsrEvents,
 };
 
 // ========== 記憶體快取 ==========

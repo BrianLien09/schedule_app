@@ -15,6 +15,8 @@ export interface VersionEvent {
   startsOn: string;
   /** 結束時間（台灣時間），例如 2027-01-28T04:59 */
   endsAt: string;
+  /** 沒有確切結束日時，公告上的原文，例如「5.0版本結束前」 */
+  endsLabel?: string;
   /** 徵集才有：機率提升的六星角色 */
   featured: string;
 }
