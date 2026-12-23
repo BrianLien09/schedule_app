@@ -125,7 +125,7 @@ export default function VersionTimeline({ remote, profile, guides, now, onRetry 
           ))}
           {today !== null && (
             <m.span
-              className={styles.today}
+              className={`${styles.today} ${today < 6 ? styles.todayStart : today > 94 ? styles.todayEnd : ''}`}
               style={{ left: `${today}%` }}
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -146,7 +146,13 @@ export default function VersionTimeline({ remote, profile, guides, now, onRetry 
                     {kind === 'banner' && <Portrait key={coverOf(row.featured)} name={row.featured || title} coverUrl={coverOf(row.featured)} />}
                     <span className={styles.text}>
                       <strong>{title}</strong>
-                      {(row.featured || type) && <small>{[row.featured, type].filter(Boolean).join('，')}</small>}
+                      {(row.featured || type) && (
+                        <small>
+                          {/* 分成兩段，放不下時從逗號後面換行，不會剩一個字掉到下一行 */}
+                          {row.featured && <span>{row.featured}{type && '，'}</span>}
+                          {type && <span>{type}</span>}
+                        </small>
+                      )}
                     </span>
                   </span>
                   <span className={styles.track} title={`${monthDay(row.startsOn)} 到 ${row.endsLabel ?? `${monthDay(row.endsAt)} ${row.endsAt.slice(11)}`}`}>

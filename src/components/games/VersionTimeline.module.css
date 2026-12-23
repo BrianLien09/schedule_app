@@ -231,6 +231,10 @@
   line-height: 1.45;
 }
 
+.text small > span {
+  display: inline-block;
+}
+
 /* ===== 長條 ===== */
 .track {
   position: relative;
@@ -341,6 +345,15 @@
     border-left: 0;
   }
 
+  /* 版本剛開始或快結束時，標籤往內靠，不要貼到面板邊緣 */
+  .todayStart > span {
+    transform: translateX(-0.5rem);
+  }
+
+  .todayEnd > span {
+    transform: translateX(calc(-100% + 0.5rem));
+  }
+
   .notch {
     position: absolute;
     top: -3px;
@@ -366,6 +379,36 @@
 }
 
 @media (max-width: 640px) {
+  .section {
+    gap: 0.9rem;
+  }
+
+  .label {
+    gap: 0.65rem;
+  }
+
+  .portrait,
+  .portrait img {
+    width: 44px;
+    height: 44px;
+  }
+
+  .portrait {
+    border-radius: 12px;
+  }
+
+  .text strong {
+    font-size: 1rem;
+  }
+
+  .text small {
+    font-size: 0.78rem;
+  }
+
+  .countdown strong {
+    font-size: 1.45rem;
+  }
+
   .kinds {
     width: 100%;
   }

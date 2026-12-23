@@ -87,7 +87,16 @@
 @media (max-width: 640px) {
   .bar {
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.4rem;
+    padding: 0.4rem;
+    border-radius: 16px;
+  }
+
+  /* 判斷結果放到下一行，才不會把輸入框擠到看不見字 */
+  .hint {
+    flex-basis: 100%;
+    order: 1;
+    text-align: center;
   }
 
   .input {
@@ -95,7 +104,14 @@
   }
 
   .pasteButton {
-    justify-content: center;
-    width: 100%;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0 1rem;
+    border-radius: 12px;
+    font-size: 0.95rem;
+  }
+
+  .wideOnly {
+    display: none;
   }
 }

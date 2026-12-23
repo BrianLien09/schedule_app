@@ -323,6 +323,22 @@ export const BankIcon = (props: IconProps) => (
   </StrokeIcon>
 );
 
+// 標註失效：圓圈加斜線
+export const BanIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m5.7 5.7 12.6 12.6" />
+  </StrokeIcon>
+);
+
+// 恢復：往左繞回去的箭頭
+export const RestoreIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+  </StrokeIcon>
+);
+
 // 重新整理報價：繞一圈的箭頭
 export const RefreshIcon = (props: IconProps) => (
   <StrokeIcon {...props}>

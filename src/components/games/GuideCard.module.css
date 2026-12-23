@@ -126,7 +126,9 @@
     padding: 0.75rem 0.8rem 0.9rem;
   }
 
+  /* 半寬卡片一行只有七八個字，放寬到三行，長標題才不會被截斷 */
   .title {
-    font-size: 1.02rem;
+    font-size: 0.95rem;
+    -webkit-line-clamp: 3;
   }
 }

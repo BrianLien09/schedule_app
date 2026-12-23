@@ -139,6 +139,45 @@
     gap: 1.25rem;
   }
 
+  .header {
+    gap: 0.75rem;
+  }
+
+  /* 縮小印章與字級，兩個遊戲和新增鈕剛好排進一行，更多遊戲才需要左右滑 */
+  .games {
+    width: 100%;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 14px;
+  }
+
+  .game {
+    flex-grow: 1;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    padding: 0 0.4rem 0 0.3rem;
+    border-radius: 11px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .seal {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+  }
+
+  .addGame {
+    width: 44px;
+    height: 44px;
+  }
+
+  .seed {
+    padding: 1.25rem;
+  }
+
   .sections {
     gap: 2.25rem;
   }

@@ -190,7 +190,7 @@ export default function SmartPasteBar({ today, paused, onDetect }: SmartPasteBar
         onClick={text.trim() ? undefined : () => void pasteFromClipboard()}
       >
         <ClipboardPasteIcon size={20} />
-        {text.trim() ? '新增' : '貼上剪貼簿'}
+        {text.trim() ? '新增' : <span>貼上<span className={styles.wideOnly}>剪貼簿</span></span>}
       </m.button>
     </form>
   );

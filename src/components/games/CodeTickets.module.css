@@ -133,10 +133,14 @@
   font-size: 1.3rem;
   font-weight: 900;
   letter-spacing: 0.02em;
-  line-height: 1.35;
+  /* 固定行高，字縮小時票券高度才會一致 */
+  line-height: 1.75rem;
   overflow-wrap: anywhere;
-  /* 留給右上角的編輯鈕，長的兌換碼寧可換行也不要疊在圖示上 */
-  padding-right: 1.75rem;
+  white-space: nowrap;
+  /* 留給右上角的編輯鈕；字級由 useFitText 縮小，縮到底才會換行 */
+  margin-right: 1.75rem;
+  /* 跟上方的期限拉開一點，才不會擠在一起 */
+  margin-top: 0.4rem;
 }
 
 .meta {
@@ -163,39 +167,35 @@
   color: var(--color-primary-hover);
 }
 
-/* 確認日期在左、標註按鈕在右；可點範圍 44px，看得到的框比較小，票券才不會變厚 */
+/* 確認日期在左、標註按鈕在右；可點範圍維持 44px */
 .footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   min-height: 44px;
+  /* 44px 的可點範圍上下本來就有空白，往上收一點抵銷期限的間距，票券不會變高 */
+  margin-top: -0.3rem;
 }
 
 .mark {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  /* 往右推一點，跟上方的編輯圖示對齊 */
+  margin-right: -0.5rem;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background-color: transparent;
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 700;
+  color: var(--muted-dark);
   cursor: pointer;
+  transition: color var(--dur-base) ease;
 }
 
-.mark span {
-  padding: 0 0.6rem;
-  border: 1px solid var(--field-line-strong);
-  border-radius: 8px;
-  line-height: 28px;
-  transition: border-color var(--dur-base) ease, color var(--dur-base) ease;
-}
-
-.mark:hover:not(:disabled) span {
-  border-color: var(--color-primary-hover);
+.mark:hover:not(:disabled) {
   color: #8b5140;
 }
 
@@ -287,9 +287,107 @@
   display: grid;
 }
 
-/* 手機票券比較窄，字小一點讓 13 碼左右的兌換碼維持一行 */
-@media (max-width: 480px) {
+/* ===== 手機：票券改成兩行的矮版，寬度不變 ===== */
+@media (max-width: 640px) {
+  .section {
+    gap: 0.9rem;
+  }
+
+  /* 標題和按鈕同一行，來源說明自己一整行才不會折斷 */
+  .header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem 1rem;
+  }
+
+  .header > div:first-child {
+    display: contents;
+  }
+
+  .source {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-top: 0;
+    font-size: 0.84rem;
+  }
+
+  .grid {
+    gap: 0.6rem;
+  }
+
+  .ticket {
+    grid-template-columns: minmax(0, 1fr) 56px;
+    min-height: 68px;
+  }
+
+  /* 第一行兌換碼、第二行期限與說明，兩顆圖示靠右跨兩行 */
+  .ticketBody {
+    display: grid;
+    grid-template-areas:
+      'code code edit mark'
+      'deadline meta edit mark';
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-content: center;
+    align-items: center;
+    row-gap: 0.15rem;
+    padding: 0.6rem 0.35rem 0.6rem 1rem;
+  }
+
+  .footer {
+    display: contents;
+  }
+
   .code {
-    font-size: 1.12rem;
+    grid-area: code;
+    min-width: 0;
+    margin: 0;
+    font-size: 1.15rem;
+    line-height: 1.6rem;
+  }
+
+  .deadline {
+    grid-area: deadline;
+    margin-right: 0.5rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .meta {
+    grid-area: meta;
+    overflow: hidden;
+    font-size: 0.78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 一行放不下兩種說明，有獎勵或備註時就先看那個 */
+  .note + .confirmed {
+    display: none;
+  }
+
+  .edit {
+    position: static;
+    grid-area: edit;
+  }
+
+  .mark {
+    grid-area: mark;
+    margin: 0 0 0 -0.4rem;
+  }
+
+  /* 票根只留圖示，按鈕名稱仍由 aria-label 念出來 */
+  .stubText {
+    display: none;
+  }
+
+  .stamp {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  .expired {
+    gap: 0.6rem;
   }
 }

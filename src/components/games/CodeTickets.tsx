@@ -5,9 +5,10 @@ import { AnimatePresence, m } from 'motion/react';
 import type { RemoteCodeList } from '@/data/gameCodes';
 import type { GameProfile } from '@/data/gameProfiles';
 import { useToast } from '@/context/ToastContext';
+import { useFitText } from '@/hooks/useFitText';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { RemoteState } from '@/hooks/useRemoteList';
-import { CheckIcon, ChevronDownIcon, CopyIcon, ExternalLinkIcon, PencilIcon, PlusIcon, RefreshIcon } from '@/components/shared/Icons';
+import { BanIcon, CheckIcon, ChevronDownIcon, CopyIcon, ExternalLinkIcon, PencilIcon, PlusIcon, RefreshIcon, RestoreIcon } from '@/components/shared/Icons';
 import { EASE_OUT, SPRING_SOFT, listItem, staggerContainer } from '@/lib/motion';
 import { deadlineLabel, shortDate, type CodeView } from '@/utils/gameCodes';
 import styles from './CodeTickets.module.css';
@@ -24,6 +25,12 @@ interface CodeTicketsProps {
   onEdit: (code: CodeView) => void;
   /** 標註失效；invalid 傳 false 恢復可用 */
   onMark: (code: CodeView, invalid: boolean) => Promise<void>;
+}
+
+/** 兌換碼本體，太長時自動縮小字級維持一行 */
+function CodeText({ code }: { code: string }) {
+  const ref = useFitText<HTMLElement>(code);
+  return <strong ref={ref} className={styles.code}>{code}</strong>;
 }
 
 /** 兌換碼票券區：每組碼是一張票，複製後票根會撕開，代表自己已經拿去兌換 */
@@ -70,10 +77,14 @@ export default function CodeTickets({ gameId, profile, codes, remote, canEdit, o
       <m.li key={view.key} layout variants={listItem} className={`${styles.ticket} ${isExpired ? styles.ticketExpired : ''}`}>
         <div className={styles.ticketBody}>
           <span className={`${styles.deadline} ${view.status === 'soon' ? styles.deadlineSoon : ''}`}>{deadlineLabel(view)}</span>
-          <strong className={styles.code}>{view.code}</strong>
+          <CodeText code={view.code} />
           <div className={styles.footer}>
             <span className={styles.meta}>
-              {[view.note, view.confirmedOn && `${shortDate(view.confirmedOn)} 確認有效`].filter(Boolean).join('・') || (view.fromRemote ? '獎勵未註明' : '手動新增')}
+              {view.note && <span className={styles.note}>{view.note}</span>}
+              {view.confirmedOn && (
+                <span className={styles.confirmed}>{view.note && '・'}{shortDate(view.confirmedOn)} 確認有效</span>
+              )}
+              {!view.note && !view.confirmedOn && (view.fromRemote ? '獎勵未註明' : '手動新增')}
             </span>
             {/* 期限已過的票會自動歸類，不需要再標註；手動標註的才能恢復 */}
             {canEdit && (!isExpired || (view.invalid && view.manual)) && (
@@ -81,10 +92,11 @@ export default function CodeTickets({ gameId, profile, codes, remote, canEdit, o
                 type="button"
                 className={styles.mark}
                 aria-label={`${view.code} ${isExpired ? '恢復可用' : '標註已失效'}`}
+                title={isExpired ? '恢復可用' : '標註已失效'}
                 disabled={markingKey !== ''}
                 onClick={() => void mark(view, !isExpired)}
               >
-                <span>{isExpired ? '恢復' : '已失效'}</span>
+                {isExpired ? <RestoreIcon size={18} /> : <BanIcon size={18} />}
               </button>
             )}
           </div>
@@ -111,7 +123,7 @@ export default function CodeTickets({ gameId, profile, codes, remote, canEdit, o
                 onClick={() => restore(view)}
               >
                 <CheckIcon size={16} />
-                已複製
+                <span className={styles.stubText}>已複製</span>
               </m.button>
             ) : (
               <m.button
@@ -127,7 +139,7 @@ export default function CodeTickets({ gameId, profile, codes, remote, canEdit, o
                 onClick={() => void copy(view)}
               >
                 <CopyIcon size={20} />
-                複製
+                <span className={styles.stubText}>複製</span>
               </m.button>
             )}
           </AnimatePresence>
