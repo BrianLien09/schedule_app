@@ -1,7 +1,10 @@
 'use client';
 
 import type { Dispatch, SetStateAction } from 'react';
+import { createPortal } from 'react-dom';
 import { type AllowanceRecord } from '@/data/allowance';
+import { CloseIcon } from '@/components/shared/Icons';
+import { useBackToClose } from '@/hooks/useBackToClose';
 import styles from './AllowanceManager.module.css';
 
 type AllowanceDraft = Omit<AllowanceRecord, 'id' | 'timestamp'>;
@@ -46,15 +49,22 @@ export default function AllowanceRecordDialogs({
   setEditingRecord,
   setCurrentRecord,
 }: AllowanceRecordDialogsProps) {
-  return (
+  // 手機按返回鍵先關彈窗；儲存中不關，避免以為沒送出
+  useBackToClose(showEditModal && !submittingAction, onCloseEdit);
+  useBackToClose(showAddModal && !submittingAction, onCloseAdd);
+
+  if (typeof document === 'undefined') return null;
+
+  // 掛到 body：留在頁面容器裡的話，z-index 再高也會被底部導覽列蓋住
+  return createPortal(
     <>
       {showEditModal && editingRecord && (
         <div className={styles.modalOverlay} onClick={onCloseEdit}>
           <div className={`glass ${styles.modal}`} onClick={(event) => event.stopPropagation()}>
             <div className={styles.modalHeader}>
               <h2 className={styles.modalTitle}>編輯記錄</h2>
-              <button className={styles.closeButton} onClick={onCloseEdit}>
-                ✕
+              <button type="button" aria-label="關閉" className={styles.closeButton} onClick={onCloseEdit}>
+                <CloseIcon size={18} />
               </button>
             </div>
 
@@ -178,8 +188,8 @@ export default function AllowanceRecordDialogs({
           <div className={`glass ${styles.modal}`} onClick={(event) => event.stopPropagation()}>
             <div className={styles.modalHeader}>
               <h2 className={styles.modalTitle}>新增記錄</h2>
-              <button className={styles.closeButton} onClick={onCloseAdd}>
-                ✕
+              <button type="button" aria-label="關閉" className={styles.closeButton} onClick={onCloseAdd}>
+                <CloseIcon size={18} />
               </button>
             </div>
 
@@ -307,6 +317,7 @@ export default function AllowanceRecordDialogs({
           </div>
         </div>
       )}
-    </>
+    </>,
+    document.body
   );
 }

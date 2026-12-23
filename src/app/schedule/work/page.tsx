@@ -430,7 +430,7 @@ export default function WorkSchedulePage() {
     try {
       const count = await syncAllWorkShiftsToFamilyWeb(monthPrefix);
       if (count > 0) {
-        toast.success(`🎉 已將 ${year}年${month}月共 ${count} 筆打工班表同步至家庭月曆！`);
+        toast.success(`已將 ${year}年${month}月共 ${count} 筆打工班表同步至家庭月曆！`);
       } else {
         toast.info(`${year}年${month}月目前尚無排班資料。`);
       }

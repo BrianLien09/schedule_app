@@ -49,7 +49,7 @@ export default function HomeOverview({ courses, shifts, events, notes, now, load
     <div className={styles.page}>
       <DataReadError message={loadError} />
       <header className={`${styles.header} page-section-enter`}>
-        <div><p className={styles.eyebrow}>{now.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' })}</p><h1>日常總覽</h1></div>
+        <div><p className={styles.eyebrow}>{now.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' })}</p><h1 className="hide-on-mobile">日常總覽</h1></div>
         <Link className={styles.primaryLink} href="/schedule/overview"><CalendarIcon size={18} />整合週視圖</Link>
       </header>
 

@@ -10,6 +10,7 @@ import {
   calculateKongBalance,
   generateCopyText,
 } from '@/data/allowance';
+import { BankIcon, CreditCardIcon, PlusIcon, WalletIcon } from '@/components/shared/Icons';
 import { StatCard } from '@/components/shared/VisualComponents';
 import { LoadingSpinner } from '@/components/shared/Loading';
 import AllowanceRecordList from './AllowanceRecordList';
@@ -388,13 +389,13 @@ export default function AllowanceManager() {
       <DataReadError message={loadError} />
       {/* 標題與新增按鈕 */}
       <div className={`${styles.header} page-section-enter`}>
-        <h1 className={styles.title}>💰 生活費記錄</h1>
+        <h1 className={`hide-on-mobile ${styles.title}`}>生活費記錄</h1>
         {canEdit && (
           <button
             className={`${styles.btn} ${styles.btnPrimary} ${styles.addButton}`}
             onClick={handleOpenAddModal}
           >
-            ➕ 新增記錄
+            <PlusIcon size={18} />新增記錄
           </button>
         )}
       </div>
@@ -426,7 +427,7 @@ export default function AllowanceManager() {
       {filteredRecords.length > 0 && (
         <div className={`${styles.statsGrid} page-section-enter page-section-enter-delay-2`}>
           <StatCard
-            icon={<span style={{ fontSize: '2rem' }}>💰</span>}
+            icon={<WalletIcon size={32} />}
             label={filterMonth ? "本月累計" : "累計收入"}
             value={`${stats.totalDeposit.toLocaleString()}`}
             subtext={
@@ -437,14 +438,14 @@ export default function AllowanceManager() {
             color="var(--color-primary)"
           />
           <StatCard
-            icon={<span style={{ fontSize: '2rem' }}>💳</span>}
+            icon={<CreditCardIcon size={32} />}
             label="帳簿餘額"
             value={`${stats.currentBookBalance.toLocaleString()}`}
             subtext="當前總額"
             color="var(--color-accent)"
           />
           <StatCard
-            icon={<span style={{ fontSize: '2rem' }}>🏦</span>}
+            icon={<BankIcon size={32} />}
             label="小呆餘額"
             value={`${stats.currentXiaoBalance.toLocaleString()}`}
             subtext="可用金額"

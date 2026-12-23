@@ -224,7 +224,7 @@ export default function AssetManager() {
       <DataReadError message={stocks.loadError} />
 
       <header className={`${styles.pageHeader} page-section-enter`}>
-        <h1 className={styles.pageTitle}>資產</h1>
+        <h1 className={`hide-on-mobile ${styles.pageTitle}`}>資產</h1>
         {canEdit && (
           <div className={assetStyles.headerActions}>
             <m.button

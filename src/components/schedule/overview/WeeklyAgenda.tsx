@@ -34,7 +34,7 @@ export default function WeeklyAgenda({ courses, shifts, events, notes, now, load
   const isLoading = loading || ((filter === 'all' || filter === 'tasks') && notesLoading);
 
   return <div className={styles.page}>
-    <header className={`${styles.header} page-section-enter`}><div className={styles.headingGroup}><span className={styles.headerIcon} aria-hidden="true"><AgendaIcon kind="event" size={24} /></span><div><p className={styles.eyebrow}>{start.getFullYear()} 年</p><h1>整合週視圖</h1></div></div><Link className={styles.backLink} href="/">返回總覽</Link></header>
+    <header className={`hide-on-mobile ${styles.header} page-section-enter`}><div className={styles.headingGroup}><span className={styles.headerIcon} aria-hidden="true"><AgendaIcon kind="event" size={24} /></span><div><p className={styles.eyebrow}>{start.getFullYear()} 年</p><h1>整合週視圖</h1></div></div><Link className={styles.backLink} href="/">返回總覽</Link></header>
     <section className={`${styles.workspace} page-section-enter page-section-enter-delay-1`}>
       <div className={styles.toolbar}>
         <div className={styles.weekNav}>

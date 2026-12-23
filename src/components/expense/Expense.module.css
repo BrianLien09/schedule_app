@@ -990,8 +990,20 @@
  */
 @media (max-width: 767px) {
   .container {
-    /* 底部導覽列＋浮動按鈕的高度，最後一筆明細才不會被按鈕蓋住 */
-    padding-bottom: calc(150px + env(safe-area-inset-bottom));
+    /* 外層版面已經有左右邊距，這裡歸零，卡片才能跟其他頁面一樣寬 */
+    padding: 0;
+    /* body 已經留了底部導覽列的高度，這裡只補浮動按鈕的，最後一筆明細才不會被蓋住 */
+    padding-bottom: 72px;
+  }
+
+  /* 頁名收進頂部列後，剩下的操作撐滿整列 */
+  .pageHeader {
+    margin-bottom: 12px;
+  }
+
+  .pageHeader > :last-child {
+    justify-content: space-between;
+    width: 100%;
   }
 
   .quickPanel {
@@ -1000,7 +1012,7 @@
 
   .fab {
     position: fixed;
-    bottom: calc(78px + env(safe-area-inset-bottom));
+    bottom: calc(var(--bottom-nav-space) + 14px);
     left: 50%;
     z-index: 990;
     display: inline-flex;

@@ -216,7 +216,7 @@ export default function GameGuideBoard({ games, guides, codes, canEdit, actions 
   return (
     <m.div className={styles.board} variants={staggerContainer} initial="hidden" animate="show">
       <m.header className={styles.header} variants={riseIn}>
-        <h1 className={styles.title}>遊戲攻略</h1>
+        <h1 className={`hide-on-mobile ${styles.title}`}>遊戲攻略</h1>
         <div className={styles.games} role="group" aria-label="選擇遊戲">
           {games.map((item) => {
             const active = item.id === game.id;

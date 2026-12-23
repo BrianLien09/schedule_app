@@ -12,6 +12,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { LoadingSpinner } from '@/components/shared/Loading';
 import { brandFont } from '@/lib/brandFont';
+import { RefreshIcon, ShieldIcon, UsersIcon } from '@/components/shared/Icons';
 import styles from './login.module.css';
 
 export default function LoginPage() {
@@ -83,15 +84,15 @@ export default function LoginPage() {
 
           <div className={styles.features}>
             <div className={styles.feature}>
-              <span className={styles.featureIcon}>☁️</span>
+              <span className={styles.featureIcon}><RefreshIcon size={24} /></span>
               <span>雲端同步</span>
             </div>
             <div className={styles.feature}>
-              <span className={styles.featureIcon}>🔒</span>
+              <span className={styles.featureIcon}><ShieldIcon size={24} /></span>
               <span>資料加密</span>
             </div>
             <div className={styles.feature}>
-              <span className={styles.featureIcon}>📱</span>
+              <span className={styles.featureIcon}><UsersIcon size={24} /></span>
               <span>跨裝置存取</span>
             </div>
           </div>

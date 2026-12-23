@@ -66,3 +66,55 @@ a.title:hover { color: var(--color-primary-hover); text-decoration: underline; }
   .weekNav button, .filters button { font-size: 0.875rem; }
 }
 @media (prefers-reduced-motion: reduce) { .weekGrid { animation: none; } .page button, .page a { transition: none; } .page button:active, .backLink:active { transform: none; } }
+
+/* ===== 手機：週切換與類型篩選各佔一列 ===== */
+@media (max-width: 767px) {
+  .page {
+    padding-bottom: 0;
+  }
+
+  .workspace {
+    padding: 16px;
+  }
+
+  .toolbar {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .weekNav,
+  .filters {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .weekNav h2 {
+    order: -1;
+    flex: 1;
+    width: auto;
+    padding: 0;
+    font-size: 1rem;
+  }
+
+  .weekNav button,
+  .filters button {
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .filters button {
+    flex: 1 1 auto;
+  }
+
+  .dayPicker {
+    margin-bottom: 14px;
+  }
+
+  .item {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 4px 12px;
+    padding: 12px 0;
+  }
+}

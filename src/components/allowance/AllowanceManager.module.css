@@ -732,7 +732,9 @@
   }
 
   .statsGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
   }
 
   .formGrid {
@@ -770,5 +772,139 @@
     bottom: 1rem;
     right: 1rem;
     left: 1rem;
+  }
+}
+
+/* 新增按鈕與複製按鈕的圖示對齊 */
+.addButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.emptyStateIcon {
+  display: flex;
+  justify-content: center;
+}
+
+/* ===== 手機：篩選一列、記錄卡壓縮、彈窗貼底 ===== */
+@media (max-width: 767px) {
+  .container {
+    padding: 0;
+  }
+
+  .header {
+    margin-bottom: 0.75rem;
+  }
+
+  .addButton {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .filterSection {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .filterLabel {
+    display: none;
+  }
+
+  .filterButtons {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+
+  .filterBtn,
+  .monthPicker {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 0.6rem;
+    white-space: nowrap;
+  }
+
+  .monthPicker {
+    flex: 1;
+  }
+
+  .recordsList {
+    gap: 0.75rem;
+  }
+
+  .recordCard {
+    padding: 0.85rem 1rem;
+  }
+
+  .recordHeader {
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .recordDate {
+    font-size: 1.05rem;
+  }
+
+  .copyButton,
+  .btnEdit,
+  .btnDelete {
+    min-height: 40px;
+  }
+
+  .amountSection {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+
+  .amountLabel {
+    margin-bottom: 0;
+  }
+
+  .balanceGrid {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .balanceItem {
+    padding: 0.4rem 0.5rem;
+    border-width: 1px;
+  }
+
+  .balanceLabel {
+    margin-bottom: 0;
+  }
+
+  .balanceValue {
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .recordActions {
+    margin-top: 0.5rem;
+  }
+
+  .modalOverlay {
+    align-items: flex-end;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: none;
+    padding: 1rem 1rem calc(1rem + var(--safe-bottom));
+    border-radius: 22px 22px 0 0;
+    overscroll-behavior: contain;
+  }
+
+  .closeButton {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
   }
 }

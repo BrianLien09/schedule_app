@@ -1,6 +1,7 @@
 'use client';
 
 import { calculateKongBalance, formatDateForCopy, type AllowanceRecord } from '@/data/allowance';
+import { CopyIcon, ReceiptIcon } from '@/components/shared/Icons';
 import AllowanceSourceTypeBadge from './AllowanceSourceTypeBadge';
 import styles from './AllowanceManager.module.css';
 
@@ -36,7 +37,7 @@ export default function AllowanceRecordList({
     return (
       <div className="glass card page-section-enter page-section-enter-delay-3">
         <div className={styles.emptyState}>
-          <div className={styles.emptyStateIcon}>📭</div>
+          <div className={styles.emptyStateIcon}><ReceiptIcon size={48} /></div>
           <div className={styles.emptyStateTitle}>尚無記錄</div>
           <div className={styles.emptyStateSubtitle}>
             {filterMonth ? '此月份沒有任何記錄' : '開始新增你的第一筆生活費記錄吧'}
@@ -67,7 +68,7 @@ export default function AllowanceRecordList({
                 onClick={() => onCopy(record)}
                 title="複製此記錄"
               >
-                📋 複製
+                <CopyIcon size={16} />複製
               </button>
             </div>
 

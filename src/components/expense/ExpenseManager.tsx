@@ -185,7 +185,7 @@ export default function ExpenseManager() {
       <DataReadError message={loadError} />
 
       <header className={`${styles.pageHeader} page-section-enter`}>
-        <h1 className={styles.pageTitle}>記帳</h1>
+        <h1 className={`hide-on-mobile ${styles.pageTitle}`}>記帳</h1>
         <div className={ledgerStyles.headerActions}>
           <EditorSegmented value={tab} options={TAB_OPTIONS} ariaLabel="切換頁面" size="compact" animated onChange={setTab} />
           <button
