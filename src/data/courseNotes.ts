@@ -25,9 +25,9 @@ export interface CourseNote {
  * 筆記類型顯示名稱映射
  */
 export const NOTE_TYPE_LABELS: Record<NoteType, string> = {
-  note: '📝 筆記',
-  homework: '📚 作業',
-  exam: '📝 考試',
+  note: '筆記',
+  homework: '作業',
+  exam: '考試',
 };
 
 /**

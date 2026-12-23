@@ -12,6 +12,8 @@ import LoginPrompt from '../../../components/shared/LoginPrompt';
 import CourseEditor from '../../../components/schedule/school/CourseEditor';
 import CourseNoteEditor from '../../../components/schedule/school/CourseNoteEditor';
 import CourseNoteList from '../../../components/schedule/school/CourseNoteList';
+import ActionSheet from '../../../components/shared/ActionSheet';
+import { BookIcon, CalendarIcon, MoreIcon, PencilIcon, PlusIcon, SchoolIcon, TrashIcon } from '../../../components/shared/Icons';
 import { LoadingSpinner } from '../../../components/shared/Loading';
 import { exportToICS, CalendarEventItem } from '@/utils/icsExport';
 import { getCourseTimetablePlacement, SCHOOL_PERIODS } from '@/utils/courseTimetable';
@@ -63,6 +65,10 @@ export default function SchoolSchedulePage() {
   const [editorMode, setEditorMode] = useState<'add' | 'edit'>('add');
   const [hoveredCourse, setHoveredCourse] = useState<string | null>(null);
   const [activeCourseId, setActiveCourseId] = useState<string | null>(null);
+
+  // 手機的格子太窄放不下操作鈕，改成點課程從底部叫出選單
+  const [sheetCourse, setSheetCourse] = useState<Course | null>(null);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
   
   // Hook 已依選定學期完成路徑選擇與舊文件的學期補值。
   const filteredCourses = courses;
@@ -101,9 +107,18 @@ export default function SchoolSchedulePage() {
     setIsEditorOpen(true);
   };
 
+  // 點課程：手機開底部選單，桌面維持在格子上展開操作鈕
+  const handleCourseSelect = (course: Course) => {
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      setSheetCourse(course);
+      return;
+    }
+    setActiveCourseId((currentId) => (currentId === course.id ? null : course.id));
+  };
+
   // 處理編輯課程
-  const handleEditCourse = (course: Course, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleEditCourse = (course: Course, e?: React.MouseEvent) => {
+    e?.stopPropagation();
     if (!canEditCourses) {
       toast.warning('您沒有編輯權限');
       return;
@@ -114,8 +129,8 @@ export default function SchoolSchedulePage() {
   };
 
   // 處理刪除課程
-  const handleDeleteCourse = async (course: Course, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleDeleteCourse = async (course: Course, e?: React.MouseEvent) => {
+    e?.stopPropagation();
     if (!canEditCourses) {
       toast.warning('您沒有編輯權限');
       return;
@@ -136,7 +151,7 @@ export default function SchoolSchedulePage() {
     if (editorMode === 'add') {
       // 新增時自動帶入目前選中學期
       await addCourse({ ...course, semester: selectedSemester });
-      toast.success(`✅ 已新增「${course.name}」至 ${SEMESTER_OPTIONS.find(s => s.value === selectedSemester)?.label ?? selectedSemester}`);
+      toast.success(`已新增「${course.name}」至 ${SEMESTER_OPTIONS.find(s => s.value === selectedSemester)?.label ?? selectedSemester}`);
     } else {
       await updateCourse(course.id, course);
     }
@@ -209,37 +224,31 @@ export default function SchoolSchedulePage() {
     }
 
     exportToICS('學校課表', events, 'school_courses.ics');
-    toast.success('🎉 成功匯出學校課表 .ics 行事曆檔！');
+    toast.success('成功匯出學校課表 .ics 行事曆檔！');
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <div className="glass page-section-enter" style={{ padding: '1.5rem', minHeight: '600px' }}>
+      <div className={`glass page-section-enter ${styles.panel}`}>
         <DataReadError message={loadError} />
           <div>
             {/* 標題列：標題 + 學期選擇器 + 功能按鈕 */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '10px' }}>
-              <h2 style={{ fontSize: '1.5rem', margin: 0 }}>
-                📚 學校課表
+            <div className={styles.toolbar}>
+              <h2 className={`hide-on-mobile ${styles.pageTitle}`}>
+                <SchoolIcon size={24} />
+                學校課表
               </h2>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <div className={styles.toolbarActions}>
                 {/* 學期選擇器 */}
                 <select
                   value={selectedSemester}
                   onChange={(e) => setSelectedSemester(e.target.value)}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '8px',
-                    background: '#f0ece1',
-                    color: 'var(--foreground)',
-                    border: '2px dashed rgba(220, 208, 194, 0.8)',
-                    fontSize: '0.9rem',
-                    cursor: 'pointer',
-                  }}
+                  aria-label="選擇學期"
+                  className={styles.semesterSelect}
                 >
                   {SEMESTER_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value} style={{ background: '#f0ece1', color: '#3d3a36' }}>
+                    <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
                   ))}
@@ -248,40 +257,33 @@ export default function SchoolSchedulePage() {
                 {/* 新增課程按鈕 */}
                 {canEditCourses && (
                   <button
+                    type="button"
                     onClick={handleAddCourse}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: '99px',
-                      background: 'var(--color-primary)',
-                      color: '#f0ece1',
-                      border: 'none',
-                      boxShadow: '0 4px 12px rgba(139, 121, 101, 0.15)',
-                      cursor: 'pointer',
-                      fontWeight: 600,
-                      fontSize: '0.85rem',
-                      whiteSpace: 'nowrap',
-                    }}
+                    aria-label="新增課程"
+                    className={styles.addButton}
                   >
-                    ＋ 新增課程
+                    <PlusIcon size={16} />
+                    <span>新增課程</span>
                   </button>
                 )}
 
                 {/* 匯出按鈕 */}
                 <button
+                  type="button"
                   onClick={handleExportICS}
-                  style={{
-                    padding: '8px 16px',
-                    borderRadius: '99px',
-                    background: 'rgba(95, 113, 134, 0.15)',
-                    color: 'var(--color-secondary)',
-                    border: '1px dashed rgba(95, 113, 134, 0.4)',
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                    fontSize: '0.85rem',
-                    whiteSpace: 'nowrap',
-                  }}
+                  className={styles.exportButton}
                 >
-                  📅 匯出行事曆 (.ics)
+                  <CalendarIcon size={16} />
+                  匯出行事曆 (.ics)
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="更多操作"
+                  onClick={() => setIsMoreOpen(true)}
+                  className={styles.moreButton}
+                >
+                  <MoreIcon size={20} />
                 </button>
               </div>
             </div>
@@ -289,7 +291,7 @@ export default function SchoolSchedulePage() {
             {/* 提示訊息 */}
             {canEditCourses && (
               <div className={styles.hint}>
-                💡 滑鼠移到或點選課程，可顯示筆記、編輯與刪除操作
+                滑鼠移到或點選課程，可顯示筆記、編輯與刪除操作
               </div>
             )}
             
@@ -298,12 +300,15 @@ export default function SchoolSchedulePage() {
                 <div className={styles.timetableCorner} />
                 {weekDays.map((day, index) => (
                   <div key={day} className={styles.timetableHeader} style={{ gridColumn: index + 2 }}>
-                    週{day}
+                    <span className={styles.weekPrefix}>週</span>{day}
                   </div>
                 ))}
                 {periods.map((period, index) => (
                   <div key={period.id} className={styles.periodLabel} style={{ gridRow: index + 2 }}>
-                    <div className={styles.periodName}>{period.label}</div>
+                    <div className={styles.periodName}>
+                      <span className={styles.periodLong}>{period.label}</span>
+                      <span className={styles.periodShort}>{index + 1}</span>
+                    </div>
                     <div className={styles.periodTime}>{period.time.replace('-', '\n')}</div>
                   </div>
                 ))}
@@ -334,11 +339,11 @@ export default function SchoolSchedulePage() {
                           setHoveredCourse(null);
                         }
                       }}
-                      onClick={() => setActiveCourseId((currentId) => currentId === course.id ? null : course.id)}
+                      onClick={() => handleCourseSelect(course)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
-                          setActiveCourseId((currentId) => currentId === course.id ? null : course.id);
+                          handleCourseSelect(course);
                         }
                       }}
                       tabIndex={0}
@@ -365,29 +370,17 @@ export default function SchoolSchedulePage() {
                         cursor: canEditCourses ? 'pointer' : 'default',
                       }}
                     >
-                            <div style={{ 
-                              fontWeight: 'bold',
-                              marginBottom: '2px', 
-                              textAlign: 'center', 
-                              lineHeight: '1.2', 
-                              fontSize: '1rem',
-                              textShadow: '0 1px 2px rgba(255,255,255,0.5)'
-                            }}>
+                            <div className={styles.courseName}>
                               {course.name}
                             </div>
-                            <div style={{ 
-                              fontSize: '0.85rem', 
-                              fontWeight: 'bold',
-                              opacity: 0.9,
-                              textShadow: '0 1px 1px rgba(255,255,255,0.4)'
-                            }}>
+                            <div className={styles.courseLocation}>
                               {course.location}
                             </div>
                             
                             {/* 筆記數量標記 */}
                             {getCourseNoteCount(course.id) > 0 && (
                               <div className={styles.noteBadge}>
-                                📝 {getCourseNoteCount(course.id)}
+                                <BookIcon size={11} /> {getCourseNoteCount(course.id)}
                               </div>
                             )}
                             
@@ -401,7 +394,7 @@ export default function SchoolSchedulePage() {
                                   title="筆記"
                                   aria-label={`${course.name} 筆記`}
                                 >
-                                  📝
+                                  <BookIcon size={16} />
                                 </button>
                                 {canEditCourses && (
                                   <>
@@ -442,10 +435,10 @@ export default function SchoolSchedulePage() {
       </div>
 
       {/* 課程筆記區塊 */}
-      <div id="course-notes" className="glass page-section-enter page-section-enter-delay-1" style={{ padding: '1.5rem' }}>
+      <div id="course-notes" className="glass page-section-enter page-section-enter-delay-1" style={{ padding: 'var(--spacing-lg)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <h3 style={{ fontSize: '1.3rem', margin: 0 }}>
-            📝 課程筆記
+            課程筆記
             {visibleNotes.length > 0 && (
               <span style={{ fontSize: '0.9rem', marginLeft: '8px', opacity: 0.7 }}>
                 ({visibleNotes.length})
@@ -477,6 +470,37 @@ export default function SchoolSchedulePage() {
           </>
         )}
       </div>
+
+      {/* 手機：點課程後的資訊與操作 */}
+      {sheetCourse && (
+        <ActionSheet
+          title={sheetCourse.name}
+          onClose={() => setSheetCourse(null)}
+          actions={[
+            { id: 'note', label: '新增筆記', Icon: BookIcon, onSelect: () => handleOpenNoteEditor(sheetCourse) },
+            ...(canEditCourses ? [
+              { id: 'edit', label: '編輯課程', Icon: PencilIcon, onSelect: () => handleEditCourse(sheetCourse) },
+              { id: 'delete', label: '刪除課程', Icon: TrashIcon, danger: true, onSelect: () => void handleDeleteCourse(sheetCourse) },
+            ] : []),
+          ]}
+        >
+          <dl className={styles.sheetSummary}>
+            <div><dt>時間</dt><dd>週{weekDays[sheetCourse.day - 1] ?? ''} {sheetCourse.startTime}–{sheetCourse.endTime}</dd></div>
+            {sheetCourse.location && <div><dt>教室</dt><dd>{sheetCourse.location}</dd></div>}
+            {sheetCourse.teacher && <div><dt>教師</dt><dd>{sheetCourse.teacher}</dd></div>}
+            <div><dt>筆記</dt><dd>{getCourseNoteCount(sheetCourse.id)} 則</dd></div>
+          </dl>
+        </ActionSheet>
+      )}
+
+      {/* 手機：次要操作 */}
+      {isMoreOpen && (
+        <ActionSheet
+          title="學校課表"
+          onClose={() => setIsMoreOpen(false)}
+          actions={[{ id: 'ics', label: '匯出行事曆 (.ics)', Icon: CalendarIcon, onSelect: handleExportICS }]}
+        />
+      )}
 
       {/* 課程編輯器 */}
       <CourseEditor

@@ -12,6 +12,7 @@ import { NOTE_TYPE_LABELS, NOTE_TYPE_COLORS, PRIORITY_COLORS } from '@/data/cour
 import { useConfirm } from '@/context/ConfirmContext';
 import { dateLabel, isTaskOverdue, localDateKey } from '@/utils/agenda';
 import { parseMarkdown, type MarkdownInlineNode } from './markdownRenderer';
+import { BookIcon, CalendarIcon, PencilIcon, TrashIcon } from '@/components/shared/Icons';
 import styles from './CourseNoteList.module.css';
 
 interface CourseNoteListProps {
@@ -106,7 +107,7 @@ export default function CourseNoteList({
   if (notes.length === 0) {
     return (
       <div className={styles.emptyState}>
-        <div className={styles.emptyIcon}>📝</div>
+        <div className={styles.emptyIcon}><BookIcon size={40} /></div>
         <p>還沒有筆記</p>
         <p className={styles.emptyHint}>點擊「新增筆記」開始記錄吧！</p>
       </div>
@@ -185,8 +186,9 @@ export default function CourseNoteList({
                     className={styles.actionButton}
                     onClick={() => onEdit(note)}
                     title="編輯"
+                    aria-label="編輯筆記"
                   >
-                    ✏️
+                    <PencilIcon size={16} />
                   </button>
                   <button
                     className={styles.actionButton}
@@ -202,8 +204,9 @@ export default function CourseNoteList({
                       }
                     }}
                     title="刪除"
+                    aria-label="刪除筆記"
                   >
-                    🗑️
+                    <TrashIcon size={16} />
                   </button>
                 </div>
               </div>
@@ -212,7 +215,7 @@ export default function CourseNoteList({
               <div className={styles.noteMeta}>
                 {note.dueDate && (
                   <span className={`${styles.dueDate} ${isOverdue ? styles.urgent : ''}`}>
-                    📅 {formatDate(note.dueDate)}
+                    <CalendarIcon size={14} /> {formatDate(note.dueDate)}
                   </span>
                 )}
                 {note.priority && (

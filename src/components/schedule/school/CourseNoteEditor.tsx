@@ -11,6 +11,7 @@ import type { CourseNote, NoteType } from '@/data/courseNotes';
 import { NOTE_TYPE_LABELS } from '@/data/courseNotes';
 import { useToast } from '@/context/ToastContext';
 import Modal, { ModalContent } from '../../shared/Modal';
+import { BookIcon } from '@/components/shared/Icons';
 import styles from './CourseNoteEditor.module.css';
 
 interface CourseNoteEditorProps {
@@ -119,7 +120,7 @@ export default function CourseNoteEditor({
       <ModalContent render={(requestClose) => <form onSubmit={(e) => handleSubmit(e, requestClose)} className={styles.editorForm}>
         {/* 課程名稱顯示 */}
         <div className={styles.courseInfo}>
-          📚 {courseName}
+          <BookIcon size={16} /> {courseName}
         </div>
 
         {/* 筆記類型選擇 */}

@@ -1,5 +1,122 @@
 /* School Schedule Page Styles */
 
+.panel {
+  min-height: 600px;
+  padding: 1.5rem;
+}
+
+/* ===== 標題列 ===== */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 1rem;
+}
+
+.pageTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.semesterSelect {
+  padding: 6px 12px;
+  border: 2px dashed rgba(220, 208, 194, 0.8);
+  border-radius: 8px;
+  background-color: #f0ece1;
+  color: var(--foreground);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.semesterSelect option {
+  background-color: #f0ece1;
+  color: #3d3a36;
+}
+
+.addButton,
+.exportButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 8px 16px;
+  border-radius: 99px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.addButton {
+  border: 0;
+  background-color: var(--color-primary);
+  box-shadow: 0 4px 12px rgba(139, 121, 101, 0.15);
+  color: #f0ece1;
+}
+
+.exportButton {
+  border: 1px dashed rgba(95, 113, 134, 0.4);
+  background-color: rgba(95, 113, 134, 0.15);
+  color: var(--color-secondary);
+}
+
+/* 手機才會出現的元素 */
+.moreButton,
+.periodShort {
+  display: none;
+}
+
+/* ===== 課程格文字 ===== */
+.courseName {
+  margin-bottom: 2px;
+  font-size: 1rem;
+  font-weight: bold;
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+}
+
+.courseLocation {
+  font-size: 0.85rem;
+  font-weight: bold;
+  opacity: 0.9;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+
+/* ===== 底部選單裡的課程摘要 ===== */
+.sheetSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+}
+
+.sheetSummary div {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.sheetSummary dt {
+  flex-shrink: 0;
+  width: 2.5rem;
+  color: var(--muted);
+}
+
+.sheetSummary dd {
+  font-weight: 700;
+}
+
 .hint {
   text-align: center;
   padding: 0.75rem;
@@ -201,29 +318,123 @@
   transform: scale(1.1);
 }
 
-@media (max-width: 768px) {
-  .courseActions {
-    gap: 2px;
+/*
+ * 手機：五天縮進一個畫面
+ * 節次欄只留數字與起訖時間，剩下的寬度五天平分，不用左右滑。
+ */
+@media (max-width: 767px) {
+  .panel {
+    min-height: 0;
+    padding: 0.75rem 0.5rem;
   }
 
-  .noteButton,
-  .editButton,
-  .deleteButton {
-    width: 44px;
-    min-width: 44px;
+  .toolbar {
+    margin-bottom: 0.6rem;
+    padding: 0 0.25rem;
+  }
+
+  .toolbarActions {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  .semesterSelect {
+    flex: 1;
+    min-width: 0;
     height: 44px;
-    font-size: 1rem;
-    touch-action: manipulation;
   }
 
-  .editButton svg,
-  .deleteButton svg {
-    width: 16px;
-    height: 16px;
+  .addButton {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 12px;
+  }
+
+  .addButton span,
+  .exportButton,
+  .hint,
+  .weekPrefix,
+  .periodLong,
+  .courseActions {
+    display: none;
+  }
+
+  .moreButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background-color: transparent;
+    color: var(--foreground);
+    cursor: pointer;
+  }
+
+  .timetableScroll {
+    overflow: hidden;
+    border-radius: 10px;
+  }
+
+  .timetableGrid {
+    grid-template-columns: 34px repeat(5, minmax(0, 1fr));
+    grid-template-rows: 30px repeat(10, 52px);
+    min-width: 0;
+  }
+
+  .periodShort {
+    display: inline;
+    font-size: 0.85rem;
+  }
+
+  .periodTime {
+    font-size: 0.6rem;
+    line-height: 1.15;
+  }
+
+  .courseCell {
+    overflow: hidden;
+  }
+
+  .courseCell:active {
+    filter: brightness(0.94);
+  }
+
+  /* 課名最多三行，教室最多三行，剩下的點開看 */
+  .courseName,
+  .courseLocation {
+    display: -webkit-box;
+    overflow: hidden;
+    width: 100%;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  .courseName {
+    -webkit-line-clamp: 3;
+    font-size: 0.78rem;
+  }
+
+  .courseLocation {
+    -webkit-line-clamp: 3;
+    font-size: 0.68rem;
+    line-height: 1.15;
   }
 
   .noteBadge {
-    font-size: 0.7rem;
-    padding: 1px 6px;
+    top: 2px;
+    left: 2px;
+    padding: 0 4px;
+    font-size: 0.62rem;
+  }
+
+  .toggleButton {
+    min-height: 44px;
   }
 }

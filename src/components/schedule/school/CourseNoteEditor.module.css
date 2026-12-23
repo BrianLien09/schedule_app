@@ -294,3 +294,26 @@
     font-size: 0.9rem;
   }
 }
+
+/* 手機抽屜的標題列要吃 Modal 原本的內距，改由表單讓出自己的，標題才不會貼到螢幕邊 */
+@media (max-width: 767px) {
+  .editorModal {
+    padding: 0 1rem calc(1rem + var(--safe-bottom)) !important;
+  }
+
+  .editorForm {
+    padding: 0;
+    background-color: transparent;
+  }
+
+  .typeButton,
+  .priorityButton,
+  .formActions button {
+    min-height: 44px;
+  }
+
+  .markdownToolbar button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
