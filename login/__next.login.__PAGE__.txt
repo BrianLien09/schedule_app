@@ -1,10 +1,10 @@
 1:"$Sreact.fragment"
 2:I[47257,["/schedule_app/_next/static/chunks/ff1a16fafef87110.js","/schedule_app/_next/static/chunks/fdfcca6638c87bb8.js"],"ClientPageRoot"]
-3:I[94542,["/schedule_app/_next/static/chunks/efcb23e836b2a760.js","/schedule_app/_next/static/chunks/df6fa85cd1c339e6.js","/schedule_app/_next/static/chunks/b52128ed8d600e4d.js","/schedule_app/_next/static/chunks/d19ffe8ca075a6eb.js","/schedule_app/_next/static/chunks/b257609d7fdd51bc.js","/schedule_app/_next/static/chunks/4732968964e7a42b.js"],"default"]
+3:I[94542,["/schedule_app/_next/static/chunks/b7dcc9a8788ee90b.js","/schedule_app/_next/static/chunks/f4a3498dec8bbf06.js","/schedule_app/_next/static/chunks/d82b184ab51cec06.js","/schedule_app/_next/static/chunks/dd66695d44e391e3.js","/schedule_app/_next/static/chunks/b257609d7fdd51bc.js","/schedule_app/_next/static/chunks/96ca0bd3e051140e.js"],"default"]
 6:I[97367,["/schedule_app/_next/static/chunks/ff1a16fafef87110.js","/schedule_app/_next/static/chunks/fdfcca6638c87bb8.js"],"OutletBoundary"]
 7:"$Sreact.suspense"
-:HL["/schedule_app/_next/static/chunks/2eac813a1b725cfc.css","style"]
-0:{"buildId":"iQWvmorSlBazaxokl6m2e","rsc":["$","$1","c",{"children":[["$","$L2",null,{"Component":"$3","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@4","$@5"]}}],[["$","link","0",{"rel":"stylesheet","href":"/schedule_app/_next/static/chunks/2eac813a1b725cfc.css","precedence":"next"}],["$","script","script-0",{"src":"/schedule_app/_next/static/chunks/4732968964e7a42b.js","async":true}]],["$","$L6",null,{"children":["$","$7",null,{"name":"Next.MetadataOutlet","children":"$@8"}]}]]}],"loading":null,"isPartial":false}
+:HL["/schedule_app/_next/static/chunks/c6841586877c436c.css","style"]
+0:{"buildId":"VGpTNLKdfBO9VJaQ8NmKb","rsc":["$","$1","c",{"children":[["$","$L2",null,{"Component":"$3","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@4","$@5"]}}],[["$","link","0",{"rel":"stylesheet","href":"/schedule_app/_next/static/chunks/c6841586877c436c.css","precedence":"next"}],["$","script","script-0",{"src":"/schedule_app/_next/static/chunks/96ca0bd3e051140e.js","async":true}]],["$","$L6",null,{"children":["$","$7",null,{"name":"Next.MetadataOutlet","children":"$@8"}]}]]}],"loading":null,"isPartial":false}
 4:{}
 5:"$0:rsc:props:children:0:props:serverProvidedParams:params"
 8:null
