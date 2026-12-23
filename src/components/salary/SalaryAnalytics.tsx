@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import type { PayBreakdown } from '@/utils/salaryStats';
 import styles from './SalaryAnalytics.module.css';
 
@@ -45,6 +46,10 @@ export default function SalaryAnalytics({
   monthlyStats,
   maxMonthlyPay,
 }: SalaryAnalyticsProps) {
+  // 手機沒有滑鼠提示，改成點長條顯示那個月的數字
+  const [activeMonth, setActiveMonth] = useState<string | null>(null);
+  const activeStat = monthlyStats.find((stat) => stat.month === activeMonth);
+
   return (
     <div className="glass no-print" style={{ padding: 'var(--spacing-lg)', marginBottom: 'var(--spacing-lg)' }}>
       <div style={{
@@ -87,12 +92,7 @@ export default function SalaryAnalytics({
       {showStats && (
         <div className={styles.statsContent}>
           {/* 總覽指標列 */}
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: 'var(--spacing-md)',
-            marginBottom: 'var(--spacing-lg)'
-          }}>
+          <div className={styles.statGrid}>
             <div className={`${styles.statCard} ${styles.statCardHero}`}>
               <div className={styles.statLabel}>實際到帳</div>
               <div className={styles.statValue}>${statsTakeHome.netPay.toLocaleString()}</div>
@@ -165,6 +165,7 @@ export default function SalaryAnalytics({
                   <div
                     key={stat.month}
                     className={styles.chartColumn}
+                    onClick={() => setActiveMonth((current) => (current === stat.month ? null : stat.month))}
                   >
                     <div className={styles.chartPlot}>
                       <div className={styles.chartBarArea}>
@@ -179,7 +180,7 @@ export default function SalaryAnalytics({
 
                         {/* 長條本體 */}
                         <div
-                          className={styles.chartBar}
+                          className={`${styles.chartBar} ${activeMonth === stat.month ? styles.chartBarActive : ''}`}
                           style={{ height: `${barHeight}%` }}
                           title={`${stat.month}: $${stat.totalPay.toLocaleString()} (${stat.totalHours.toFixed(2)}h, ${stat.recordCount}天)`}
                         />
@@ -202,7 +203,16 @@ export default function SalaryAnalytics({
               fontSize: '0.85rem',
               color: 'var(--text-secondary)',
             }}>
-              提示：將游標移動至長條圖上方可查看該月詳細數據。
+              {activeStat ? (
+                <strong key={activeStat.month} className={styles.chartDetail}>
+                  {Number(activeStat.month.split('-')[1])} 月：${activeStat.totalPay.toLocaleString()} · {Number(activeStat.totalHours.toFixed(2))} 小時 · {activeStat.recordCount} 班
+                </strong>
+              ) : (
+                <>
+                  <span className={styles.hintHover}>提示：將游標移動至長條圖上方可查看該月詳細數據。</span>
+                  <span className={styles.hintTouch}>點一下長條，可以看那個月的詳細數據</span>
+                </>
+              )}
             </div>
           </div>
         </div>

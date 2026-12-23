@@ -1,8 +1,10 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { SalaryRecord } from '@/hooks/useSalaryData';
 import { getWorkRoleLabel, type WorkRole } from '@/data/workRoles';
+import ActionSheet from '@/components/shared/ActionSheet';
+import { CopyIcon, PencilIcon, TrashIcon } from '@/components/shared/Icons';
 import styles from './SalaryRecordList.module.css';
 
 const WEEKDAY_SHORT_LABELS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'] as const;
@@ -37,6 +39,7 @@ export default function SalaryRecordTable({
   calculatePay,
   calculateHours,
 }: SalaryRecordTableProps) {
+  const [activeRecord, setActiveRecord] = useState<SalaryRecord | null>(null);
   const sortedRecords = useMemo(
     () => [...filteredRecords].sort((a, b) => {
       const dateCompare = a.date.localeCompare(b.date);
@@ -164,43 +167,44 @@ export default function SalaryRecordTable({
         </table>
       </div>
 
+      {/* 手機清單：一筆兩行，點一下從底部叫出編輯、複製、刪除 */}
       <div className={styles.mobileView}>
-        {sortedRecords.map((record) => {
-          const displayShiftName = getDisplayShiftName(record);
-          const isSelected = selectedRecordIds.has(record.id);
-          const roleLabel = getWorkRoleLabel(record.role, roles, record.roleName);
-          const pay = calculatePay(record);
-          const hours = calculateHours(record);
-          return (
-            <div key={record.id} className={`${styles.mobileCard} ${isSelected ? styles.mobileCardSelected : ''}`}>
-              <div className={styles.mobileCardTop}>
-                <div className={styles.dateBlock}>
-                  <input type="checkbox" checked={isSelected} onChange={() => toggleRecordSelection(record.id)} style={{ width: '18px', height: '18px', cursor: 'pointer' }} />
-                  <span className={styles.dateText}>{record.date}</span>
-                  <span className={styles.weekdayBadge}>({getWeekdayLabel(record.date)})</span>
-                </div>
-                <span className={styles.roleBadge} style={{ color: roleColors[record.role] }}>
-                  {roleLabel} NT$ {record.hourlyRate}/小時
-                </span>
-              </div>
-              <div className={styles.mobileCardBody}>
-                <div className={styles.categoryTag}>{displayShiftName}</div>
-                <div className={styles.timeInfo}>
-                  <span>⏰ {record.startTime} - {record.endTime}</span>
-                  <span className={styles.hoursText}>{hours.toFixed(2)}h</span>
-                </div>
-              </div>
-              <div className={styles.mobileCardFooter}>
-                <span className={styles.payText}>${pay.toLocaleString()}</span>
-                <div className={styles.actionGroup}>
-                  <button type="button" className={`${styles.cardActionBtn} ${styles.editActionBtn}`} onClick={() => onEditRecord(record)}>編輯</button>
-                  <button type="button" className={`${styles.cardActionBtn} ${styles.copyActionBtn}`} onClick={() => onCopyRecord(record)}>複製</button>
-                  <button type="button" className={`${styles.cardActionBtn} ${styles.deleteActionBtn}`} onClick={() => onDeleteRecord(record.id)}>刪除</button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+        <ul className={styles.mobileList}>
+          {sortedRecords.map((record) => {
+            const isSelected = selectedRecordIds.has(record.id);
+            const [, month, day] = record.date.split('-');
+            return (
+              <li key={record.id} className={`${styles.mobileRow} ${isSelected ? styles.mobileRowSelected : ''}`}>
+                <label className={styles.mobileCheck}>
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    aria-label={`選取 ${record.date} ${getDisplayShiftName(record)}`}
+                    onChange={() => toggleRecordSelection(record.id)}
+                  />
+                </label>
+
+                <button type="button" className={styles.mobileMain} onClick={() => setActiveRecord(record)}>
+                  <span className={styles.mobileDate}>
+                    <strong>{Number(month)}/{Number(day)}</strong>
+                    <small>{getWeekdayLabel(record.date)}</small>
+                  </span>
+                  <span className={styles.mobileText}>
+                    <strong>{getDisplayShiftName(record)}</strong>
+                    <small>
+                      {record.startTime}–{record.endTime}
+                      <span style={{ color: roleColors[record.role] }}>{getWorkRoleLabel(record.role, roles, record.roleName)}</span>
+                    </small>
+                  </span>
+                  <span className={styles.mobilePay}>
+                    <strong>${calculatePay(record).toLocaleString()}</strong>
+                    <small>{Number(calculateHours(record).toFixed(2))} 小時</small>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
         <div className={styles.mobileTotalCard}>
           <span>合計 ({filteredRecords.length} 筆記錄)</span>
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
@@ -209,6 +213,25 @@ export default function SalaryRecordTable({
           </div>
         </div>
       </div>
+
+      {activeRecord && (
+        <ActionSheet
+          title={getDisplayShiftName(activeRecord)}
+          onClose={() => setActiveRecord(null)}
+          actions={[
+            { id: 'edit', label: '編輯', Icon: PencilIcon, onSelect: () => onEditRecord(activeRecord) },
+            { id: 'copy', label: '複製到新增表單', Icon: CopyIcon, onSelect: () => onCopyRecord(activeRecord) },
+            { id: 'delete', label: '刪除', Icon: TrashIcon, danger: true, onSelect: () => onDeleteRecord(activeRecord.id) },
+          ]}
+        >
+          <dl className={styles.sheetSummary}>
+            <div><dt>日期</dt><dd>{activeRecord.date}（{getWeekdayLabel(activeRecord.date)}）</dd></div>
+            <div><dt>時間</dt><dd>{activeRecord.startTime}–{activeRecord.endTime}</dd></div>
+            <div><dt>職稱</dt><dd>{getWorkRoleLabel(activeRecord.role, roles, activeRecord.roleName)} · ${activeRecord.hourlyRate}/小時</dd></div>
+            <div><dt>薪資</dt><dd>${calculatePay(activeRecord).toLocaleString()}（{Number(calculateHours(activeRecord).toFixed(2))} 小時）</dd></div>
+          </dl>
+        </ActionSheet>
+      )}
     </>
   );
 }

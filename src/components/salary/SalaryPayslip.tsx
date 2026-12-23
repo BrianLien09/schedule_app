@@ -109,7 +109,7 @@ export default function SalaryPayslip({
           <p className={styles.eyebrow}>PAYSLIP</p>
           <h3 className={styles.title}>月薪資單</h3>
         </div>
-        <MonthStepper value={month} onChange={onMonthChange} ariaLabel="切換薪資月份" />
+        <MonthStepper compact value={month} onChange={onMonthChange} ariaLabel="切換薪資月份" />
         <span className={styles.slot} aria-hidden="true" />
       </header>
 

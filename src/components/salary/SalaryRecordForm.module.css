@@ -12,6 +12,11 @@
   transform: none;
 }
 
+/* 手機專用的展開列，桌面不顯示 */
+.mobileToggle {
+  display: none;
+}
+
 .header {
   display: flex;
   flex-wrap: wrap;
@@ -164,8 +169,64 @@
 @media (max-width: 767px) {
   .cardContainer {
     gap: 0.85rem;
-    padding: 1rem;
+    padding: 0.5rem 1rem 1rem;
     margin-bottom: 1rem;
+  }
+
+  .mobileToggle {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    color: var(--foreground);
+    font-size: 1rem;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .toggleIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background-color: var(--color-primary);
+    color: #fdfcf9;
+  }
+
+  .toggleChevron {
+    display: flex;
+    margin-left: auto;
+    color: var(--muted);
+    transform: rotate(180deg);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  /* 標題已經在展開列上，這裡只留匯入那一列 */
+  .title {
+    display: none;
+  }
+
+  /* 展開時內容依序滑入 */
+  .cardContainer > *:not(.mobileToggle) {
+    animation: formReveal 240ms var(--ease-out) backwards;
+  }
+
+  .collapsed {
+    padding-bottom: 0.5rem;
+  }
+
+  .collapsed > *:not(.mobileToggle) {
+    display: none;
+  }
+
+  .collapsed .toggleChevron {
+    transform: none;
   }
 
   .importGroup {
@@ -232,5 +293,23 @@
 
   .addButton {
     flex-basis: auto;
+  }
+}
+
+@keyframes formReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardContainer > * {
+    animation: none;
   }
 }

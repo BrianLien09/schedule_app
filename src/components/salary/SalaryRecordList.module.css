@@ -57,56 +57,7 @@
   }
 }
 
-/* 行動端單筆紀錄卡片 */
-.mobileCard {
-  background: #f0ece1;
-  border: 2px dashed rgba(220, 208, 194, 0.8);
-  border-radius: 14px;
-  box-shadow: 0 4px 14px rgba(139, 121, 101, 0.08);
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  transition:
-    color var(--dur-base) ease,
-    background-color var(--dur-base) ease,
-    border-color var(--dur-base) ease,
-    box-shadow var(--dur-base) var(--ease-out),
-    opacity var(--dur-base) ease,
-    transform var(--dur-base) var(--ease-out);
-}
-
-.mobileCardSelected {
-  background: rgba(184, 126, 107, 0.12);
-  border-color: var(--color-primary);
-  box-shadow: 0 6px 18px rgba(139, 121, 101, 0.14);
-}
-
-.mobileCardTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.dateBlock {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.dateText {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #3d3a36;
-}
-
-.weekdayBadge {
-  font-size: 0.8rem;
-  color: var(--color-secondary);
-  font-weight: 600;
-}
-
+/* 桌面表格的職位標籤 */
 .roleBadge {
   display: inline-block;
   background-color: color-mix(in srgb, currentColor 18%, transparent);
@@ -123,117 +74,163 @@
   font-size: 0.85rem;
 }
 
-.mobileCardBody {
+/* ===== 工具列與篩選列 ===== */
+.desktopTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.moreButton,
+.selectionBar {
+  display: none;
+}
+
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  padding: var(--spacing-md);
+  border: 2px dashed rgba(220, 208, 194, 0.7);
+  border-radius: 12px;
+  background-color: rgba(220, 208, 194, 0.25);
+}
+
+.filterChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.filterCount {
+  margin-left: auto;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* ===== 手機清單：同一塊底、細線分隔，不再卡片疊卡片 ===== */
+.mobileList {
+  overflow: hidden;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-md);
+  background-color: var(--field-bg);
+  list-style: none;
+}
+
+.mobileRow {
+  display: flex;
+  align-items: stretch;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.mobileRow + .mobileRow {
+  border-top: 1px solid var(--field-line);
+}
+
+.mobileRow:has(.mobileMain:active) {
+  background-color: var(--surface-soft);
+}
+
+.mobileRowSelected {
+  background-color: rgba(184, 126, 107, 0.12);
+}
+
+.mobileCheck {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+}
+
+.mobileCheck input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+}
+
+.mobileMain {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  min-height: 60px;
+  padding: 0.5rem 0.85rem 0.5rem 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobileDate,
+.mobileText,
+.mobilePay {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding-left: 1.8rem; /* 對齊 Checkbox 右方 */
+  gap: 0.1rem;
+  min-width: 0;
 }
 
-.categoryTag {
-  display: inline-block;
-  align-self: flex-start;
-  padding: 0.3rem 0.7rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  background: rgba(184, 126, 107, 0.15);
-  color: var(--color-primary);
-  border: 1px dashed rgba(184, 126, 107, 0.4);
-  white-space: normal;
-  word-break: break-word;
-}
-
-.timeInfo {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.875rem;
-  color: #5f6368;
-  font-weight: 500;
-}
-
-.hoursText {
-  font-weight: 700;
-  color: var(--color-secondary);
-  background: rgba(95, 113, 134, 0.12);
-  padding: 0.1rem 0.4rem;
-  border-radius: 4px;
-}
-
-.mobileCardFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 0.65rem;
-  border-top: 1px dashed rgba(220, 208, 194, 0.7);
-  padding-left: 1.8rem;
-}
-
-.payText {
-  font-size: 1.1rem;
+.mobileMain strong {
+  font-size: 0.95rem;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobileMain small {
+  font-size: 0.76rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.mobileText strong,
+.mobileText small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobileText small span {
+  margin-left: 0.4rem;
+  font-weight: 700;
+}
+
+.mobilePay {
+  align-items: flex-end;
+}
+
+.mobilePay strong {
   color: var(--color-primary);
 }
 
-.actionGroup {
+/* 底部選單裡的單筆摘要 */
+.sheetSummary {
   display: flex;
-  gap: 0.35rem;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.92rem;
 }
 
-.cardActionBtn {
-  padding: 0.3rem 0.6rem;
-  border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition:
-    color var(--dur-base) ease,
-    background-color var(--dur-base) ease,
-    border-color var(--dur-base) ease,
-    box-shadow var(--dur-base) var(--ease-out),
-    opacity var(--dur-base) ease,
-    transform var(--dur-base) var(--ease-out);
+.sheetSummary div {
+  display: flex;
+  gap: 0.75rem;
 }
 
-.editActionBtn {
-  border-color: rgba(95, 113, 134, 0.4);
-  background: rgba(95, 113, 134, 0.12);
-  color: var(--color-secondary);
+.sheetSummary dt {
+  flex-shrink: 0;
+  width: 2.5rem;
+  color: var(--muted);
 }
 
-.copyActionBtn {
-  border-color: rgba(184, 126, 107, 0.4);
-  background: rgba(184, 126, 107, 0.12);
-  color: var(--color-primary);
-}
-
-.deleteActionBtn {
-  border-color: rgba(239, 68, 68, 0.3);
-  background: rgba(239, 68, 68, 0.1);
-  color: #dc2626;
-}
-
-@media (max-width: 768px) {
-  .mobileCardFooter {
-    flex-wrap: wrap;
-    gap: 0.75rem;
-  }
-
-  .actionGroup {
-    flex: 1 1 auto;
-    justify-content: flex-end;
-    gap: 0.5rem;
-  }
-
-  .cardActionBtn {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
-    box-sizing: border-box;
-    touch-action: manipulation;
-  }
+.sheetSummary dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* 行動端底部總計卡片 */
@@ -363,8 +360,8 @@
 
   .recordEditGroup input,
   .recordEditGroup select {
+    min-height: 44px;
     padding: 0.45rem 0.6rem;
-    font-size: 0.9rem;
   }
 
   .recordEditActions {
@@ -375,5 +372,103 @@
   .recordEditActions button {
     padding: 0.6rem 0.5rem;
     font-size: 0.9rem;
+  }
+}
+
+/* ===== 手機：工具列收進底部選單 ===== */
+@media (max-width: 768px) {
+  .desktopTools {
+    display: none;
+  }
+
+  .moreButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -6px -8px -6px 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: transparent;
+    color: var(--foreground);
+    cursor: pointer;
+  }
+
+  .moreButton:active {
+    background-color: var(--surface-soft);
+  }
+
+  /* 篩選列拿掉外框：第一列快捷鍵均分，第二列月份與筆數 */
+  .filterBar {
+    gap: 0.6rem;
+    margin-bottom: 0.75rem;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+  }
+
+  .filterChips {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .filterChips button {
+    flex: 1;
+    min-height: 40px;
+  }
+
+  /* 浮動批次列：貼在底部導覽列上方 */
+  .selectionBar {
+    position: fixed;
+    right: 12px;
+    bottom: calc(var(--bottom-nav-space) + 10px);
+    left: 12px;
+    z-index: 995;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 6px;
+    border-radius: 16px;
+    background-color: var(--foreground);
+    box-shadow: 0 10px 28px rgba(61, 58, 54, 0.32);
+    color: #fdfcf9;
+  }
+
+  .selectionBar strong {
+    flex: 1;
+    font-size: 0.95rem;
+  }
+
+  .selectionBar button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 0.6rem;
+    border: 0;
+    border-radius: 11px;
+    background-color: transparent;
+    color: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .selectionBar button:active {
+    background-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .selectionBar button:disabled {
+    opacity: 0.4;
+  }
+
+  .selectionBar .selectionDelete {
+    color: #f0a596;
+  }
+
+  .mobileTotalCard {
+    margin-top: 0;
+    border: 0;
   }
 }

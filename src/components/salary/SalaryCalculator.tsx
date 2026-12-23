@@ -165,6 +165,8 @@ export default function SalaryCalculator() {
   const [isConfirmingImport, setIsConfirmingImport] = useState(false);
   const [showAllImportRecords, setShowAllImportRecords] = useState(false); 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // 手機的新增表單預設收合，複製記錄時才自動打開
+  const [isFormExpanded, setIsFormExpanded] = useState(false);
 
   const updateFilterMonth = (month: string) => {
     if (batchOperationRef.current) return;
@@ -399,7 +401,15 @@ export default function SalaryCalculator() {
     });
     setWorkHours(record.workHours.toString());
     setActiveTab('records');
+    setIsFormExpanded(true);
     toast.info('已複製記錄到新增表單');
+
+    // 手機的明細在表單下方好幾個畫面，捲回表單才看得到帶入的內容
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      window.setTimeout(() => {
+        document.getElementById('add-record-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
   };
 
   const handleImportFromWorkShifts = () => {
@@ -828,6 +838,8 @@ export default function SalaryCalculator() {
               isAddingRecord={isAddingRecord}
               onImportFromWorkShifts={handleImportFromWorkShifts}
               onApplyTemplate={handleApplyTemplate}
+              isExpanded={isFormExpanded}
+              onToggleExpanded={() => setIsFormExpanded((expanded) => !expanded)}
             />
 
             {/* 明細表格與操作 */}

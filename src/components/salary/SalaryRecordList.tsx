@@ -1,11 +1,17 @@
 'use client';
 
-import React, { RefObject } from 'react';
+import React, { RefObject, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, m } from 'motion/react';
 import type { SalaryRecord } from '@/hooks/useSalaryData';
 import { type RoleType, type WorkRole } from '@/data/workRoles';
 import SalaryRecordDialogs from './SalaryRecordDialogs';
 import SalaryRecordTable from './SalaryRecordTable';
 import MonthStepper from '@/components/shared/pickers/MonthStepper';
+import ActionSheet from '@/components/shared/ActionSheet';
+import { CloseIcon, DownloadIcon, MoreIcon, PencilIcon, PrinterIcon, TrashIcon, UploadIcon } from '@/components/shared/Icons';
+import { SPRING_SOFT } from '@/lib/motion';
+import styles from './SalaryRecordList.module.css';
 
 interface SalaryRecordListProps {
   records: SalaryRecord[];
@@ -128,6 +134,8 @@ export default function SalaryRecordList({
   isDeletingBatch,
   onCancelBatchEdit,
 }: SalaryRecordListProps) {
+  // 手機把列印、匯出、匯入收進底部選單
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
 
   return (
     <fieldset disabled={isSavingBatchEdit || isDeletingBatch} style={{ border: 0, padding: 0, minWidth: 0 }}>
@@ -181,7 +189,11 @@ export default function SalaryRecordList({
           <h3 style={{ fontSize: '1.2rem', fontWeight: '600' }}>
             工作記錄明細
           </h3>
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <button type="button" className={`no-print ${styles.moreButton}`} aria-label="更多操作" onClick={() => setIsMoreOpen(true)}>
+            <MoreIcon size={20} />
+          </button>
+
+          <div className={styles.desktopTools}>
             {selectedRecordIds.size > 0 && (
               <>
                 <button
@@ -296,29 +308,12 @@ export default function SalaryRecordList({
             >
               {isImporting ? '解析中...' : '匯入 Excel'}
             </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.xls"
-              onChange={handleFileSelect}
-              style={{ display: 'none' }}
-            />
           </div>
         </div>
 
         {/* 月份篩選列 */}
-        <div className="no-print" style={{ 
-          display: 'flex', 
-          gap: 'var(--spacing-md)', 
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          marginBottom: 'var(--spacing-md)',
-          padding: 'var(--spacing-md)',
-          background: 'rgba(220, 208, 194, 0.25)',
-          borderRadius: '12px',
-          border: '2px dashed rgba(220, 208, 194, 0.7)',
-        }}>
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <div className={`no-print ${styles.filterBar}`}>
+          <div className={styles.filterChips}>
             {quickFilters.map(filter => (
               <button
                 key={filter.value}
@@ -348,14 +343,9 @@ export default function SalaryRecordList({
           </div>
 
           {/* 月份切換改用箭頭：Safari、Firefox 桌面版不支援原生 month input，會退化成純文字框 */}
-          <MonthStepper value={filterMonth || ''} onChange={updateFilterMonth} ariaLabel="明細月份" />
+          <MonthStepper compact value={filterMonth || ''} onChange={updateFilterMonth} ariaLabel="明細月份" />
 
-          <div style={{ 
-            marginLeft: 'auto',
-            fontSize: '0.9rem',
-            color: 'var(--text-secondary)',
-            fontWeight: '600',
-          }}>
+          <div className={styles.filterCount}>
             顯示：
             <span style={{ color: 'var(--color-primary)', marginLeft: '0.25rem', fontSize: '1.1rem' }}>
               {filteredRecords.length}
@@ -390,6 +380,57 @@ export default function SalaryRecordList({
           />
         )}
       </div>
+
+      <input ref={fileInputRef} type="file" accept=".xlsx,.xls" onChange={handleFileSelect} style={{ display: 'none' }} />
+
+      {/* 手機：次要操作 */}
+      {isMoreOpen && (
+        <ActionSheet
+          title="工作記錄"
+          onClose={() => setIsMoreOpen(false)}
+          actions={[
+            { id: 'excel', label: '匯出 Excel', Icon: DownloadIcon, onSelect: onExportExcel },
+            { id: 'pdf', label: '匯出 PDF', Icon: DownloadIcon, onSelect: onExportPDF },
+            { id: 'print', label: '列印', Icon: PrinterIcon, onSelect: onPrint },
+            { id: 'import', label: isImporting ? '解析中…' : '匯入 Excel', Icon: UploadIcon, onSelect: onImportClick, disabled: isImporting },
+          ]}
+        />
+      )}
+
+      {/*
+        手機：勾選後的批次操作浮在底部導覽列上方，捲到哪都按得到。
+        用 portal 掛到 body，因為外層頁籤的進場動畫帶有 transform，會讓 fixed 失準。
+      */}
+      {typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          {selectedRecordIds.size > 0 && (
+            <m.div
+              key="selection-bar"
+              className={`no-print ${styles.selectionBar}`}
+              role="toolbar"
+              aria-label="批次操作"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 24, transition: { duration: 0.16 } }}
+              transition={SPRING_SOFT}
+            >
+              <button type="button" aria-label="取消選擇" onClick={() => setSelectedRecordIds(new Set())}>
+                <CloseIcon size={18} />
+              </button>
+              <strong>已選 {selectedRecordIds.size} 筆</strong>
+              <button type="button" disabled={selectedRecordIds.size === filteredRecords.length} onClick={toggleSelectAll}>全選</button>
+              <button type="button" disabled={isSavingBatchEdit || isDeletingBatch} aria-label="批次編輯" onClick={onOpenBatchEdit}>
+                <PencilIcon size={18} />
+              </button>
+              <button type="button" disabled={isSavingBatchEdit || isDeletingBatch} aria-label="批次刪除" className={styles.selectionDelete} onClick={onBatchDelete}>
+                <TrashIcon size={18} />
+              </button>
+            </m.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+
       <SalaryRecordDialogs
         showEditModal={showEditModal}
         editingRecord={editingRecord}

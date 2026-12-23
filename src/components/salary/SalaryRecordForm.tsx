@@ -11,7 +11,7 @@ import {
 } from '@/data/workRoles';
 import { calculateWorkHoursFromTimes } from '@/utils/salaryStats';
 import { getAccentColorByName } from '@/utils/todos';
-import { BriefcaseIcon } from '@/components/shared/Icons';
+import { BriefcaseIcon, ChevronDownIcon, PlusIcon } from '@/components/shared/Icons';
 import DatePicker from '@/components/shared/pickers/DatePicker';
 import MonthStepper from '@/components/shared/pickers/MonthStepper';
 import TimeRangePicker, { type DurationPreset, type TimeField } from '@/components/shared/pickers/TimeRangePicker';
@@ -43,6 +43,9 @@ interface SalaryRecordFormProps {
   isAddingRecord: boolean;
   onImportFromWorkShifts: () => void;
   onApplyTemplate: (template: ShiftTemplate) => void;
+  /** 手機上表單是否展開；桌面永遠展開，不受影響 */
+  isExpanded: boolean;
+  onToggleExpanded: () => void;
 }
 
 /**
@@ -61,6 +64,8 @@ export default function SalaryRecordForm({
   isAddingRecord,
   onImportFromWorkShifts,
   onApplyTemplate,
+  isExpanded,
+  onToggleExpanded,
 }: SalaryRecordFormProps) {
   const [activePicker, setActivePicker] = useState<ActivePicker>(null);
   const isTemplateApplied = templates.some((template) => template.name === currentRecord.shiftCategory);
@@ -93,7 +98,14 @@ export default function SalaryRecordForm({
   };
 
   return (
-    <div id="add-record-form" className={`glass no-print ${styles.cardContainer}`}>
+    <div id="add-record-form" className={`glass no-print ${styles.cardContainer} ${isExpanded ? '' : styles.collapsed}`}>
+      {/* 手機：平常只露出這一列，點開才展開表單，明細不會被擠到第三個畫面 */}
+      <button type="button" className={styles.mobileToggle} aria-expanded={isExpanded} onClick={onToggleExpanded}>
+        <span className={styles.toggleIcon}><PlusIcon size={18} /></span>
+        新增工作記錄
+        <span className={styles.toggleChevron}><ChevronDownIcon size={18} /></span>
+      </button>
+
       <div className={styles.header}>
         <h3 className={styles.title}>新增工作記錄</h3>
 

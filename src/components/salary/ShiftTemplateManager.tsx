@@ -4,6 +4,7 @@ import React from 'react';
 import type { ShiftTemplate } from '@/data/shiftTemplates';
 import type { WorkRole } from '@/data/workRoles';
 import { getWorkRoleLabel } from '@/data/workRoles';
+import { ClockIcon, PencilIcon, TrashIcon } from '@/components/shared/Icons';
 import Modal, { ModalContent } from '@/components/shared/Modal';
 import styles from './ShiftTemplateManager.module.css';
 
@@ -233,7 +234,7 @@ export default function ShiftTemplateManager({
                 取消
               </button>
               <button type="submit" disabled={!canEditTemplates} className={styles.submitBtn}>
-                ✓ 更新班別
+                更新班別
               </button>
             </div>
           </form>
@@ -269,7 +270,7 @@ export default function ShiftTemplateManager({
                   {/* 2. 時間、工時與時薪資訊行（上次的精緻小卡片橫排） */}
                   <div className={styles.cardMetaRow}>
                     <span className={styles.timeDisplay}>
-                      🕒 {template.startTime} - {template.endTime}
+                      <ClockIcon size={14} /> {template.startTime} - {template.endTime}
                     </span>
                     <span className={styles.hoursBadge}>
                       {template.workHours ?? '-'}h
@@ -287,7 +288,7 @@ export default function ShiftTemplateManager({
                       disabled={!canEditTemplates}
                       className={styles.editBtn}
                     >
-                      ✏️ 編輯
+                      <PencilIcon size={14} /> 編輯
                     </button>
                     <button
                       type="button"
@@ -295,7 +296,7 @@ export default function ShiftTemplateManager({
                       disabled={!canEditTemplates}
                       className={styles.deleteBtn}
                     >
-                      🗑️ 刪除
+                      <TrashIcon size={14} /> 刪除
                     </button>
                   </div>
                 </div>
