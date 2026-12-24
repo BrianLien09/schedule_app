@@ -1,67 +1,82 @@
 {
-  "generatedFrom": "90bb1b3",
+  "generatedFrom": "2b007dc",
   "versions": [
     {
-      "version": "1.66.0",
+      "version": "1.66.1",
       "date": "2026-12-24",
       "level": "minor",
-      "title": "新增會跟著捲動的時間軸",
+      "title": "開發日誌與問題回報",
       "items": [
         {
           "type": "added",
-          "text": "時間軸動效：往下滑時軸線會漸漸填色，經過的圓點會亮起"
+          "text": "開發日誌：每次更新改了什麼都看得到，可依分類與月份篩選",
+          "version": "1.65.0"
         },
         {
           "type": "added",
-          "text": "卡片漸變：版本卡片滑進畫面時淡入上移"
+          "text": "更新量圖表：用長條圖呈現每個月的新增、改善與修正",
+          "version": "1.65.0"
+        },
+        {
+          "type": "added",
+          "text": "問題回報：分三步填寫，寫一句話就能送出，也能提功能建議",
+          "version": "1.65.0"
+        },
+        {
+          "type": "added",
+          "text": "處理進度：回報頁會即時顯示處理狀態與說明",
+          "version": "1.65.0"
         },
         {
           "type": "improved",
-          "text": "版本資訊：電腦版移到左欄並停在畫面上方，看長內容也知道是哪一版"
+          "text": "導覽列：桌面與手機選單都加上日誌和回報入口",
+          "version": "1.65.0"
+        },
+        {
+          "type": "added",
+          "text": "時間軸動效：往下滑時軸線會漸漸填色，經過的圓點會亮起",
+          "version": "1.66.0"
+        },
+        {
+          "type": "added",
+          "text": "卡片漸變：版本卡片滑進畫面時淡入上移",
+          "version": "1.66.0"
+        },
+        {
+          "type": "improved",
+          "text": "版本資訊：電腦版移到左欄並停在畫面上方，看長內容也知道是哪一版",
+          "version": "1.66.0"
         },
         {
           "type": "fixed",
-          "text": "軸線位置：線與圓點中心對齊，不再偏左"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "90bb1b3",
-          "subject": "feat(changelog): 新增會跟著捲動的時間軸"
-        }
-      ]
-    },
-    {
-      "version": "1.65.0",
-      "date": "2026-12-24",
-      "level": "minor",
-      "title": "新增開發日誌與問題回報",
-      "items": [
-        {
-          "type": "added",
-          "text": "開發日誌：每次更新改了什麼都看得到，可依分類與月份篩選"
+          "text": "軸線位置：線與圓點中心對齊，不再偏左",
+          "version": "1.66.0"
         },
         {
           "type": "added",
-          "text": "更新量圖表：用長條圖呈現每個月的新增、改善與修正"
+          "text": "自動合併：同一天做同一塊功能的更新會收在同一張卡片"
         },
         {
           "type": "added",
-          "text": "問題回報：分三步填寫，寫一句話就能送出，也能提功能建議"
-        },
-        {
-          "type": "added",
-          "text": "處理進度：回報頁會即時顯示處理狀態與說明"
+          "text": "展開更新：內容較多的版本先顯示重點，按一下再看其餘項目"
         },
         {
           "type": "improved",
-          "text": "導覽列：桌面與手機選單都加上日誌和回報入口"
+          "text": "版本數量：過去的零碎小版本也合併整理，從 121 版減為 71 版"
         }
       ],
       "commits": [
         {
           "hash": "94a541d",
           "subject": "feat(feedback): 新增開發日誌與問題回報"
+        },
+        {
+          "hash": "90bb1b3",
+          "subject": "feat(changelog): 新增會跟著捲動的時間軸"
+        },
+        {
+          "hash": "2b007dc",
+          "subject": "feat(changelog): 合併同一天的相關更新"
         }
       ]
     },
@@ -90,9 +105,19 @@
     {
       "version": "1.63.1",
       "date": "2026-12-24",
-      "level": "patch",
-      "title": "小幅改進與修正",
+      "level": "minor",
+      "title": "加快開啟速度與本機快取",
       "items": [
+        {
+          "type": "improved",
+          "text": "開啟速度：靜態檔優先讀取快取，頁面維持網路優先",
+          "version": "1.62.0"
+        },
+        {
+          "type": "added",
+          "text": "圖示捷徑：長按可直達記帳、行程月曆與薪資計算",
+          "version": "1.62.0"
+        },
         {
           "type": "fixed",
           "text": "離線快取：更新時只清除 DayMate 自己的舊快取，不影響同網域的其他網站"
@@ -136,6 +161,10 @@
       ],
       "commits": [
         {
+          "hash": "c1b49fa",
+          "subject": "feat(pwa): 加快開啟速度並新增圖示捷徑"
+        },
+        {
           "hash": "9595252",
           "subject": "fix(pwa): 避免清掉同網域其他網站的快取"
         },
@@ -161,8 +190,88 @@
       "version": "1.63.0",
       "date": "2026-12-24",
       "level": "minor",
-      "title": "重構手機底部導覽為液態玻璃",
+      "title": "手機版全面改版",
       "items": [
+        {
+          "type": "added",
+          "text": "頂部列：手機改為貼頂窄列並顯示目前頁名",
+          "version": "1.59.0"
+        },
+        {
+          "type": "added",
+          "text": "底部抽屜：彈窗從底部滑出，可往下拖曳或按返回鍵關閉",
+          "version": "1.59.0"
+        },
+        {
+          "type": "added",
+          "text": "操作選單：次要操作收進底部選單",
+          "version": "1.59.0"
+        },
+        {
+          "type": "improved",
+          "text": "安全區：導覽列、浮動按鈕與通知不再互相遮擋",
+          "version": "1.59.0"
+        },
+        {
+          "type": "improved",
+          "text": "月薪資單：以實際到帳為主角，加大留白並收斂次要資訊",
+          "version": "1.60.0"
+        },
+        {
+          "type": "improved",
+          "text": "工作明細：改為兩行清單，點一筆可編輯、複製或刪除",
+          "version": "1.60.0"
+        },
+        {
+          "type": "added",
+          "text": "批次操作：勾選後浮在底部導覽列上方",
+          "version": "1.60.0"
+        },
+        {
+          "type": "improved",
+          "text": "新增表單：平常收成一列，複製記錄時自動展開",
+          "version": "1.60.0"
+        },
+        {
+          "type": "improved",
+          "text": "統計趨勢：點長條可查看該月數據",
+          "version": "1.60.0"
+        },
+        {
+          "type": "improved",
+          "text": "手機課表：五天平分寬度，不用左右滑動",
+          "version": "1.61.0"
+        },
+        {
+          "type": "added",
+          "text": "課程選單：點課程可查看資訊、記筆記、編輯與刪除",
+          "version": "1.61.0"
+        },
+        {
+          "type": "improved",
+          "text": "圖示：課表與筆記的 emoji 改用 SVG",
+          "version": "1.61.0"
+        },
+        {
+          "type": "improved",
+          "text": "首頁：行程、待辦與班次壓縮成清單，減少捲動",
+          "version": "1.61.1"
+        },
+        {
+          "type": "improved",
+          "text": "週視圖：週切換與類型篩選各收成一列",
+          "version": "1.61.1"
+        },
+        {
+          "type": "improved",
+          "text": "生活費：統計並排、記錄卡壓縮，彈窗貼齊底部",
+          "version": "1.61.1"
+        },
+        {
+          "type": "improved",
+          "text": "財務與遊戲：隱藏重複頁名，統一左右邊距",
+          "version": "1.61.1"
+        },
         {
           "type": "added",
           "text": "液態玻璃分頁列：切換時底板化成透明鏡片滑到新分頁，圖示各有專屬動畫"
@@ -178,150 +287,24 @@
       ],
       "commits": [
         {
-          "hash": "90ad3a1",
-          "subject": "feat(nav): 重構手機底部導覽為液態玻璃"
-        }
-      ]
-    },
-    {
-      "version": "1.62.0",
-      "date": "2026-12-24",
-      "level": "minor",
-      "title": "加快開啟速度並新增圖示捷徑",
-      "items": [
-        {
-          "type": "improved",
-          "text": "開啟速度：靜態檔優先讀取快取，頁面維持網路優先"
+          "hash": "b0f4ffd",
+          "subject": "feat(mobile): 改善手機外框與底部抽屜"
         },
-        {
-          "type": "added",
-          "text": "圖示捷徑：長按可直達記帳、行程月曆與薪資計算"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "c1b49fa",
-          "subject": "feat(pwa): 加快開啟速度並新增圖示捷徑"
-        }
-      ]
-    },
-    {
-      "version": "1.61.1",
-      "date": "2026-12-24",
-      "level": "patch",
-      "title": "調整其餘頁面的手機排版",
-      "items": [
-        {
-          "type": "improved",
-          "text": "首頁：行程、待辦與班次壓縮成清單，減少捲動"
-        },
-        {
-          "type": "improved",
-          "text": "週視圖：週切換與類型篩選各收成一列"
-        },
-        {
-          "type": "improved",
-          "text": "生活費：統計並排、記錄卡壓縮，彈窗貼齊底部"
-        },
-        {
-          "type": "improved",
-          "text": "財務與遊戲：隱藏重複頁名，統一左右邊距"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "8045be8",
-          "subject": "style(ui): 調整其餘頁面的手機排版"
-        }
-      ]
-    },
-    {
-      "version": "1.61.0",
-      "date": "2026-12-24",
-      "level": "minor",
-      "title": "課表五天縮進手機一個畫面",
-      "items": [
-        {
-          "type": "improved",
-          "text": "手機課表：五天平分寬度，不用左右滑動"
-        },
-        {
-          "type": "added",
-          "text": "課程選單：點課程可查看資訊、記筆記、編輯與刪除"
-        },
-        {
-          "type": "improved",
-          "text": "圖示：課表與筆記的 emoji 改用 SVG"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "d42c94a",
-          "subject": "feat(school): 課表五天縮進手機一個畫面"
-        }
-      ]
-    },
-    {
-      "version": "1.60.0",
-      "date": "2026-12-24",
-      "level": "minor",
-      "title": "精簡手機薪資頁",
-      "items": [
-        {
-          "type": "improved",
-          "text": "月薪資單：以實際到帳為主角，加大留白並收斂次要資訊"
-        },
-        {
-          "type": "improved",
-          "text": "工作明細：改為兩行清單，點一筆可編輯、複製或刪除"
-        },
-        {
-          "type": "added",
-          "text": "批次操作：勾選後浮在底部導覽列上方"
-        },
-        {
-          "type": "improved",
-          "text": "新增表單：平常收成一列，複製記錄時自動展開"
-        },
-        {
-          "type": "improved",
-          "text": "統計趨勢：點長條可查看該月數據"
-        }
-      ],
-      "commits": [
         {
           "hash": "291a0b4",
           "subject": "feat(salary): 精簡手機薪資頁"
-        }
-      ]
-    },
-    {
-      "version": "1.59.0",
-      "date": "2026-12-24",
-      "level": "minor",
-      "title": "改善手機外框與底部抽屜",
-      "items": [
-        {
-          "type": "added",
-          "text": "頂部列：手機改為貼頂窄列並顯示目前頁名"
         },
         {
-          "type": "added",
-          "text": "底部抽屜：彈窗從底部滑出，可往下拖曳或按返回鍵關閉"
+          "hash": "d42c94a",
+          "subject": "feat(school): 課表五天縮進手機一個畫面"
         },
         {
-          "type": "added",
-          "text": "操作選單：次要操作收進底部選單"
+          "hash": "8045be8",
+          "subject": "style(ui): 調整其餘頁面的手機排版"
         },
         {
-          "type": "improved",
-          "text": "安全區：導覽列、浮動按鈕與通知不再互相遮擋"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "b0f4ffd",
-          "subject": "feat(mobile): 改善手機外框與底部抽屜"
+          "hash": "90ad3a1",
+          "subject": "feat(nav): 重構手機底部導覽為液態玻璃"
         }
       ]
     },
@@ -329,8 +312,128 @@
       "version": "1.58.0",
       "date": "2026-12-23",
       "level": "minor",
-      "title": "改善手機排版與兌換碼票券",
+      "title": "遊戲攻略頁改版與版本活動",
       "items": [
+        {
+          "type": "added",
+          "text": "自動更新：從巴哈姆特集中串讀取《重返未來：1999》台服兌換碼與期限",
+          "version": "1.51.0"
+        },
+        {
+          "type": "added",
+          "text": "失敗保護：文章格式改變時回報錯誤，不會誤顯示成沒有兌換碼",
+          "version": "1.51.0"
+        },
+        {
+          "type": "added",
+          "text": "智慧貼上：自動辨別兌換碼、網址、Markdown 筆記與共鳴碼",
+          "version": "1.52.0"
+        },
+        {
+          "type": "added",
+          "text": "兌換碼票券：複製後撕開票根，到期自動歸到已失效，也能手動標註",
+          "version": "1.52.0"
+        },
+        {
+          "type": "added",
+          "text": "角色攻略：可匯入 115 篇養成與狂想攻略，依屬性、版本與關鍵字篩選",
+          "version": "1.52.0"
+        },
+        {
+          "type": "added",
+          "text": "自訂遊戲：可以新增其他遊戲並分開整理攻略",
+          "version": "1.52.0"
+        },
+        {
+          "type": "improved",
+          "text": "頁面動效：封面牆、屬性分布圖與切換動畫全面更新",
+          "version": "1.52.0"
+        },
+        {
+          "type": "added",
+          "text": "版本活動：從官網最新的「版本活動一覽」整理徵集、活動與福利檔期",
+          "version": "1.53.0"
+        },
+        {
+          "type": "improved",
+          "text": "自動換版：從官網首頁找最新公告，換版本不用改網址",
+          "version": "1.53.0"
+        },
+        {
+          "type": "added",
+          "text": "版本活動：兌換碼上方顯示目前版本的徵集、活動與福利檔期",
+          "version": "1.54.0"
+        },
+        {
+          "type": "added",
+          "text": "共鳴碼：攻略卡片可直接複製，多種擺法各有一顆按鈕",
+          "version": "1.54.0"
+        },
+        {
+          "type": "improved",
+          "text": "開啟原文：按鈕直接放在卡片上，不用先打開詳情",
+          "version": "1.54.0"
+        },
+        {
+          "type": "improved",
+          "text": "書籤匯入：順便讀取最新 12 篇的共鳴碼，舊攻略也會補上",
+          "version": "1.54.0"
+        },
+        {
+          "type": "improved",
+          "text": "活動時間軸：名稱、長條與倒數分成三欄，徵集顯示角色頭像",
+          "version": "1.55.0"
+        },
+        {
+          "type": "added",
+          "text": "失效標註：兌換碼票券可直接標註已失效，也能恢復",
+          "version": "1.55.0"
+        },
+        {
+          "type": "improved",
+          "text": "兌換碼票券：高度縮短，一個畫面能看到更多組",
+          "version": "1.55.0"
+        },
+        {
+          "type": "improved",
+          "text": "靈感屬性：改成下拉選單，不再佔用整個板塊",
+          "version": "1.55.0"
+        },
+        {
+          "type": "improved",
+          "text": "共鳴碼：多種擺法收進選單，攻略卡片長度一致",
+          "version": "1.55.0"
+        },
+        {
+          "type": "added",
+          "text": "崩鐵版本活動：從官方遊戲內公告整理躍遷、活動與福利檔期",
+          "version": "1.56.0"
+        },
+        {
+          "type": "added",
+          "text": "崩鐵兌換碼：讀取 hoyo-codes 每天驗證過的有效兌換碼",
+          "version": "1.56.0"
+        },
+        {
+          "type": "added",
+          "text": "崩鐵攻略：整理角色養成、抽取建議、活動日曆、前瞻匯總與貨幣戰爭共 56 篇",
+          "version": "1.57.0"
+        },
+        {
+          "type": "added",
+          "text": "崩鐵時間軸：顯示目前版本的躍遷、活動與福利倒數",
+          "version": "1.57.0"
+        },
+        {
+          "type": "improved",
+          "text": "遊戲設定：用詞、分類與攻略來源依遊戲切換",
+          "version": "1.57.0"
+        },
+        {
+          "type": "fixed",
+          "text": "兌換碼票券：手機上較長的兌換碼不再碰到編輯圖示",
+          "version": "1.57.0"
+        },
         {
           "type": "improved",
           "text": "手機票券：改成兩行的矮版，寬度不變，一個畫面能看到更多組兌換碼"
@@ -354,211 +457,140 @@
       ],
       "commits": [
         {
+          "hash": "563b094",
+          "subject": "feat(game-codes): 新增台服兌換碼自動抓取服務"
+        },
+        {
+          "hash": "bda1534",
+          "subject": "feat(games): 重構遊戲攻略頁為司辰手帳風格"
+        },
+        {
+          "hash": "9974a53",
+          "subject": "feat(game-codes): 新增版本活動檔期抓取"
+        },
+        {
+          "hash": "da6d363",
+          "subject": "feat(games): 新增版本活動時間軸與卡片共鳴碼"
+        },
+        {
+          "hash": "45741b0",
+          "subject": "feat(games): 改善活動時間軸與攻略卡片操作"
+        },
+        {
+          "hash": "1727526",
+          "subject": "feat(game-codes): 新增崩鐵版本活動與兌換碼來源"
+        },
+        {
+          "hash": "e1eafcc",
+          "subject": "feat(games): 攻略頁套用崩壞：星穹鐵道"
+        },
+        {
           "hash": "12e5c3e",
           "subject": "feat(games): 改善手機排版與兌換碼票券"
         }
       ]
     },
     {
-      "version": "1.57.0",
-      "date": "2026-12-23",
+      "version": "1.50.1",
+      "date": "2026-12-22",
       "level": "minor",
-      "title": "攻略頁套用崩壞：星穹鐵道",
+      "title": "股票頁、月曆帳本與帳戶卡片",
       "items": [
         {
           "type": "added",
-          "text": "崩鐵攻略：整理角色養成、抽取建議、活動日曆、前瞻匯總與貨幣戰爭共 56 篇"
+          "text": "股票頁：從資產頁拆出關注與庫存兩個分頁，預設開在關注",
+          "version": "1.47.0"
         },
         {
           "type": "added",
-          "text": "崩鐵時間軸：顯示目前版本的躍遷、活動與福利倒數"
+          "text": "收盤時間：收盤後顯示日期、星期與時間，盤中顯示最新更新時間",
+          "version": "1.47.0"
         },
         {
           "type": "improved",
-          "text": "遊戲設定：用詞、分類與攻略來源依遊戲切換"
+          "text": "搜尋加入：搜尋股票後按 Enter 可直接加入關注清單",
+          "version": "1.47.0"
+        },
+        {
+          "type": "improved",
+          "text": "導覽列：財務選單與手機底部導覽加入「股票」",
+          "version": "1.47.0"
+        },
+        {
+          "type": "added",
+          "text": "月曆帳本：以顏色深淺顯示每天花費，點日期或分類即可篩選明細",
+          "version": "1.48.0"
+        },
+        {
+          "type": "improved",
+          "text": "記帳設定：預設金額等設定收進彈窗，主畫面只留常用操作",
+          "version": "1.48.0"
+        },
+        {
+          "type": "improved",
+          "text": "分析與收據：調整半年分析與月結收據的呈現",
+          "version": "1.48.0"
+        },
+        {
+          "type": "added",
+          "text": "外部轉帳：可記錄公司、爸媽或自填對象的轉入與轉出，只影響帳戶餘額",
+          "version": "1.49.0"
+        },
+        {
+          "type": "added",
+          "text": "餘額預測：以時間軸顯示未來卡費扣款與餘額變化",
+          "version": "1.49.0"
+        },
+        {
+          "type": "improved",
+          "text": "轉帳票卡：選好方向與金額後，直接預覽轉完的餘額",
+          "version": "1.49.0"
+        },
+        {
+          "type": "improved",
+          "text": "帳戶卡片：以實體卡片呈現餘額走勢、本月支出與信用卡帳單週期",
+          "version": "1.49.0"
+        },
+        {
+          "type": "improved",
+          "text": "轉帳紀錄：依收到、轉出、互轉分色並顯示本月合計",
+          "version": "1.49.0"
+        },
+        {
+          "type": "added",
+          "text": "圖表刻度：走勢圖右側標示價格，下方標示時間或日期",
+          "version": "1.50.0"
+        },
+        {
+          "type": "added",
+          "text": "成交均價線：持有的股票會在走勢圖上標出均價位置",
+          "version": "1.50.0"
+        },
+        {
+          "type": "improved",
+          "text": "我的持股：移到現價下方，打開就看得到市值與未實現損益",
+          "version": "1.50.0"
+        },
+        {
+          "type": "improved",
+          "text": "今日行情：開高低與昨收合成一條區間，沒有估值資料的 ETF 不再顯示空格",
+          "version": "1.50.0"
         },
         {
           "type": "fixed",
-          "text": "兌換碼票券：手機上較長的兌換碼不再碰到編輯圖示"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "e1eafcc",
-          "subject": "feat(games): 攻略頁套用崩壞：星穹鐵道"
-        }
-      ]
-    },
-    {
-      "version": "1.56.0",
-      "date": "2026-12-23",
-      "level": "minor",
-      "title": "新增崩鐵版本活動與兌換碼來源",
-      "items": [
-        {
-          "type": "added",
-          "text": "崩鐵版本活動：從官方遊戲內公告整理躍遷、活動與福利檔期"
+          "text": "漲跌顏色：開盤、最高、最低改成跟昨收比較後再決定紅綠",
+          "version": "1.50.0"
         },
         {
-          "type": "added",
-          "text": "崩鐵兌換碼：讀取 hoyo-codes 每天驗證過的有效兌換碼"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "1727526",
-          "subject": "feat(game-codes): 新增崩鐵版本活動與兌換碼來源"
-        }
-      ]
-    },
-    {
-      "version": "1.55.0",
-      "date": "2026-12-23",
-      "level": "minor",
-      "title": "改善活動時間軸與攻略卡片操作",
-      "items": [
-        {
-          "type": "improved",
-          "text": "活動時間軸：名稱、長條與倒數分成三欄，徵集顯示角色頭像"
+          "type": "fixed",
+          "text": "高低點不一致：1 日圖統一使用報價的最高與最低價",
+          "version": "1.50.0"
         },
         {
-          "type": "added",
-          "text": "失效標註：兌換碼票券可直接標註已失效，也能恢復"
+          "type": "fixed",
+          "text": "捲軸位置：不再貼著右側內容",
+          "version": "1.50.0"
         },
-        {
-          "type": "improved",
-          "text": "兌換碼票券：高度縮短，一個畫面能看到更多組"
-        },
-        {
-          "type": "improved",
-          "text": "靈感屬性：改成下拉選單，不再佔用整個板塊"
-        },
-        {
-          "type": "improved",
-          "text": "共鳴碼：多種擺法收進選單，攻略卡片長度一致"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "45741b0",
-          "subject": "feat(games): 改善活動時間軸與攻略卡片操作"
-        }
-      ]
-    },
-    {
-      "version": "1.54.0",
-      "date": "2026-12-23",
-      "level": "minor",
-      "title": "新增版本活動時間軸與卡片共鳴碼",
-      "items": [
-        {
-          "type": "added",
-          "text": "版本活動：兌換碼上方顯示目前版本的徵集、活動與福利檔期"
-        },
-        {
-          "type": "added",
-          "text": "共鳴碼：攻略卡片可直接複製，多種擺法各有一顆按鈕"
-        },
-        {
-          "type": "improved",
-          "text": "開啟原文：按鈕直接放在卡片上，不用先打開詳情"
-        },
-        {
-          "type": "improved",
-          "text": "書籤匯入：順便讀取最新 12 篇的共鳴碼，舊攻略也會補上"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "da6d363",
-          "subject": "feat(games): 新增版本活動時間軸與卡片共鳴碼"
-        }
-      ]
-    },
-    {
-      "version": "1.53.0",
-      "date": "2026-12-23",
-      "level": "minor",
-      "title": "新增版本活動檔期抓取",
-      "items": [
-        {
-          "type": "added",
-          "text": "版本活動：從官網最新的「版本活動一覽」整理徵集、活動與福利檔期"
-        },
-        {
-          "type": "improved",
-          "text": "自動換版：從官網首頁找最新公告，換版本不用改網址"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "9974a53",
-          "subject": "feat(game-codes): 新增版本活動檔期抓取"
-        }
-      ]
-    },
-    {
-      "version": "1.52.0",
-      "date": "2026-12-23",
-      "level": "minor",
-      "title": "重構遊戲攻略頁為司辰手帳風格",
-      "items": [
-        {
-          "type": "added",
-          "text": "智慧貼上：自動辨別兌換碼、網址、Markdown 筆記與共鳴碼"
-        },
-        {
-          "type": "added",
-          "text": "兌換碼票券：複製後撕開票根，到期自動歸到已失效，也能手動標註"
-        },
-        {
-          "type": "added",
-          "text": "角色攻略：可匯入 115 篇養成與狂想攻略，依屬性、版本與關鍵字篩選"
-        },
-        {
-          "type": "added",
-          "text": "自訂遊戲：可以新增其他遊戲並分開整理攻略"
-        },
-        {
-          "type": "improved",
-          "text": "頁面動效：封面牆、屬性分布圖與切換動畫全面更新"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "bda1534",
-          "subject": "feat(games): 重構遊戲攻略頁為司辰手帳風格"
-        }
-      ]
-    },
-    {
-      "version": "1.51.0",
-      "date": "2026-12-23",
-      "level": "minor",
-      "title": "新增台服兌換碼自動抓取服務",
-      "items": [
-        {
-          "type": "added",
-          "text": "自動更新：從巴哈姆特集中串讀取《重返未來：1999》台服兌換碼與期限"
-        },
-        {
-          "type": "added",
-          "text": "失敗保護：文章格式改變時回報錯誤，不會誤顯示成沒有兌換碼"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "563b094",
-          "subject": "feat(game-codes): 新增台服兌換碼自動抓取服務"
-        }
-      ]
-    },
-    {
-      "version": "1.50.1",
-      "date": "2026-12-22",
-      "level": "patch",
-      "title": "修復記帳頁月支出與明細列表跑版",
-      "items": [
         {
           "type": "fixed",
           "text": "本月支出：恢復金額、收入與預算條的排版"
@@ -574,140 +606,24 @@
       ],
       "commits": [
         {
-          "hash": "970312f",
-          "subject": "fix(expense): 修復記帳頁月支出與明細列表跑版"
-        }
-      ]
-    },
-    {
-      "version": "1.50.0",
-      "date": "2026-12-22",
-      "level": "minor",
-      "title": "優化個股走勢彈窗的圖表與資訊排版",
-      "items": [
-        {
-          "type": "added",
-          "text": "圖表刻度：走勢圖右側標示價格，下方標示時間或日期"
+          "hash": "d3df2aa",
+          "subject": "feat(stocks): 將股票行情獨立成專屬頁面"
         },
-        {
-          "type": "added",
-          "text": "成交均價線：持有的股票會在走勢圖上標出均價位置"
-        },
-        {
-          "type": "improved",
-          "text": "我的持股：移到現價下方，打開就看得到市值與未實現損益"
-        },
-        {
-          "type": "improved",
-          "text": "今日行情：開高低與昨收合成一條區間，沒有估值資料的 ETF 不再顯示空格"
-        },
-        {
-          "type": "fixed",
-          "text": "漲跌顏色：開盤、最高、最低改成跟昨收比較後再決定紅綠"
-        },
-        {
-          "type": "fixed",
-          "text": "高低點不一致：1 日圖統一使用報價的最高與最低價"
-        },
-        {
-          "type": "fixed",
-          "text": "捲軸位置：不再貼著右側內容"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "0af5415",
-          "subject": "feat(stocks): 優化個股走勢彈窗的圖表與資訊排版"
-        }
-      ]
-    },
-    {
-      "version": "1.49.0",
-      "date": "2026-12-22",
-      "level": "minor",
-      "title": "重做帳戶卡片並支援外部轉帳",
-      "items": [
-        {
-          "type": "added",
-          "text": "外部轉帳：可記錄公司、爸媽或自填對象的轉入與轉出，只影響帳戶餘額"
-        },
-        {
-          "type": "added",
-          "text": "餘額預測：以時間軸顯示未來卡費扣款與餘額變化"
-        },
-        {
-          "type": "improved",
-          "text": "轉帳票卡：選好方向與金額後，直接預覽轉完的餘額"
-        },
-        {
-          "type": "improved",
-          "text": "帳戶卡片：以實體卡片呈現餘額走勢、本月支出與信用卡帳單週期"
-        },
-        {
-          "type": "improved",
-          "text": "轉帳紀錄：依收到、轉出、互轉分色並顯示本月合計"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "9f0455c",
-          "subject": "feat(assets): 重做帳戶卡片並支援外部轉帳"
-        }
-      ]
-    },
-    {
-      "version": "1.48.0",
-      "date": "2026-12-22",
-      "level": "minor",
-      "title": "以月曆帳本重新規劃記帳頁",
-      "items": [
-        {
-          "type": "added",
-          "text": "月曆帳本：以顏色深淺顯示每天花費，點日期或分類即可篩選明細"
-        },
-        {
-          "type": "improved",
-          "text": "記帳設定：預設金額等設定收進彈窗，主畫面只留常用操作"
-        },
-        {
-          "type": "improved",
-          "text": "分析與收據：調整半年分析與月結收據的呈現"
-        }
-      ],
-      "commits": [
         {
           "hash": "9de37a0",
           "subject": "feat(expense): 以月曆帳本重新規劃記帳頁"
-        }
-      ]
-    },
-    {
-      "version": "1.47.0",
-      "date": "2026-12-22",
-      "level": "minor",
-      "title": "將股票行情獨立成專屬頁面",
-      "items": [
-        {
-          "type": "added",
-          "text": "股票頁：從資產頁拆出關注與庫存兩個分頁，預設開在關注"
         },
         {
-          "type": "added",
-          "text": "收盤時間：收盤後顯示日期、星期與時間，盤中顯示最新更新時間"
+          "hash": "9f0455c",
+          "subject": "feat(assets): 重做帳戶卡片並支援外部轉帳"
         },
         {
-          "type": "improved",
-          "text": "搜尋加入：搜尋股票後按 Enter 可直接加入關注清單"
+          "hash": "0af5415",
+          "subject": "feat(stocks): 優化個股走勢彈窗的圖表與資訊排版"
         },
         {
-          "type": "improved",
-          "text": "導覽列：財務選單與手機底部導覽加入「股票」"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "d3df2aa",
-          "subject": "feat(stocks): 將股票行情獨立成專屬頁面"
+          "hash": "970312f",
+          "subject": "fix(expense): 修復記帳頁月支出與明細列表跑版"
         }
       ]
     },
@@ -715,8 +631,113 @@
       "version": "1.46.0",
       "date": "2026-12-19",
       "level": "minor",
-      "title": "關注股新增走勢圖與個股詳情",
+      "title": "資產頁、台股報價與每月分析",
       "items": [
+        {
+          "type": "added",
+          "text": "帳戶餘額：銀行、電子支付、現金可填目前餘額，之後的收支與轉帳自動加減，並附近 30 天走勢圖",
+          "version": "1.41.0"
+        },
+        {
+          "type": "added",
+          "text": "自動扣款：信用卡可指定扣款帳戶，到繳款日自動算已繳並扣銀行餘額，餘額不足時提醒",
+          "version": "1.41.0"
+        },
+        {
+          "type": "added",
+          "text": "帳戶轉帳：提款、儲值、股票交割記成轉帳，兩邊餘額一起變且不算支出，附本月資金流向圖",
+          "version": "1.41.0"
+        },
+        {
+          "type": "added",
+          "text": "股票庫存：記錄股數與成本均價，算市值、未實現損益與持股比重，新增時可選扣款帳戶",
+          "version": "1.41.0"
+        },
+        {
+          "type": "added",
+          "text": "每月分析：本月與上月比較、近六個月支出趨勢、分類增減、付款方式與最大筆支出",
+          "version": "1.41.0"
+        },
+        {
+          "type": "improved",
+          "text": "資產總覽：淨資產與資產分布比例條，信用卡卡片加上帳單週期進度",
+          "version": "1.41.0"
+        },
+        {
+          "type": "added",
+          "text": "資產頁：分成總覽、帳戶、轉帳、股票四個分頁，總覽有轉帳與新增帳戶、持股的快捷按鈕",
+          "version": "1.42.0"
+        },
+        {
+          "type": "improved",
+          "text": "記帳頁：只留記帳、分析、預設金額，頁首加上前往資產頁的連結",
+          "version": "1.42.0"
+        },
+        {
+          "type": "improved",
+          "text": "導覽列：桌面導覽、手機選單與底部導覽都加入「資產」",
+          "version": "1.42.0"
+        },
+        {
+          "type": "improved",
+          "text": "導覽列：記帳、資產收成一個「財務」選單，薪資計算保留獨立一項",
+          "version": "1.43.0"
+        },
+        {
+          "type": "improved",
+          "text": "手機導覽：底部導覽與漢堡選單同樣改用財務分組，名稱下附一行說明",
+          "version": "1.43.0"
+        },
+        {
+          "type": "improved",
+          "text": "記帳頁：移除通往資產頁的文字連結，改由導覽列進入",
+          "version": "1.43.0"
+        },
+        {
+          "type": "added",
+          "text": "股價自動抓取：新增持股時輸入代號或名稱會自動補全，選了就帶入最新股價",
+          "version": "1.44.0"
+        },
+        {
+          "type": "added",
+          "text": "即時損益：盤中停在股票或關注頁時每 30 秒更新股價，收盤或切到背景就停止",
+          "version": "1.44.0"
+        },
+        {
+          "type": "improved",
+          "text": "股票庫存：改成卡片呈現成交均價、現價、買入總價、目前市值與損益，附成本對市值長條與各檔損益圖",
+          "version": "1.44.0"
+        },
+        {
+          "type": "added",
+          "text": "關注清單：持股自動列入「庫存」，可設買進目標價，顯示今日最高最低區間",
+          "version": "1.44.0"
+        },
+        {
+          "type": "added",
+          "text": "關注群組：可自訂金融股、ETF 等群組，支援改名、排序、刪除",
+          "version": "1.44.0"
+        },
+        {
+          "type": "improved",
+          "text": "買進扣款：改用自訂下拉選單並顯示餘額，會記住上次選的帳戶",
+          "version": "1.44.0"
+        },
+        {
+          "type": "added",
+          "text": "走勢資料：提供 1 日到 1 年走勢、52 週高低與本益比",
+          "version": "1.45.0"
+        },
+        {
+          "type": "added",
+          "text": "成交資訊：加入成交量、漲停價與跌停價",
+          "version": "1.45.0"
+        },
+        {
+          "type": "fixed",
+          "text": "上櫃股票：恢復搜尋結果",
+          "version": "1.45.0"
+        },
         {
           "type": "added",
           "text": "卡片小走勢：關注卡片顯示當日走勢、昨收線、開盤與成交量"
@@ -736,162 +757,28 @@
       ],
       "commits": [
         {
-          "hash": "4309ff5",
-          "subject": "feat(assets): 關注股新增走勢圖與個股詳情"
-        }
-      ]
-    },
-    {
-      "version": "1.45.0",
-      "date": "2026-12-19",
-      "level": "minor",
-      "title": "股票走勢資料",
-      "items": [
-        {
-          "type": "added",
-          "text": "走勢資料：提供 1 日到 1 年走勢、52 週高低與本益比"
+          "hash": "bf05ea0",
+          "subject": "feat(expense): 新增帳戶餘額、自動扣款、轉帳、股票庫存與每月分析"
         },
-        {
-          "type": "added",
-          "text": "成交資訊：加入成交量、漲停價與跌停價"
-        },
-        {
-          "type": "fixed",
-          "text": "上櫃股票：恢復搜尋結果"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "75430f7",
-          "subject": "feat(stock-quote): 新增走勢圖資料並改用 FinMind 取得上櫃資料"
-        }
-      ]
-    },
-    {
-      "version": "1.44.0",
-      "date": "2026-12-19",
-      "level": "minor",
-      "title": "串接台股即時報價，新增關注清單與群組",
-      "items": [
-        {
-          "type": "added",
-          "text": "股價自動抓取：新增持股時輸入代號或名稱會自動補全，選了就帶入最新股價"
-        },
-        {
-          "type": "added",
-          "text": "即時損益：盤中停在股票或關注頁時每 30 秒更新股價，收盤或切到背景就停止"
-        },
-        {
-          "type": "improved",
-          "text": "股票庫存：改成卡片呈現成交均價、現價、買入總價、目前市值與損益，附成本對市值長條與各檔損益圖"
-        },
-        {
-          "type": "added",
-          "text": "關注清單：持股自動列入「庫存」，可設買進目標價，顯示今日最高最低區間"
-        },
-        {
-          "type": "added",
-          "text": "關注群組：可自訂金融股、ETF 等群組，支援改名、排序、刪除"
-        },
-        {
-          "type": "improved",
-          "text": "買進扣款：改用自訂下拉選單並顯示餘額，會記住上次選的帳戶"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "4946819",
-          "subject": "feat(assets): 串接台股即時報價，新增關注清單與群組"
-        }
-      ]
-    },
-    {
-      "version": "1.43.0",
-      "date": "2026-12-19",
-      "level": "minor",
-      "title": "記帳與資產收進「財務」下拉選單",
-      "items": [
-        {
-          "type": "improved",
-          "text": "導覽列：記帳、資產收成一個「財務」選單，薪資計算保留獨立一項"
-        },
-        {
-          "type": "improved",
-          "text": "手機導覽：底部導覽與漢堡選單同樣改用財務分組，名稱下附一行說明"
-        },
-        {
-          "type": "improved",
-          "text": "記帳頁：移除通往資產頁的文字連結，改由導覽列進入"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "37d9a9b",
-          "subject": "feat(nav): 記帳與資產收進「財務」下拉選單"
-        }
-      ]
-    },
-    {
-      "version": "1.42.0",
-      "date": "2026-12-19",
-      "level": "minor",
-      "title": "將帳戶、轉帳、股票拆成獨立的資產頁",
-      "items": [
-        {
-          "type": "added",
-          "text": "資產頁：分成總覽、帳戶、轉帳、股票四個分頁，總覽有轉帳與新增帳戶、持股的快捷按鈕"
-        },
-        {
-          "type": "improved",
-          "text": "記帳頁：只留記帳、分析、預設金額，頁首加上前往資產頁的連結"
-        },
-        {
-          "type": "improved",
-          "text": "導覽列：桌面導覽、手機選單與底部導覽都加入「資產」"
-        }
-      ],
-      "commits": [
         {
           "hash": "49d79ac",
           "subject": "feat(assets): 將帳戶、轉帳、股票拆成獨立的資產頁"
-        }
-      ]
-    },
-    {
-      "version": "1.41.0",
-      "date": "2026-12-19",
-      "level": "minor",
-      "title": "帳戶餘額、轉帳與每月分析",
-      "items": [
-        {
-          "type": "added",
-          "text": "帳戶餘額：銀行、電子支付、現金可填目前餘額，之後的收支與轉帳自動加減，並附近 30 天走勢圖"
         },
         {
-          "type": "added",
-          "text": "自動扣款：信用卡可指定扣款帳戶，到繳款日自動算已繳並扣銀行餘額，餘額不足時提醒"
+          "hash": "37d9a9b",
+          "subject": "feat(nav): 記帳與資產收進「財務」下拉選單"
         },
         {
-          "type": "added",
-          "text": "帳戶轉帳：提款、儲值、股票交割記成轉帳，兩邊餘額一起變且不算支出，附本月資金流向圖"
+          "hash": "4946819",
+          "subject": "feat(assets): 串接台股即時報價，新增關注清單與群組"
         },
         {
-          "type": "added",
-          "text": "股票庫存：記錄股數與成本均價，算市值、未實現損益與持股比重，新增時可選扣款帳戶"
+          "hash": "75430f7",
+          "subject": "feat(stock-quote): 新增走勢圖資料並改用 FinMind 取得上櫃資料"
         },
         {
-          "type": "added",
-          "text": "每月分析：本月與上月比較、近六個月支出趨勢、分類增減、付款方式與最大筆支出"
-        },
-        {
-          "type": "improved",
-          "text": "資產總覽：淨資產與資產分布比例條，信用卡卡片加上帳單週期進度"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "bf05ea0",
-          "subject": "feat(expense): 新增帳戶餘額、自動扣款、轉帳、股票庫存與每月分析"
+          "hash": "4309ff5",
+          "subject": "feat(assets): 關注股新增走勢圖與個股詳情"
         }
       ]
     },
@@ -947,8 +834,23 @@
       "version": "1.39.0",
       "date": "2026-12-06",
       "level": "minor",
-      "title": "自訂分類、預算與月結收據",
+      "title": "記帳功能",
       "items": [
+        {
+          "type": "added",
+          "text": "快速記帳：可記錄支出與收入，選擇分類與付款方式",
+          "version": "1.38.0"
+        },
+        {
+          "type": "added",
+          "text": "每月明細：統計收支、結餘與支出分類排行",
+          "version": "1.38.0"
+        },
+        {
+          "type": "added",
+          "text": "繳款提醒：信用卡到期前 7 天提醒，可標記已繳",
+          "version": "1.38.0"
+        },
         {
           "type": "added",
           "text": "自訂分類：可設定名稱、圖示與顏色"
@@ -972,34 +874,12 @@
       ],
       "commits": [
         {
-          "hash": "99f8605",
-          "subject": "feat(expense): 新增自訂分類、每月預算、Excel 匯出與月結收據列印動畫"
-        }
-      ]
-    },
-    {
-      "version": "1.38.0",
-      "date": "2026-12-06",
-      "level": "minor",
-      "title": "記帳功能",
-      "items": [
-        {
-          "type": "added",
-          "text": "快速記帳：可記錄支出與收入，選擇分類與付款方式"
-        },
-        {
-          "type": "added",
-          "text": "每月明細：統計收支、結餘與支出分類排行"
-        },
-        {
-          "type": "added",
-          "text": "繳款提醒：信用卡到期前 7 天提醒，可標記已繳"
-        }
-      ],
-      "commits": [
-        {
           "hash": "0c25f72",
           "subject": "feat(expense): 新增記帳功能，支援分類、帳戶與信用卡繳款提醒"
+        },
+        {
+          "hash": "99f8605",
+          "subject": "feat(expense): 新增自訂分類、每月預算、Excel 匯出與月結收據列印動畫"
         }
       ]
     },
@@ -1040,9 +920,54 @@
     {
       "version": "1.37.1",
       "date": "2026-11-20",
-      "level": "patch",
-      "title": "重新設計批次套用班表操作列",
+      "level": "minor",
+      "title": "手機版月曆與班表操作改版",
       "items": [
+        {
+          "type": "improved",
+          "text": "班別選擇：手機寬度下收成一列下拉選單，日期與時間不再被擠到第二屏",
+          "version": "1.34.0"
+        },
+        {
+          "type": "added",
+          "text": "下拉清單：每個班別保留時間與時薪說明，已選項以班別主題色標示",
+          "version": "1.34.0"
+        },
+        {
+          "type": "improved",
+          "text": "月曆頁首：手機收成一列年月與圓形切換鈕，同步與多選縮成小膠囊",
+          "version": "1.35.0"
+        },
+        {
+          "type": "improved",
+          "text": "日期格：去掉邊框與加號，班次與代辦改用班別顏色的細色條呈現",
+          "version": "1.35.0"
+        },
+        {
+          "type": "added",
+          "text": "當日行程：點日期在下方顯示當天班次、代辦、總時數與預估薪資",
+          "version": "1.35.0"
+        },
+        {
+          "type": "improved",
+          "text": "本月詳細列表：手機預設收合並隱藏只適用桌面的操作提示",
+          "version": "1.35.0"
+        },
+        {
+          "type": "improved",
+          "text": "班次卡片：時間、編輯、刪除改用 SVG 圖示，各平台顯示一致",
+          "version": "1.35.1"
+        },
+        {
+          "type": "improved",
+          "text": "代辦卡片：時間、關聯課程與同步狀態改用 SVG 圖示並套用課程色",
+          "version": "1.35.1"
+        },
+        {
+          "type": "improved",
+          "text": "班別選擇：電腦版與手機版統一使用下拉選單，範本多時不再把日期與時間擠到下方",
+          "version": "1.37.0"
+        },
         {
           "type": "improved",
           "text": "已選日期數：改為主色大數字方塊，數量變動時有彈跳回饋"
@@ -1066,35 +991,48 @@
       ],
       "commits": [
         {
+          "hash": "34f35c5",
+          "subject": "feat(schedule): 手機版班別範本改為下拉選單"
+        },
+        {
+          "hash": "aa91ca8",
+          "subject": "feat(schedule): 手機版行程月曆改為色條月曆與當日行程卡片"
+        },
+        {
+          "hash": "d929a81",
+          "subject": "style(schedule): 本月詳細列表的 emoji 改為 SVG 圖示"
+        },
+        {
+          "hash": "d2998c9",
+          "subject": "feat(schedule): 新增打工班表的班別在電腦版也改用下拉選單"
+        },
+        {
           "hash": "26a195b",
           "subject": "style(schedule): 重新設計批次套用班表操作列"
         }
       ]
     },
     {
-      "version": "1.37.0",
-      "date": "2026-11-20",
-      "level": "minor",
-      "title": "新增打工班表的班別在電腦版也改用下拉選單",
-      "items": [
-        {
-          "type": "improved",
-          "text": "班別選擇：電腦版與手機版統一使用下拉選單，範本多時不再把日期與時間擠到下方"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "d2998c9",
-          "subject": "feat(schedule): 新增打工班表的班別在電腦版也改用下拉選單"
-        }
-      ]
-    },
-    {
       "version": "1.36.1",
       "date": "2026-11-20",
-      "level": "patch",
-      "title": "網站名稱改為 Caveat 草寫體並使用墨黑色",
+      "level": "minor",
+      "title": "新網站圖示與草寫名稱",
       "items": [
+        {
+          "type": "added",
+          "text": "網站圖示：鐵鏽紅底的日曆頁與日出，取代舊的筆記本時鐘",
+          "version": "1.36.0"
+        },
+        {
+          "type": "fixed",
+          "text": "圖示尺寸：補齊 favicon 16/32/48、192、512、maskable 與 iOS 180 圖示",
+          "version": "1.36.0"
+        },
+        {
+          "type": "improved",
+          "text": "主畫面圖示：maskable 版本底色鋪滿，Android 裁成圓形也不會切到圖案",
+          "version": "1.36.0"
+        },
         {
           "type": "improved",
           "text": "品牌名稱：導覽列與登入頁的 DayMate 改用 Caveat 草寫，和 family-web 一致"
@@ -1106,108 +1044,12 @@
       ],
       "commits": [
         {
-          "hash": "899dff7",
-          "subject": "style(brand): 網站名稱改為 Caveat 草寫體並使用墨黑色"
-        }
-      ]
-    },
-    {
-      "version": "1.36.0",
-      "date": "2026-11-20",
-      "level": "minor",
-      "title": "重新設計網站圖示並補齊各規範尺寸",
-      "items": [
-        {
-          "type": "added",
-          "text": "網站圖示：鐵鏽紅底的日曆頁與日出，取代舊的筆記本時鐘"
-        },
-        {
-          "type": "fixed",
-          "text": "圖示尺寸：補齊 favicon 16/32/48、192、512、maskable 與 iOS 180 圖示"
-        },
-        {
-          "type": "improved",
-          "text": "主畫面圖示：maskable 版本底色鋪滿，Android 裁成圓形也不會切到圖案"
-        }
-      ],
-      "commits": [
-        {
           "hash": "607e280",
           "subject": "feat(pwa): 重新設計網站圖示並補齊各規範尺寸"
-        }
-      ]
-    },
-    {
-      "version": "1.35.1",
-      "date": "2026-11-20",
-      "level": "patch",
-      "title": "本月詳細列表的 emoji 改為 SVG 圖示",
-      "items": [
-        {
-          "type": "improved",
-          "text": "班次卡片：時間、編輯、刪除改用 SVG 圖示，各平台顯示一致"
         },
         {
-          "type": "improved",
-          "text": "代辦卡片：時間、關聯課程與同步狀態改用 SVG 圖示並套用課程色"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "d929a81",
-          "subject": "style(schedule): 本月詳細列表的 emoji 改為 SVG 圖示"
-        }
-      ]
-    },
-    {
-      "version": "1.35.0",
-      "date": "2026-11-20",
-      "level": "minor",
-      "title": "手機版行程月曆改為色條月曆與當日行程卡片",
-      "items": [
-        {
-          "type": "improved",
-          "text": "月曆頁首：手機收成一列年月與圓形切換鈕，同步與多選縮成小膠囊"
-        },
-        {
-          "type": "improved",
-          "text": "日期格：去掉邊框與加號，班次與代辦改用班別顏色的細色條呈現"
-        },
-        {
-          "type": "added",
-          "text": "當日行程：點日期在下方顯示當天班次、代辦、總時數與預估薪資"
-        },
-        {
-          "type": "improved",
-          "text": "本月詳細列表：手機預設收合並隱藏只適用桌面的操作提示"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "aa91ca8",
-          "subject": "feat(schedule): 手機版行程月曆改為色條月曆與當日行程卡片"
-        }
-      ]
-    },
-    {
-      "version": "1.34.0",
-      "date": "2026-11-20",
-      "level": "minor",
-      "title": "手機版班別範本改為下拉選單",
-      "items": [
-        {
-          "type": "improved",
-          "text": "班別選擇：手機寬度下收成一列下拉選單，日期與時間不再被擠到第二屏"
-        },
-        {
-          "type": "added",
-          "text": "下拉清單：每個班別保留時間與時薪說明，已選項以班別主題色標示"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "34f35c5",
-          "subject": "feat(schedule): 手機版班別範本改為下拉選單"
+          "hash": "899dff7",
+          "subject": "style(brand): 網站名稱改為 Caveat 草寫體並使用墨黑色"
         }
       ]
     },
@@ -1240,9 +1082,29 @@
     {
       "version": "1.32.1",
       "date": "2026-11-18",
-      "level": "patch",
-      "title": "薪資單改為收據造型",
+      "level": "minor",
+      "title": "日期時間選擇器與月薪資單",
       "items": [
+        {
+          "type": "added",
+          "text": "日期時間選擇器：全站改用一致的月曆與時間滾輪",
+          "version": "1.32.0"
+        },
+        {
+          "type": "added",
+          "text": "月薪資單：顯示應發薪資、勞保自付與實際到帳",
+          "version": "1.32.0"
+        },
+        {
+          "type": "improved",
+          "text": "新增班表：班別、職稱與時間重新設計，並顯示預估薪資",
+          "version": "1.32.0"
+        },
+        {
+          "type": "improved",
+          "text": "新增代辦：課程改用彩色卡片選擇",
+          "version": "1.32.0"
+        },
         {
           "type": "improved",
           "text": "月薪資單：改成出紙收據，並有蓋章與數字動畫"
@@ -1254,38 +1116,12 @@
       ],
       "commits": [
         {
-          "hash": "07f4fbb",
-          "subject": "style(salary): 薪資單改為出紙收據造型並以指標卡呈現工作量，配色去髒化"
-        }
-      ]
-    },
-    {
-      "version": "1.32.0",
-      "date": "2026-11-18",
-      "level": "minor",
-      "title": "日期時間選擇器與月薪資單",
-      "items": [
-        {
-          "type": "added",
-          "text": "日期時間選擇器：全站改用一致的月曆與時間滾輪"
-        },
-        {
-          "type": "added",
-          "text": "月薪資單：顯示應發薪資、勞保自付與實際到帳"
-        },
-        {
-          "type": "improved",
-          "text": "新增班表：班別、職稱與時間重新設計，並顯示預估薪資"
-        },
-        {
-          "type": "improved",
-          "text": "新增代辦：課程改用彩色卡片選擇"
-        }
-      ],
-      "commits": [
-        {
           "hash": "9312cb2",
           "subject": "feat(ui): 自製日期時間選擇器、重做班表與代辦表單，薪資頁改為月薪資單並支援勞保自付扣除"
+        },
+        {
+          "hash": "07f4fbb",
+          "subject": "style(salary): 薪資單改為出紙收據造型並以指標卡呈現工作量，配色去髒化"
         }
       ]
     },
@@ -1396,9 +1232,24 @@
     {
       "version": "1.30.1",
       "date": "2026-10-04",
-      "level": "patch",
-      "title": "小幅改進與修正",
+      "level": "minor",
+      "title": "待辦可設定起訖時間",
       "items": [
+        {
+          "type": "added",
+          "text": "起訖時間：待辦可精確到分鐘，並自動帶入接近的時間",
+          "version": "1.30.0"
+        },
+        {
+          "type": "added",
+          "text": "時間同步：起訖時間會一起更新到家庭月曆",
+          "version": "1.30.0"
+        },
+        {
+          "type": "improved",
+          "text": "逾期判斷：依時間而不只依日期判斷",
+          "version": "1.30.0"
+        },
         {
           "type": "fixed",
           "text": "多選日期：切換月份時會清除，避免排到錯的月份"
@@ -1422,6 +1273,10 @@
       ],
       "commits": [
         {
+          "hash": "5bee50a",
+          "subject": "feat(todos): 新增待辦起訖時間與家庭同步"
+        },
+        {
           "hash": "5f19c8d",
           "subject": "fix(schedule): 防止班表多選日期跨月沿用"
         },
@@ -1444,37 +1299,21 @@
       ]
     },
     {
-      "version": "1.30.0",
-      "date": "2026-10-04",
+      "version": "1.29.1",
+      "date": "2026-10-03",
       "level": "minor",
-      "title": "待辦可設定起訖時間",
+      "title": "首頁顯示本月打工",
       "items": [
         {
           "type": "added",
-          "text": "起訖時間：待辦可精確到分鐘，並自動帶入接近的時間"
-        },
-        {
-          "type": "added",
-          "text": "時間同步：起訖時間會一起更新到家庭月曆"
+          "text": "本月打工：首頁可看工時、進度與收入",
+          "version": "1.29.0"
         },
         {
           "type": "improved",
-          "text": "逾期判斷：依時間而不只依日期判斷"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "5bee50a",
-          "subject": "feat(todos): 新增待辦起訖時間與家庭同步"
-        }
-      ]
-    },
-    {
-      "version": "1.29.1",
-      "date": "2026-10-03",
-      "level": "patch",
-      "title": "小幅改進與修正",
-      "items": [
+          "text": "班次卡片：標示今日、上班中與未來安排",
+          "version": "1.29.0"
+        },
         {
           "type": "fixed",
           "text": "切換帳號：不再短暫看到前一個帳號的資料"
@@ -1494,6 +1333,10 @@
       ],
       "commits": [
         {
+          "hash": "7ffe9ce",
+          "subject": "feat(home): 整合首頁待辦與打工安排"
+        },
+        {
           "hash": "bc054cf",
           "subject": "fix(schedule): 隔離帳號資料並移除個人預設班表"
         },
@@ -1504,28 +1347,6 @@
         {
           "hash": "ac15ab4",
           "subject": "fix(salary): 區分工作記錄的職位標籤配色"
-        }
-      ]
-    },
-    {
-      "version": "1.29.0",
-      "date": "2026-10-03",
-      "level": "minor",
-      "title": "首頁顯示本月打工",
-      "items": [
-        {
-          "type": "added",
-          "text": "本月打工：首頁可看工時、進度與收入"
-        },
-        {
-          "type": "improved",
-          "text": "班次卡片：標示今日、上班中與未來安排"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "7ffe9ce",
-          "subject": "feat(home): 整合首頁待辦與打工安排"
         }
       ]
     },
@@ -1639,8 +1460,28 @@
       "version": "1.26.0",
       "date": "2026-09-04",
       "level": "minor",
-      "title": "班別與工作記錄改用彈窗編輯",
+      "title": "一天多班與班別編輯",
       "items": [
+        {
+          "type": "added",
+          "text": "同日多班：已有班次的日期也能再新增",
+          "version": "1.25.0"
+        },
+        {
+          "type": "added",
+          "text": "範本職位：班別範本可設定職位",
+          "version": "1.25.0"
+        },
+        {
+          "type": "improved",
+          "text": "範本列表：改用卡片呈現",
+          "version": "1.25.0"
+        },
+        {
+          "type": "improved",
+          "text": "班別範本：欄位重新排列，間距一致",
+          "version": "1.25.1"
+        },
         {
           "type": "improved",
           "text": "編輯範本：在彈窗中修改，不影響正在新增的內容"
@@ -1652,61 +1493,80 @@
       ],
       "commits": [
         {
+          "hash": "c4d3b08",
+          "subject": "feat(schedule): 優化月曆多排班新增、範本職位管理與列表卡片化"
+        },
+        {
+          "hash": "5289381",
+          "subject": "style(salary): 重整班別範本表單與留白"
+        },
+        {
           "hash": "c17675a",
           "subject": "feat(salary): 優化班別與工作紀錄編輯介面"
         }
       ]
     },
     {
-      "version": "1.25.1",
-      "date": "2026-09-04",
-      "level": "patch",
-      "title": "整理班別範本表單",
-      "items": [
-        {
-          "type": "improved",
-          "text": "班別範本：欄位重新排列，間距一致"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "5289381",
-          "subject": "style(salary): 重整班別範本表單與留白"
-        }
-      ]
-    },
-    {
-      "version": "1.25.0",
-      "date": "2026-09-04",
-      "level": "minor",
-      "title": "同一天可排多個班",
-      "items": [
-        {
-          "type": "added",
-          "text": "同日多班：已有班次的日期也能再新增"
-        },
-        {
-          "type": "added",
-          "text": "範本職位：班別範本可設定職位"
-        },
-        {
-          "type": "improved",
-          "text": "範本列表：改用卡片呈現"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "c4d3b08",
-          "subject": "feat(schedule): 優化月曆多排班新增、範本職位管理與列表卡片化"
-        }
-      ]
-    },
-    {
       "version": "1.24.1",
       "date": "2026-09-04",
-      "level": "patch",
-      "title": "改善班表時間輸入",
+      "level": "minor",
+      "title": "簡化導覽列與首頁打工卡片",
       "items": [
+        {
+          "type": "fixed",
+          "text": "重複送出：連續點擊不會新增兩筆",
+          "version": "1.22.2"
+        },
+        {
+          "type": "improved",
+          "text": "首頁：移除快捷選單",
+          "version": "1.22.2"
+        },
+        {
+          "type": "improved",
+          "text": "手機選單：移除重複的資料管理頁",
+          "version": "1.22.2"
+        },
+        {
+          "type": "improved",
+          "text": "手機表單：改成兩欄並排，減少捲動",
+          "version": "1.22.2"
+        },
+        {
+          "type": "improved",
+          "text": "衝突提醒：打工與課表之間不再跳出警告",
+          "version": "1.22.2"
+        },
+        {
+          "type": "improved",
+          "text": "導覽列：整理成總覽、課表、打工月曆、薪資與遊戲五項",
+          "version": "1.23.0"
+        },
+        {
+          "type": "improved",
+          "text": "手機選單：所有頁面直接列出，不用再展開分類",
+          "version": "1.23.0"
+        },
+        {
+          "type": "improved",
+          "text": "隱藏入口：暫時收起生活費，移除冥夜音樂",
+          "version": "1.23.0"
+        },
+        {
+          "type": "added",
+          "text": "本月進度：顯示排班天數、累積工時與完成進度",
+          "version": "1.24.0"
+        },
+        {
+          "type": "added",
+          "text": "點擊編輯：點首頁的班次卡片就能修改",
+          "version": "1.24.0"
+        },
+        {
+          "type": "fixed",
+          "text": "班別名稱：優先顯示當天填寫的名稱",
+          "version": "1.24.0"
+        },
         {
           "type": "improved",
           "text": "時間格式：統一用 24 小時制"
@@ -1714,92 +1574,6 @@
         {
           "type": "fixed",
           "text": "編輯彈窗：開啟時頁面不再自動捲動"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "52e9c7b",
-          "subject": "fix(editor): 優化打工班表編輯器之時間格式與彈窗聚焦體驗"
-        }
-      ]
-    },
-    {
-      "version": "1.24.0",
-      "date": "2026-09-04",
-      "level": "minor",
-      "title": "首頁打工卡片改版",
-      "items": [
-        {
-          "type": "added",
-          "text": "本月進度：顯示排班天數、累積工時與完成進度"
-        },
-        {
-          "type": "added",
-          "text": "點擊編輯：點首頁的班次卡片就能修改"
-        },
-        {
-          "type": "fixed",
-          "text": "班別名稱：優先顯示當天填寫的名稱"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "4f82eed",
-          "subject": "feat(dashboard): 重構總覽首頁打工卡片系統並支援點擊編輯"
-        }
-      ]
-    },
-    {
-      "version": "1.23.0",
-      "date": "2026-09-04",
-      "level": "minor",
-      "title": "簡化導覽列",
-      "items": [
-        {
-          "type": "improved",
-          "text": "導覽列：整理成總覽、課表、打工月曆、薪資與遊戲五項"
-        },
-        {
-          "type": "improved",
-          "text": "手機選單：所有頁面直接列出，不用再展開分類"
-        },
-        {
-          "type": "improved",
-          "text": "隱藏入口：暫時收起生活費，移除冥夜音樂"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "f87c900",
-          "subject": "feat(nav): 重構導航欄並暫時隱藏生活費功能"
-        }
-      ]
-    },
-    {
-      "version": "1.22.2",
-      "date": "2026-09-04",
-      "level": "patch",
-      "title": "小幅改進與修正",
-      "items": [
-        {
-          "type": "fixed",
-          "text": "重複送出：連續點擊不會新增兩筆"
-        },
-        {
-          "type": "improved",
-          "text": "首頁：移除快捷選單"
-        },
-        {
-          "type": "improved",
-          "text": "手機選單：移除重複的資料管理頁"
-        },
-        {
-          "type": "improved",
-          "text": "手機表單：改成兩欄並排，減少捲動"
-        },
-        {
-          "type": "improved",
-          "text": "衝突提醒：打工與課表之間不再跳出警告"
         }
       ],
       "commits": [
@@ -1814,6 +1588,18 @@
         {
           "hash": "531c0b4",
           "subject": "refactor(ui): 重構手機端新增卡片雙欄並排排版並移除打工課表衝突檢查"
+        },
+        {
+          "hash": "f87c900",
+          "subject": "feat(nav): 重構導航欄並暫時隱藏生活費功能"
+        },
+        {
+          "hash": "4f82eed",
+          "subject": "feat(dashboard): 重構總覽首頁打工卡片系統並支援點擊編輯"
+        },
+        {
+          "hash": "52e9c7b",
+          "subject": "fix(editor): 優化打工班表編輯器之時間格式與彈窗聚焦體驗"
         }
       ]
     },
@@ -1876,9 +1662,14 @@
     {
       "version": "1.21.1",
       "date": "2026-09-01",
-      "level": "patch",
-      "title": "小幅改進與修正",
+      "level": "minor",
+      "title": "課表依學期保存",
       "items": [
+        {
+          "type": "added",
+          "text": "學期課表：每個學期的課程分開保存",
+          "version": "1.21.0"
+        },
         {
           "type": "fixed",
           "text": "工時計算：班表依班別範本設定的時數計薪"
@@ -1898,6 +1689,10 @@
       ],
       "commits": [
         {
+          "hash": "9a359de",
+          "subject": "feat(schedule): 分流課表來源並同步個人學期資料"
+        },
+        {
           "hash": "5ddc82f",
           "subject": "fix(salary): 修正班別範本工時與小數精度"
         },
@@ -1912,29 +1707,21 @@
       ]
     },
     {
-      "version": "1.21.0",
-      "date": "2026-09-01",
+      "version": "1.20.1",
+      "date": "2026-08-30",
       "level": "minor",
-      "title": "課表依學期保存",
+      "title": "職位與時薪管理",
       "items": [
         {
           "type": "added",
-          "text": "學期課表：每個學期的課程分開保存"
-        }
-      ],
-      "commits": [
+          "text": "職位管理：可自行新增職位並設定時薪",
+          "version": "1.20.0"
+        },
         {
-          "hash": "9a359de",
-          "subject": "feat(schedule): 分流課表來源並同步個人學期資料"
-        }
-      ]
-    },
-    {
-      "version": "1.20.1",
-      "date": "2026-08-30",
-      "level": "patch",
-      "title": "修正手機月曆版面",
-      "items": [
+          "type": "improved",
+          "text": "薪資與班表：選擇職位後自動帶入時薪",
+          "version": "1.20.0"
+        },
         {
           "type": "fixed",
           "text": "手機月曆：內容不再超出畫面"
@@ -1946,39 +1733,31 @@
       ],
       "commits": [
         {
+          "hash": "3d83690",
+          "subject": "feat(salary): 新增身份與時薪管理"
+        },
+        {
           "hash": "90b8c77",
           "subject": "fix(calendar): 修正手機月曆版面與按鈕配色"
         }
       ]
     },
     {
-      "version": "1.20.0",
-      "date": "2026-08-30",
+      "version": "1.19.1",
+      "date": "2026-08-29",
       "level": "minor",
-      "title": "職位與時薪管理",
+      "title": "每個人的資料分開保存",
       "items": [
         {
-          "type": "added",
-          "text": "職位管理：可自行新增職位並設定時薪"
+          "type": "improved",
+          "text": "個人資料：課表、班表與薪資改為每個帳號各自保存",
+          "version": "1.19.0"
         },
         {
           "type": "improved",
-          "text": "薪資與班表：選擇職位後自動帶入時薪"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "3d83690",
-          "subject": "feat(salary): 新增身份與時薪管理"
-        }
-      ]
-    },
-    {
-      "version": "1.19.1",
-      "date": "2026-08-29",
-      "level": "patch",
-      "title": "家庭月曆標籤依帳號區分",
-      "items": [
+          "text": "遊戲攻略：維持家人共用",
+          "version": "1.19.0"
+        },
         {
           "type": "fixed",
           "text": "家庭月曆：每個帳號的班次會顯示自己的標籤"
@@ -1986,30 +1765,12 @@
       ],
       "commits": [
         {
-          "hash": "5298608",
-          "subject": "fix(family-sync): 依帳戶設定班表標籤"
-        }
-      ]
-    },
-    {
-      "version": "1.19.0",
-      "date": "2026-08-29",
-      "level": "minor",
-      "title": "每個人的資料分開保存",
-      "items": [
-        {
-          "type": "improved",
-          "text": "個人資料：課表、班表與薪資改為每個帳號各自保存"
-        },
-        {
-          "type": "improved",
-          "text": "遊戲攻略：維持家人共用"
-        }
-      ],
-      "commits": [
-        {
           "hash": "60a5c90",
           "subject": "feat(firestore): 分離家庭資料並同步打工班表"
+        },
+        {
+          "hash": "5298608",
+          "subject": "fix(family-sync): 依帳戶設定班表標籤"
         }
       ]
     },
@@ -2130,9 +1891,14 @@
     {
       "version": "1.17.1",
       "date": "2026-08-06",
-      "level": "patch",
-      "title": "班別名稱改用下拉選單",
+      "level": "minor",
+      "title": "打工班表同步到家庭月曆",
       "items": [
+        {
+          "type": "added",
+          "text": "家庭月曆：新增、修改或刪除班次時，會自動更新家庭月曆",
+          "version": "1.17.0"
+        },
         {
           "type": "improved",
           "text": "班別名稱：直接從薪資頁的班別範本選擇"
@@ -2140,26 +1906,12 @@
       ],
       "commits": [
         {
-          "hash": "72ca486",
-          "subject": "feat(work): 班別名稱改為連動讀取薪資計算班別範本下拉選單"
-        }
-      ]
-    },
-    {
-      "version": "1.17.0",
-      "date": "2026-08-06",
-      "level": "minor",
-      "title": "打工班表同步到家庭月曆",
-      "items": [
-        {
-          "type": "added",
-          "text": "家庭月曆：新增、修改或刪除班次時，會自動更新家庭月曆"
-        }
-      ],
-      "commits": [
-        {
           "hash": "133f6ba",
           "subject": "feat(sync): 新增打工班表自動同步至 family-web 家庭月曆功能"
+        },
+        {
+          "hash": "72ca486",
+          "subject": "feat(work): 班別名稱改為連動讀取薪資計算班別範本下拉選單"
         }
       ]
     },
@@ -2476,9 +2228,29 @@
     {
       "version": "1.16.1",
       "date": "2026-03-06",
-      "level": "patch",
-      "title": "小幅改進與修正",
+      "level": "minor",
+      "title": "操作介面全面改版",
       "items": [
+        {
+          "type": "added",
+          "text": "通知訊息：操作結果改用畫面角落的提示，不再跳出視窗",
+          "version": "1.16.0"
+        },
+        {
+          "type": "added",
+          "text": "手機選單：手機可用選單按鈕切換頁面",
+          "version": "1.16.0"
+        },
+        {
+          "type": "added",
+          "text": "返回頂端：頁面往下捲後會出現按鈕",
+          "version": "1.16.0"
+        },
+        {
+          "type": "improved",
+          "text": "確認對話框：刪除前的提示與編輯彈窗統一外觀",
+          "version": "1.16.0"
+        },
         {
           "type": "improved",
           "text": "預設時薪：更新講師時薪"
@@ -2494,42 +2266,16 @@
       ],
       "commits": [
         {
+          "hash": "6897241",
+          "subject": "feat: 完成 UI/UX 全面改版 - Toast/Confirm/Modal/Hamburger Menu"
+        },
+        {
           "hash": "0783a17",
           "subject": "fix: 調整講師時薪至 500 元並優化複製按鈕捲動行為"
         },
         {
           "hash": "108569d",
           "subject": "fix: 改用偏移量計算避開導航欄，取代隱藏導航欄的方案"
-        }
-      ]
-    },
-    {
-      "version": "1.16.0",
-      "date": "2026-03-06",
-      "level": "minor",
-      "title": "操作介面全面改版",
-      "items": [
-        {
-          "type": "added",
-          "text": "通知訊息：操作結果改用畫面角落的提示，不再跳出視窗"
-        },
-        {
-          "type": "added",
-          "text": "手機選單：手機可用選單按鈕切換頁面"
-        },
-        {
-          "type": "added",
-          "text": "返回頂端：頁面往下捲後會出現按鈕"
-        },
-        {
-          "type": "improved",
-          "text": "確認對話框：刪除前的提示與編輯彈窗統一外觀"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "6897241",
-          "subject": "feat: 完成 UI/UX 全面改版 - Toast/Confirm/Modal/Hamburger Menu"
         }
       ]
     },
@@ -2558,9 +2304,34 @@
     {
       "version": "1.15.1",
       "date": "2026-02-16",
-      "level": "patch",
-      "title": "生活費餘額改用數字呈現",
+      "level": "minor",
+      "title": "生活費記錄與統計",
       "items": [
+        {
+          "type": "added",
+          "text": "生活費頁：記錄匯款、打工與獎學金等收入",
+          "version": "1.14.0"
+        },
+        {
+          "type": "added",
+          "text": "餘額計算：依來源自動累加餘額",
+          "version": "1.14.0"
+        },
+        {
+          "type": "added",
+          "text": "一鍵複製：把記錄整理成文字，方便傳給家人",
+          "version": "1.14.0"
+        },
+        {
+          "type": "added",
+          "text": "統計卡片：顯示本月累計、餘額與上月比較",
+          "version": "1.15.0"
+        },
+        {
+          "type": "improved",
+          "text": "來源標籤：不同收入來源各有圖示與顏色",
+          "version": "1.15.0"
+        },
         {
           "type": "improved",
           "text": "餘額顯示：拿掉進度條，直接看數字"
@@ -2568,56 +2339,16 @@
       ],
       "commits": [
         {
-          "hash": "a565110",
-          "subject": "refactor: 移除進度條，改用直接顯示數字"
-        }
-      ]
-    },
-    {
-      "version": "1.15.0",
-      "date": "2026-02-16",
-      "level": "minor",
-      "title": "生活費統計卡片",
-      "items": [
-        {
-          "type": "added",
-          "text": "統計卡片：顯示本月累計、餘額與上月比較"
+          "hash": "767b9eb",
+          "subject": "feat: 新增生活費記錄功能（含月份篩選器）"
         },
-        {
-          "type": "improved",
-          "text": "來源標籤：不同收入來源各有圖示與顏色"
-        }
-      ],
-      "commits": [
         {
           "hash": "1fbd672",
           "subject": "feat: 生活費記錄頁面視覺化增強"
-        }
-      ]
-    },
-    {
-      "version": "1.14.0",
-      "date": "2026-02-16",
-      "level": "minor",
-      "title": "生活費記錄",
-      "items": [
-        {
-          "type": "added",
-          "text": "生活費頁：記錄匯款、打工與獎學金等收入"
         },
         {
-          "type": "added",
-          "text": "餘額計算：依來源自動累加餘額"
-        },
-        {
-          "type": "added",
-          "text": "一鍵複製：把記錄整理成文字，方便傳給家人"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "767b9eb",
-          "subject": "feat: 新增生活費記錄功能（含月份篩選器）"
+          "hash": "a565110",
+          "subject": "refactor: 移除進度條，改用直接顯示數字"
         }
       ]
     },
@@ -2650,9 +2381,19 @@
     {
       "version": "1.12.1",
       "date": "2026-02-12",
-      "level": "patch",
-      "title": "小幅改進與修正",
+      "level": "minor",
+      "title": "薪資月份篩選",
       "items": [
+        {
+          "type": "added",
+          "text": "月份篩選：可看全部、本月、上月或指定月份",
+          "version": "1.12.0"
+        },
+        {
+          "type": "improved",
+          "text": "統計數據：跟著篩選的月份更新",
+          "version": "1.12.0"
+        },
         {
           "type": "fixed",
           "text": "收入趨勢：正確顯示最近六個月"
@@ -2672,6 +2413,10 @@
       ],
       "commits": [
         {
+          "hash": "e328361",
+          "subject": "feat(salary): 新增月份篩選功能與統計數據優化"
+        },
+        {
           "hash": "ad57c06",
           "subject": "fix(salary): 修正月度趨勢圖表月份計算問題"
         },
@@ -2690,33 +2435,26 @@
       ]
     },
     {
-      "version": "1.12.0",
-      "date": "2026-02-12",
-      "level": "minor",
-      "title": "薪資月份篩選",
-      "items": [
-        {
-          "type": "added",
-          "text": "月份篩選：可看全部、本月、上月或指定月份"
-        },
-        {
-          "type": "improved",
-          "text": "統計數據：跟著篩選的月份更新"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "e328361",
-          "subject": "feat(salary): 新增月份篩選功能與統計數據優化"
-        }
-      ]
-    },
-    {
       "version": "1.11.0",
       "date": "2026-02-07",
       "level": "minor",
-      "title": "課表整合課程筆記",
+      "title": "課程筆記",
       "items": [
+        {
+          "type": "added",
+          "text": "課程筆記：可記錄筆記、作業與考試，支援 Markdown 格式",
+          "version": "1.10.0"
+        },
+        {
+          "type": "added",
+          "text": "截止日期：作業與考試可設定期限、優先順序與完成狀態",
+          "version": "1.10.0"
+        },
+        {
+          "type": "added",
+          "text": "雲端同步：筆記在各裝置都看得到",
+          "version": "1.10.0"
+        },
         {
           "type": "added",
           "text": "筆記入口：點課程卡片就能新增或查看筆記"
@@ -2728,43 +2466,36 @@
       ],
       "commits": [
         {
+          "hash": "8f417af",
+          "subject": "feat(notes): 新增課程筆記系統與 Firebase 儲存空間優化文檔"
+        },
+        {
           "hash": "518cdcf",
           "subject": "feat(notes): 整合課程筆記系統至學校課表頁面"
         }
       ]
     },
     {
-      "version": "1.10.0",
-      "date": "2026-02-07",
-      "level": "minor",
-      "title": "課程筆記",
-      "items": [
-        {
-          "type": "added",
-          "text": "課程筆記：可記錄筆記、作業與考試，支援 Markdown 格式"
-        },
-        {
-          "type": "added",
-          "text": "截止日期：作業與考試可設定期限、優先順序與完成狀態"
-        },
-        {
-          "type": "added",
-          "text": "雲端同步：筆記在各裝置都看得到"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "8f417af",
-          "subject": "feat(notes): 新增課程筆記系統與 Firebase 儲存空間優化文檔"
-        }
-      ]
-    },
-    {
       "version": "1.9.1",
       "date": "2026-02-02",
-      "level": "patch",
-      "title": "小幅改進與修正",
+      "level": "minor",
+      "title": "遊戲攻略頁",
       "items": [
+        {
+          "type": "added",
+          "text": "攻略分類：依類型分組顯示",
+          "version": "1.9.0"
+        },
+        {
+          "type": "added",
+          "text": "版本選擇：編輯攻略時可指定遊戲版本",
+          "version": "1.9.0"
+        },
+        {
+          "type": "fixed",
+          "text": "下拉選單：選項文字看得清楚了",
+          "version": "1.9.0"
+        },
         {
           "type": "improved",
           "text": "攻略版本：可以自行輸入並顯示建議"
@@ -2796,6 +2527,10 @@
       ],
       "commits": [
         {
+          "hash": "ad2681d",
+          "subject": "feat(games): 完成遊戲攻略頁面核心功能優化"
+        },
+        {
           "hash": "cfa8b67",
           "subject": "perf(games): 優化遊戲攻略頁面效能與使用體驗"
         },
@@ -2814,37 +2549,21 @@
       ]
     },
     {
-      "version": "1.9.0",
-      "date": "2026-02-02",
-      "level": "minor",
-      "title": "遊戲攻略頁",
-      "items": [
-        {
-          "type": "added",
-          "text": "攻略分類：依類型分組顯示"
-        },
-        {
-          "type": "added",
-          "text": "版本選擇：編輯攻略時可指定遊戲版本"
-        },
-        {
-          "type": "fixed",
-          "text": "下拉選單：選項文字看得清楚了"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "ad2681d",
-          "subject": "feat(games): 完成遊戲攻略頁面核心功能優化"
-        }
-      ]
-    },
-    {
       "version": "1.8.1",
       "date": "2026-02-02",
-      "level": "patch",
-      "title": "提升首頁文字可讀性",
+      "level": "minor",
+      "title": "薪資批次編輯支援更多欄位",
       "items": [
+        {
+          "type": "added",
+          "text": "批次編輯：可一次修改身份、時段、休息時間與班別",
+          "version": "1.8.0"
+        },
+        {
+          "type": "improved",
+          "text": "選填欄位：只更新有填寫的項目",
+          "version": "1.8.0"
+        },
         {
           "type": "improved",
           "text": "文字對比：首頁的數字、日期與時段更清楚"
@@ -2852,39 +2571,41 @@
       ],
       "commits": [
         {
+          "hash": "c8a7d24",
+          "subject": "feat(salary): 擴充批量編輯功能支援多欄位同時修改"
+        },
+        {
           "hash": "e7d4780",
           "subject": "style(ui): 提升總攬頁面文字可讀性與顏色對比度"
         }
       ]
     },
     {
-      "version": "1.8.0",
-      "date": "2026-02-02",
+      "version": "1.7.1",
+      "date": "2026-01-28",
       "level": "minor",
-      "title": "薪資批次編輯支援更多欄位",
+      "title": "打工月曆與課表操作優化",
       "items": [
         {
           "type": "added",
-          "text": "批次編輯：可一次修改身份、時段、休息時間與班別"
+          "text": "拖曳複製：把班次拖到其他日期就能複製",
+          "version": "1.7.0"
         },
         {
-          "type": "improved",
-          "text": "選填欄位：只更新有填寫的項目"
-        }
-      ],
-      "commits": [
+          "type": "added",
+          "text": "批次新增：按住 Ctrl 選多個日期，一次建立班次",
+          "version": "1.7.0"
+        },
         {
-          "hash": "c8a7d24",
-          "subject": "feat(salary): 擴充批量編輯功能支援多欄位同時修改"
-        }
-      ]
-    },
-    {
-      "version": "1.7.1",
-      "date": "2026-01-28",
-      "level": "patch",
-      "title": "小幅改進與修正",
-      "items": [
+          "type": "added",
+          "text": "班別範本：常用時段一鍵套用",
+          "version": "1.7.0"
+        },
+        {
+          "type": "added",
+          "text": "課程按鈕：滑到課程格就能編輯或刪除",
+          "version": "1.7.0"
+        },
         {
           "type": "improved",
           "text": "載入與錯誤畫面：各頁統一樣式"
@@ -2916,6 +2637,10 @@
       ],
       "commits": [
         {
+          "hash": "6f18eef",
+          "subject": "feat: 實作打工月曆與課表互動優化"
+        },
+        {
           "hash": "c32e323",
           "subject": "refactor: 實作深棕色配色系統與 UI 細節打磨"
         },
@@ -2930,36 +2655,6 @@
         {
           "hash": "22262e7",
           "subject": "refactor: 重構配色系統並新增深色模式 (Gaming Style)"
-        }
-      ]
-    },
-    {
-      "version": "1.7.0",
-      "date": "2026-01-28",
-      "level": "minor",
-      "title": "打工月曆與課表操作優化",
-      "items": [
-        {
-          "type": "added",
-          "text": "拖曳複製：把班次拖到其他日期就能複製"
-        },
-        {
-          "type": "added",
-          "text": "批次新增：按住 Ctrl 選多個日期，一次建立班次"
-        },
-        {
-          "type": "added",
-          "text": "班別範本：常用時段一鍵套用"
-        },
-        {
-          "type": "added",
-          "text": "課程按鈕：滑到課程格就能編輯或刪除"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "6f18eef",
-          "subject": "feat: 實作打工月曆與課表互動優化"
         }
       ]
     },
@@ -3014,9 +2709,29 @@
     {
       "version": "1.4.1",
       "date": "2026-01-20",
-      "level": "patch",
-      "title": "整理導覽與資料管理",
+      "level": "minor",
+      "title": "薪資統計圖表與批次操作",
       "items": [
+        {
+          "type": "added",
+          "text": "收入趨勢：長條圖顯示每月收入，並統計工時、時薪與工作天數",
+          "version": "1.4.0"
+        },
+        {
+          "type": "added",
+          "text": "批次操作：可一次修改多筆時薪或刪除多筆記錄",
+          "version": "1.4.0"
+        },
+        {
+          "type": "added",
+          "text": "列印版面：列印時改用白底黑字",
+          "version": "1.4.0"
+        },
+        {
+          "type": "improved",
+          "text": "複製記錄：先帶入表單，調整後再送出",
+          "version": "1.4.0"
+        },
         {
           "type": "improved",
           "text": "管理入口：移到導覽列的日程表選單"
@@ -3028,38 +2743,12 @@
       ],
       "commits": [
         {
-          "hash": "bf1ac4a",
-          "subject": "refactor: 重構導航與資料管理功能"
-        }
-      ]
-    },
-    {
-      "version": "1.4.0",
-      "date": "2026-01-20",
-      "level": "minor",
-      "title": "薪資統計圖表與批次操作",
-      "items": [
-        {
-          "type": "added",
-          "text": "收入趨勢：長條圖顯示每月收入，並統計工時、時薪與工作天數"
-        },
-        {
-          "type": "added",
-          "text": "批次操作：可一次修改多筆時薪或刪除多筆記錄"
-        },
-        {
-          "type": "added",
-          "text": "列印版面：列印時改用白底黑字"
-        },
-        {
-          "type": "improved",
-          "text": "複製記錄：先帶入表單，調整後再送出"
-        }
-      ],
-      "commits": [
-        {
           "hash": "2e6adbf",
           "subject": "feat(salary): 新增統計圖表與批次操作功能"
+        },
+        {
+          "hash": "bf1ac4a",
+          "subject": "refactor: 重構導航與資料管理功能"
         }
       ]
     },
@@ -3242,9 +2931,19 @@
     {
       "version": "1.1.1",
       "date": "2026-01-06",
-      "level": "patch",
-      "title": "新增冥夜音樂",
+      "level": "minor",
+      "title": "更新網站名稱與頭像",
       "items": [
+        {
+          "type": "improved",
+          "text": "網站名稱：更名為「冥夜小助手」",
+          "version": "1.1.0"
+        },
+        {
+          "type": "added",
+          "text": "頭像：導覽列、首頁與分頁圖示都換成新頭像",
+          "version": "1.1.0"
+        },
         {
           "type": "added",
           "text": "冥夜音樂：導覽列加入音樂入口"
@@ -3252,30 +2951,12 @@
       ],
       "commits": [
         {
-          "hash": "7d3e89d",
-          "subject": "feat:新增冥夜音樂"
-        }
-      ]
-    },
-    {
-      "version": "1.1.0",
-      "date": "2026-01-06",
-      "level": "minor",
-      "title": "更新網站名稱與頭像",
-      "items": [
-        {
-          "type": "improved",
-          "text": "網站名稱：更名為「冥夜小助手」"
-        },
-        {
-          "type": "added",
-          "text": "頭像：導覽列、首頁與分頁圖示都換成新頭像"
-        }
-      ],
-      "commits": [
-        {
           "hash": "4318d08",
           "subject": "feat(branding): 更新網站品牌識別與頭像"
+        },
+        {
+          "hash": "7d3e89d",
+          "subject": "feat:新增冥夜音樂"
         }
       ]
     },
