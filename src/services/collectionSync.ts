@@ -8,6 +8,7 @@
 
 import {
   clearCollectionCache,
+  loadCollectionCache,
   readCollectionCache,
   removeCollectionCache,
   writeCollectionCache,
@@ -123,6 +124,15 @@ function createEntry(key: string, open: OpenSource): Entry {
   } catch (error) {
     entries.delete(key);
     throw error;
+  }
+
+  // 快取還在解密時先等一下；雲端已經回來或已登出就不用了
+  if (entry.documents === null) {
+    void loadCollectionCache().then(() => {
+      const cached = readCollectionCache<StoredDocument>(key);
+      if (!cached || entry.confirmed || entries.get(key) !== entry) return;
+      publish(overlay(cached, entry.documents ?? []));
+    });
   }
   return entry;
 }
