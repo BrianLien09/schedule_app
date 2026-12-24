@@ -52,6 +52,48 @@ async function cacheFirst(request) {
   return response;
 }
 
+/** 換頁最多等網路多久；超過就先開上次的頁面，新版會在背景存好，下次開啟生效 */
+const NAVIGATION_TIMEOUT_MS = 1200;
+
+/** 快取優先、背景更新：給圖示與頭像用，不必每次開啟都等圖片 */
+async function staleWhileRevalidate(event) {
+  const cached = await caches.match(event.request);
+  const update = fetchAndCache(event.request);
+  if (!cached) return update;
+
+  event.waitUntil(update.catch(() => { /* 離線時沿用快取就好 */ }));
+  return cached;
+}
+
+async function fetchAndCache(request) {
+  const response = await fetch(request);
+  if (response.status === 200 && response.type === 'basic') {
+    const copy = response.clone();
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(request, copy);
+  }
+  return response;
+}
+
+/** 開啟頁面：網路夠快就用最新版，太慢就先給快取，訊號差時才不會卡在白畫面 */
+async function navigate(event) {
+  const network = fetchAndCache(event.request);
+  event.waitUntil(network.catch(() => { /* 離線時改用快取，下面會處理 */ }));
+
+  const cached = await caches.match(event.request);
+  if (cached) {
+    const timeout = new Promise((resolve) => {
+      setTimeout(() => resolve(cached), NAVIGATION_TIMEOUT_MS);
+    });
+    return Promise.race([network.catch(() => cached), timeout]);
+  }
+
+  return network.catch(async () => {
+    const appShellUrl = new URL('./', self.registration.scope).toString();
+    return (await caches.match(appShellUrl)) || Response.error();
+  });
+}
+
 // Fetch event - 網路優先、快取備援 (Network First)
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -66,29 +108,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    fetch(request)
-      .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseToCache);
-          });
-        }
-        return networkResponse;
-      })
-      .catch(() => {
-        return caches.match(request).then((cachedResponse) => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          if (request.mode === 'navigate') {
-            const appShellUrl = new URL('./', self.registration.scope).toString();
-            return caches.match(appShellUrl).then((appShell) => appShell || Response.error());
-          }
+  if (request.mode === 'navigate') {
+    event.respondWith(navigate(event));
+    return;
+  }
 
-          return Response.error();
-        });
-      })
+  if (request.destination === 'image') {
+    event.respondWith(staleWhileRevalidate(event));
+    return;
+  }
+
+  event.respondWith(
+    fetchAndCache(request).catch(async () => (await caches.match(request)) || Response.error())
   );
 });
