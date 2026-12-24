@@ -30,6 +30,7 @@ export const SHARED_COLLECTIONS = {
   gameGuides: 'gameGuides',
   games: 'games',
   gameCodes: 'gameCodes',
+  feedback: 'feedback',
 } as const;
 
 export type SharedCollectionName =

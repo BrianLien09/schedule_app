@@ -1,0 +1,495 @@
+/* ===== 狀態顏色 =====
+   --status-color 給圖表色塊，--status-ink／--status-soft 給標籤文字與底色 */
+.board [data-status='open'] {
+  --status-color: #c07a1e;
+  --status-ink: #80500e;
+  --status-soft: rgba(192, 122, 30, 0.14);
+}
+
+.board [data-status='in_progress'] {
+  --status-color: #3166a8;
+  --status-ink: #2b5587;
+  --status-soft: rgba(49, 102, 168, 0.12);
+}
+
+.board [data-status='resolved'] {
+  --status-color: #4d7a41;
+  --status-ink: #3d5f33;
+  --status-soft: rgba(77, 122, 65, 0.14);
+}
+
+.board [data-status='wontfix'] {
+  --status-color: #a89f94;
+  --status-ink: #5f6368;
+  --status-soft: #efe9df;
+}
+
+/* ===== 頁面骨架 ===== */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0.75rem 0 3rem;
+}
+
+.header {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  color: #844834;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.title {
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.subtitle {
+  color: var(--muted);
+}
+
+.panel {
+  padding: 1.75rem;
+  border: 1px solid var(--field-line);
+  border-radius: 18px;
+  background-color: var(--panel-bg);
+}
+
+/* ===== 步驟條 ===== */
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  /* 捲回表單開頭時，不要被貼頂的導覽列蓋住 */
+  scroll-margin-top: 110px;
+}
+
+.steps {
+  display: flex;
+  gap: 0.6rem;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.step:last-child {
+  flex: none;
+}
+
+.stepDot {
+  display: grid;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background-color: #efe9df;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition: background-color var(--dur-base) ease, color var(--dur-base) ease;
+}
+
+.stepCurrent {
+  background-color: #96543f;
+  color: #ffffff;
+}
+
+.stepDone {
+  background-color: #4d7a41;
+  color: #ffffff;
+}
+
+.stepLabel {
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.step[aria-current='step'] .stepLabel {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.stepLine {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background-color: var(--field-line);
+}
+
+.stepLineFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: #4d7a41;
+  transform-origin: left;
+}
+
+.stepBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.35rem;
+}
+
+.stepTitle {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* ===== 第一步：類型 ===== */
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.kind {
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+  padding: 1.15rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: 14px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-base) ease, background-color var(--dur-base) ease;
+}
+
+.kind:hover {
+  border-color: var(--color-primary);
+  background-color: var(--field-bg-hover);
+}
+
+.kindIcon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.kindIcon[data-kind='bug'] {
+  background-color: rgba(168, 67, 58, 0.12);
+  color: #8c352d;
+}
+
+.kindIcon[data-kind='ux'] {
+  background-color: rgba(49, 102, 168, 0.12);
+  color: #2b5587;
+}
+
+.kindIcon[data-kind='idea'] {
+  background-color: rgba(192, 122, 30, 0.14);
+  color: #80500e;
+}
+
+.kindText {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.kindText strong {
+  font-size: 1rem;
+}
+
+.kindText small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* ===== 第二步：內容 ===== */
+.tip {
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background-color: #f6eee6;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.textarea {
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 0.95rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: 12px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: border-color var(--dur-base) ease, background-color var(--dur-base) ease;
+}
+
+.chip:hover {
+  border-color: var(--field-line-strong);
+}
+
+.chipActive,
+.chipActive:hover {
+  border-color: var(--color-primary);
+  background-color: rgba(184, 126, 107, 0.18);
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--field-line);
+}
+
+/* ===== 第三步：確認 ===== */
+.summary {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  border-radius: 14px;
+  background-color: #f6f1e9;
+  font-size: 0.95rem;
+}
+
+.summary > div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.summary dt {
+  color: var(--muted);
+}
+
+.summary dd {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+/* ===== 送出成功 ===== */
+.sent {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem 0;
+  text-align: center;
+}
+
+.sentIcon {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  border-radius: 50%;
+  background-color: #4d7a41;
+  color: #ffffff;
+}
+
+.sent p {
+  margin-bottom: 0.5rem;
+  color: var(--muted);
+}
+
+/* ===== 最近的回報 ===== */
+.history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.historyTitle {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.empty {
+  padding: 1.5rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.overview {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.barSegment {
+  flex-basis: 0;
+  background-color: var(--status-color);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+  list-style: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend strong {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background-color: var(--status-color);
+}
+
+.items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: 0.45rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
+  background-color: var(--panel-bg);
+}
+
+.itemHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.itemKind {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.status {
+  padding: 0.2rem 0.6rem;
+  border-radius: 8px;
+  background-color: var(--status-soft);
+  color: var(--status-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.itemTitle {
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.itemMeta {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.resolution {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.25rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  background-color: rgba(77, 122, 65, 0.1);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.more {
+  justify-self: center;
+}
+
+/* ===== 手機版 ===== */
+@media (max-width: 767px) {
+  .board {
+    gap: 1.25rem;
+    padding-top: 0;
+  }
+
+  /* 頂部列已經有頁名 */
+  .title {
+    display: none;
+  }
+
+  .panel {
+    padding: 1.25rem;
+  }
+
+  .form {
+    scroll-margin-top: 84px;
+  }
+
+  /* 三個步驟名稱放不下，只留目前這一步 */
+  .step:not([aria-current='step']) .stepLabel {
+    display: none;
+  }
+
+  .kinds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kind {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .summary > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+
+  .actions > button:last-child {
+    flex: 1;
+  }
+}

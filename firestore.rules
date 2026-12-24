@@ -38,6 +38,24 @@ service cloud.firestore {
       ];
     }
 
+    // 回報內容的基本檢查：不能冒名、不能一送出就標成已處理，也不能塞超長文字。
+    function isNewFeedback(data) {
+      return data.keys().hasOnly([
+          'kind', 'page', 'title', 'doing', 'result', 'expected', 'frequency', 'impact',
+          'reporter', 'reporterEmail', 'appVersion', 'device',
+          'status', 'resolution', 'createdAt', 'updatedAt'
+        ]) &&
+        data.reporterEmail == request.auth.token.email &&
+        data.status == 'open' &&
+        data.resolution == '' &&
+        data.kind in ['bug', 'ux', 'idea'] &&
+        data.title is string && data.title.size() <= 80 &&
+        data.doing is string && data.doing.size() <= 2000 &&
+        data.result is string && data.result.size() <= 2000 &&
+        data.expected is string && data.expected.size() <= 2000 &&
+        data.createdAt is string;
+    }
+
     // 一般生活資料依 UID 隔離，家庭成員只能讀寫自己的資料。
     match /users/{userId}/{collectionName}/{document=**} {
       allow read, write: if isFamilyMember() &&
@@ -66,6 +84,13 @@ service cloud.firestore {
     match /shared/data/gameCodes/{codeId} {
       allow read: if isFamilyMember();
       allow create, update, delete: if isGuideEditor();
+    }
+
+    // 問題回報：家人可新增與查看進度；狀態只由 scripts/feedback.ts 用管理權限更新。
+    match /shared/data/feedback/{feedbackId} {
+      allow read: if isFamilyMember();
+      allow create: if isFamilyMember() && isNewFeedback(request.resource.data);
+      allow update, delete: if false;
     }
 
     // 未明確列出的路徑一律拒絕。

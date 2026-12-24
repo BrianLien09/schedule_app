@@ -40,6 +40,29 @@
   justify-content: flex-end;
 }
 
+/* 開發日誌入口：次要功能，只放圖示不搶主導覽 */
+.siteLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 0.25rem;
+  border-radius: 12px;
+  color: var(--muted);
+  transition: background-color var(--dur-base) ease, color var(--dur-base) ease;
+}
+
+.siteLink:hover {
+  background-color: rgba(220, 208, 194, 0.4);
+  color: var(--foreground);
+}
+
+.siteLinkActive {
+  background-color: rgba(184, 126, 107, 0.18);
+  color: #844834;
+}
+
 /* 手機頂部列：桌面版不顯示 */
 .appBar {
   display: none;
@@ -481,5 +504,12 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* ===== 平板寬度：主導覽已經很擠，日誌入口改從頭像選單進去 ===== */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .siteLink {
+    display: none;
   }
 }

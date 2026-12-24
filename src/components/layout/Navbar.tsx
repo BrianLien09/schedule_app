@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { SchoolIcon, BriefcaseIcon, GamepadIcon, WalletIcon } from '../shared/Icons';
-import { FINANCE_LINKS, SALARY_LINK, getPageTitle, isFinancePath } from '@/config/navigation';
+import { CHANGELOG_LINK, FINANCE_LINKS, SALARY_LINK, SITE_LINKS, getPageTitle, isFinancePath } from '@/config/navigation';
 import GlassRadioNav from './GlassRadioNav';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -169,6 +169,14 @@ export default function Navbar() {
 
           {/* 右側：使用者頭像（桌面版）*/}
           <div className={`${styles.desktopOnly} ${styles.desktopUser}`}>
+            <Link
+              href={CHANGELOG_LINK.href}
+              className={`${styles.siteLink} ${SITE_LINKS.some(({ href }) => pathname.startsWith(href)) ? styles.siteLinkActive : ''}`}
+              aria-label={CHANGELOG_LINK.label}
+              title={CHANGELOG_LINK.label}
+            >
+              <CHANGELOG_LINK.Icon size={20} />
+            </Link>
             {!loading && (
               <>
                 {user ? (
@@ -197,6 +205,12 @@ export default function Navbar() {
                       <div className="dropdown-item" style={{ cursor: 'default', opacity: 0.7 }}>
                         <span>{user.displayName || user.email}</span>
                       </div>
+                      {SITE_LINKS.map(({ href, label, Icon }) => (
+                        <Link key={href} href={href} className="dropdown-item">
+                          <Icon size={18} />
+                          <span>{label}</span>
+                        </Link>
+                      ))}
                       <button
                         onClick={handleSignOut}
                         className="dropdown-item"
@@ -367,6 +381,22 @@ export default function Navbar() {
                   </div>
                 </Link>
               </li>
+
+              {/* 開發日誌與問題回報 */}
+              {SITE_LINKS.map(({ href, label, Icon }) => (
+                <li key={href} className={styles.mobileMenuItem}>
+                  <Link
+                    href={href}
+                    className={`${styles.mobileMenuLink} ${pathname.startsWith(href) ? styles.mobileMenuLinkActive : ''}`}
+                    onClick={closeMenu}
+                  >
+                    <div className={styles.linkContentGroup}>
+                      <Icon size={20} />
+                      <span>{label}</span>
+                    </div>
+                  </Link>
+                </li>
+              ))}
 
               {/* 使用者狀態與登入/登出 */}
               {!loading && (

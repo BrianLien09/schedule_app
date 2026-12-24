@@ -48,10 +48,11 @@ export default function GlassRadioNav() {
 
   // ========== 滑塊位置 ==========
   // 格子順序：總覽、學校課表、行程月曆、薪資計算、財務、遊戲攻略
-  const getGliderPosition = useCallback((path: string): number => {
+  const getGliderPosition = useCallback((path: string): number | null => {
     if (isFinancePath(path)) return FINANCE_POSITION;
     const index = FLAT_ITEMS.findIndex((item) => item.isActive(path));
-    if (index < 0) return 0;
+    // 開發日誌這類頁面不在導覽列上，滑塊要藏起來，不能停在總覽誤導人
+    if (index < 0) return null;
     // 遊戲攻略排在財務後面，索引要往後推一格
     return index >= FINANCE_POSITION ? index + 1 : index;
   }, []);
@@ -200,7 +201,8 @@ export default function GlassRadioNav() {
       <div
         className={styles.glassGlider}
         style={{
-          transform: `translateX(${gliderPosition * 100}%)`,
+          transform: `translateX(${(gliderPosition ?? 0) * 100}%)`,
+          opacity: gliderPosition === null ? 0 : undefined,
         }}
       />
     </div>

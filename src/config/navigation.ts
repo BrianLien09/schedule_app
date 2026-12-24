@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { CalculatorIcon, GamepadIcon, ReceiptIcon, TrendingUpIcon, WalletIcon } from '@/components/shared/Icons';
+import { CalculatorIcon, GamepadIcon, MessageIcon, ReceiptIcon, ScrollIcon, TrendingUpIcon, WalletIcon } from '@/components/shared/Icons';
 
 export interface NavLinkItem {
   href: string;
@@ -39,10 +39,30 @@ export function isFinancePath(pathname: string): boolean {
   return FINANCE_LINKS.some((link) => pathname.startsWith(link.href));
 }
 
+export const CHANGELOG_LINK: NavLinkItem = {
+  href: '/changelog',
+  label: '開發日誌',
+  shortLabel: '日誌',
+  description: '每次更新改了什麼',
+  Icon: ScrollIcon,
+};
+
+export const FEEDBACK_LINK: NavLinkItem = {
+  href: '/feedback',
+  label: '問題回報',
+  shortLabel: '回報',
+  description: '回報問題與功能建議',
+  Icon: MessageIcon,
+};
+
+/** 跟網站本身有關的頁面；不是每天要用的功能，桌面收在頭像選單裡 */
+export const SITE_LINKS: NavLinkItem[] = [CHANGELOG_LINK, FEEDBACK_LINK];
+
 /** 手機分頁列「更多」裡的頁面：四格分頁放不下、又不必每天一鍵直達的都收在這 */
 export const MORE_LINKS: NavLinkItem[] = [
   ...FINANCE_LINKS,
   { href: '/games', label: '遊戲攻略', shortLabel: '遊戲', description: '版本活動與兌換碼', Icon: GamepadIcon },
+  ...SITE_LINKS,
 ];
 
 /**
@@ -65,6 +85,7 @@ const PAGE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: '/tools/allowance', title: '生活費' },
   ...FINANCE_LINKS.map(({ href, label }) => ({ prefix: href, title: label })),
   { prefix: '/games', title: '遊戲攻略' },
+  ...SITE_LINKS.map(({ href, label }) => ({ prefix: href, title: label })),
   { prefix: '/login', title: '登入' },
 ];
 

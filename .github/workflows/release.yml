@@ -1,0 +1,32 @@
+# 開發日誌出現新版本並 push 到 main 時，自動建立對應的 GitHub Release
+name: Release
+
+on:
+  push:
+    branches: [main]
+    # 只看日誌檔，其他修改不觸發，節省私人 repo 的 Actions 免費分鐘數
+    paths: [src/data/changelog.json]
+  # 自動發布失敗時，可以在 Actions 頁面手動重跑
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# 連續 push 時排隊執行，避免兩次流程同時發布同一個版本
+concurrency:
+  group: release
+
+jobs:
+  release:
+    # 手動執行時若選到其他分支就略過，正式版本只從 main 發布
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      # 腳本只用到 Node 內建模組與 runner 內建的 gh，不需要 npm ci
+      - name: 依開發日誌建立 Release
+        run: node scripts/publish-release.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -459,3 +459,70 @@ export const PrinterIcon = (props: IconProps) => (
     <path d="M7 14h10v7H7z" />
   </StrokeIcon>
 );
+
+export const ScrollIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="M8 21h11a2 2 0 0 0 2-2v-2H11v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4" />
+    <path d="M5 3h12a2 2 0 0 1 2 2v12" />
+    <path d="M11 8h4" />
+    <path d="M11 12h4" />
+  </StrokeIcon>
+);
+
+export const MessageIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    <path d="M12 7v3.5" />
+    <path d="M12 13.5h.01" />
+  </StrokeIcon>
+);
+
+export const SparklesIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="m11 4 1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8z" />
+    <path d="M19 3v4" />
+    <path d="M17 5h4" />
+    <path d="M19 17v4" />
+    <path d="M17 19h4" />
+  </StrokeIcon>
+);
+
+export const WandIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="m4 20 11-11" />
+    <path d="m13 7 4 4" />
+    <path d="M18 3v4" />
+    <path d="M16 5h4" />
+    <path d="M9 3v3" />
+    <path d="M20 14v3" />
+  </StrokeIcon>
+);
+
+export const BugIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <rect x="7" y="8" width="10" height="12" rx="5" />
+    <path d="M9 8a3 3 0 0 1 6 0" />
+    <path d="M12 12v8" />
+    <path d="M3 9l4 2" />
+    <path d="M21 9l-4 2" />
+    <path d="M2 15h5" />
+    <path d="M17 15h5" />
+    <path d="M4 21l3.5-3" />
+    <path d="M20 21l-3.5-3" />
+  </StrokeIcon>
+);
+
+export const LightbulbIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="M9 18h6" />
+    <path d="M10 21.5h4" />
+    <path d="M9 18c0-2-3-3.5-3-8a6 6 0 0 1 12 0c0 4.5-3 6-3 8" />
+  </StrokeIcon>
+);
+
+export const SendIcon = (props: IconProps) => (
+  <StrokeIcon {...props}>
+    <path d="M21 3 10 14" />
+    <path d="m21 3-7 18-4-7-7-4z" />
+  </StrokeIcon>
+);

@@ -20,6 +20,7 @@
  * /shared/data/gameGuides/{guideId}
  * /shared/data/games/{gameId}
  * /shared/data/gameCodes/{codeId}
+ * /shared/data/feedback/{feedbackId}
  */
 
 import type {

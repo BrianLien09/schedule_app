@@ -1,0 +1,507 @@
+/* ===== 分類顏色 =====
+   三色已用色盲模擬驗證過彼此分得開；--type-ink 是同色系的深色，放在淡底上當文字 */
+.board [data-type='added'] {
+  --type-color: #c07a1e;
+  --type-ink: #80500e;
+  --type-soft: rgba(192, 122, 30, 0.14);
+}
+
+.board [data-type='improved'] {
+  --type-color: #3166a8;
+  --type-ink: #2b5587;
+  --type-soft: rgba(49, 102, 168, 0.12);
+}
+
+.board [data-type='fixed'] {
+  --type-color: #a8433a;
+  --type-ink: #8c352d;
+  --type-soft: rgba(168, 67, 58, 0.12);
+}
+
+/* ===== 頁面骨架 ===== */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0.75rem 0 3rem;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.title {
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.subtitle {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.subtitle strong {
+  color: var(--foreground);
+}
+
+.feedbackLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.7rem 1.25rem;
+  border-radius: var(--radius-sm);
+  background-color: #96543f;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(139, 121, 101, 0.18);
+  transition: background-color var(--dur-base) ease;
+}
+
+.feedbackLink:hover {
+  background-color: #844834;
+}
+
+/* ===== 篩選 ===== */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.monthChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+  background-color: var(--field-bg);
+  color: var(--foreground);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ===== 每月更新量 ===== */
+.chartCard {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--field-line);
+  border-radius: 18px;
+  background-color: var(--panel-bg);
+}
+
+.chartHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.chartTitle {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.chartHint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.columns {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.column {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: opacity var(--dur-base) ease, background-color var(--dur-base) ease;
+}
+
+.column:disabled {
+  cursor: default;
+}
+
+.columnDimmed {
+  opacity: 0.4;
+}
+
+.plot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 150px;
+  border-bottom: 1px solid var(--field-line-strong);
+}
+
+.columnTotal {
+  margin-bottom: 0.25rem;
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 新增在最下面，段與段之間露出 2px 底色分隔 */
+.stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: min(24px, 64%);
+  min-height: 3px;
+}
+
+.segment {
+  flex-basis: 0;
+  min-height: 1px;
+  background-color: var(--type-color);
+}
+
+.segment:last-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.columnLabel {
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.1rem;
+  font-size: 0.88rem;
+}
+
+.detailMonth {
+  min-width: 6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.detailItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+}
+
+.detailItem strong {
+  min-width: 1.4em;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background-color: var(--type-color);
+}
+
+/* ===== 時間軸 ===== */
+.timeline {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  list-style: none;
+}
+
+.timeline::before {
+  position: absolute;
+  top: 2rem;
+  bottom: 2rem;
+  left: 7px;
+  width: 2px;
+  background-color: var(--field-line-strong);
+  content: '';
+}
+
+.entry {
+  position: relative;
+  padding-left: 2rem;
+}
+
+/* 圓點依版本等級區分，滑過去就看得出哪幾次是比較大的更新 */
+.entry::before {
+  position: absolute;
+  top: 2rem;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--field-line-strong);
+  border-radius: 50%;
+  background-color: var(--panel-bg);
+  content: '';
+}
+
+.entry[data-level='minor']::before {
+  border-color: var(--color-primary);
+}
+
+.entry[data-level='major']::before {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+}
+
+/* ===== 版本卡片 ===== */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--field-line);
+  border-radius: 18px;
+  background-color: var(--panel-bg);
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.version {
+  padding: 0.2rem 0.7rem;
+  border-radius: 10px;
+  background-color: #efe9df;
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.version[data-level='minor'] {
+  background-color: rgba(184, 126, 107, 0.18);
+  color: #844834;
+}
+
+.version[data-level='major'] {
+  background-color: #96543f;
+  color: #ffffff;
+}
+
+.badge {
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  background-color: #efe9df;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badgeLatest {
+  background-color: #dfe9d9;
+  color: #3d5f33;
+}
+
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.date svg {
+  color: var(--color-primary);
+}
+
+.cardTitle {
+  flex-basis: 100%;
+  margin-top: 0.25rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.groups {
+  display: grid;
+  gap: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--field-line);
+}
+
+.group {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.typeTag {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  justify-self: start;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  background-color: var(--type-soft);
+  color: var(--type-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.items {
+  display: grid;
+  gap: 0.6rem;
+  list-style: none;
+}
+
+.items li {
+  position: relative;
+  padding-left: 1rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.items li::before {
+  position: absolute;
+  top: 0.65em;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--field-line-strong);
+  content: '';
+}
+
+.items strong {
+  color: var(--foreground);
+}
+
+/* ===== 提交紀錄 ===== */
+.commits {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--field-line);
+}
+
+.commitsToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  border: 0;
+  background-color: transparent;
+  color: #844834;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chevron {
+  display: inline-flex;
+}
+
+.commitsPanel {
+  overflow: hidden;
+}
+
+.commitList {
+  display: grid;
+  gap: 0.4rem;
+  padding-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.commitList li {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.commitList span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ===== 其他 ===== */
+.empty {
+  padding: 3rem 1.5rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.more {
+  justify-self: center;
+}
+
+/* ===== 手機版 ===== */
+@media (max-width: 767px) {
+  .board {
+    gap: 1rem;
+    padding-top: 0.25rem;
+  }
+
+  /* 頂部列已經有頁名 */
+  .title {
+    display: none;
+  }
+
+  .header > div,
+  .feedbackLink {
+    width: 100%;
+  }
+
+  .header {
+    gap: 0.75rem;
+  }
+
+  .chartCard,
+  .card {
+    padding: 1.15rem;
+  }
+
+  .plot {
+    height: 120px;
+  }
+
+  .entry {
+    padding-left: 1.4rem;
+  }
+
+  .timeline::before {
+    left: 5px;
+  }
+
+  .entry::before {
+    width: 12px;
+    height: 12px;
+  }
+
+  .date {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+}

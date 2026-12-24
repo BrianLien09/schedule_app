@@ -1,6 +1,6 @@
 {
   "name": "schedule",
-  "version": "0.1.0",
+  "version": "1.64.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -8,6 +8,9 @@
     "start": "next start",
     "test": "node scripts/run-tests.mjs",
     "lint": "eslint .",
+    "changelog": "node scripts/update-changelog.mjs",
+    "release:preview": "node scripts/publish-release.mjs --dry-run",
+    "feedback": "tsx scripts/feedback.ts",
     "deploy": "next build && gh-pages -d out --dotfiles"
   },
   "dependencies": {
@@ -31,6 +34,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.1.1",
+    "firebase-admin": "^13.10.0",
     "gh-pages": "^6.3.0",
     "tsx": "^4.23.13",
     "typescript": "^5"
