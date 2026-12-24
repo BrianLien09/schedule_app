@@ -1,6 +1,6 @@
 #:schema node_modules/wrangler/config-schema.json
 # schedule-app 遊戲攻略頁的兌換碼代理
-# 巴哈姆特不開放瀏覽器跨網域讀取，GitHub Pages 又是純靜態網站，所以由這個 Worker 抓文章並整理成 JSON
+# 巴哈姆特不開放瀏覽器跨網域讀取，網站本身又是純靜態檔，所以由這個 Worker 抓文章並整理成 JSON
 # 部署後網址：https://game-codes.<帳號子網域>.workers.dev，改名的話前端 NEXT_PUBLIC_GAME_CODES_API_URL 要一起改
 name = "game-codes"
 main = "src/index.ts"
@@ -12,7 +12,8 @@ preview_urls = false
 
 [vars]
 # 只讓自己的網站呼叫；localhost 與 192.168.x.x 由程式固定放行
-ALLOWED_ORIGINS = "https://brianlien09.github.io"
+# 舊的 GitHub Pages 還留著當備援，等它停用後再移除
+ALLOWED_ORIGINS = "https://schedule-app.brianlien09.workers.dev,https://brianlien09.github.io"
 
 # 免費版內含 Workers Logs，巴哈改版導致解析失敗時可以在後台看到原因
 [observability]

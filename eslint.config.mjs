@@ -13,7 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     // Cloudflare Worker 有自己的 tsconfig 與型別，wrangler dev 的暫存檔不用檢查
-    "workers/**/.wrangler/**",
+    "**/.wrangler/**",
   ]),
 ]);
 

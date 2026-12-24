@@ -46,3 +46,5 @@ next-env.d.ts
 # git worktrees
 .worktrees/
 
+# wrangler 本機暫存
+.wrangler/

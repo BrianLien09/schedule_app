@@ -1,0 +1,10 @@
+# Cloudflare 靜態檔的回應標頭
+# 不要加 Cross-Origin-Opener-Policy: same-origin，會切斷 Google 登入彈窗與網站的連線
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# 檔名帶有內容 hash，內容一改檔名就會變，可以放心長期快取
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

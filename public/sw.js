@@ -24,7 +24,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
-          // GitHub Pages 的專案共用同一個網域，只清自己的，才不會刪到其他網站的離線快取
+          // 本機開發時多個專案共用 localhost，只清自己的，才不會刪到其他網站的離線快取
           if (cacheName.startsWith(CACHE_PREFIX) && cacheName !== CACHE_NAME) {
             return caches.delete(cacheName);
           }

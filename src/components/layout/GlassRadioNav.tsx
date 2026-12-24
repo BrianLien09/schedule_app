@@ -168,7 +168,7 @@ export default function GlassRadioNav() {
                     transition={{ ...EASE_OUT, delay: 0.03 * index }}
                     whileTap={{ scale: 0.98 }}
                   >
-                    {/* 用 Link 才會自動補上正式站的 basePath，另開分頁也連得到 */}
+                    {/* 用 Link 換頁才不會整頁重新載入，另開分頁也連得到 */}
                     <Link
                       href={href}
                       role="menuitem"

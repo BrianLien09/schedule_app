@@ -63,6 +63,7 @@ const AREAS = {
   介面: ["ui", "nav", "navbar", "mobile", "pwa", "styles", "css", "buttons", "modal", "confirm-dialog", "brand", "branding", "home", "dashboard"],
   帳號資料: ["auth", "firebase", "firestore", "permissions", "security", "data"],
   日誌回報: ["changelog", "feedback"],
+  部署: ["deploy", "hosting"],
 };
 const AREA_BY_SCOPE = new Map(Object.entries(AREAS).flatMap(([area, scopes]) => scopes.map((scope) => [scope, area])));
 

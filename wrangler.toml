@@ -1,0 +1,16 @@
+#:schema node_modules/wrangler/config-schema.json
+# DayMate 網站本體：只上傳 next build 產生的靜態檔，沒有 Worker 程式，請求免費且不限次數
+# 網址是 https://schedule-app.<帳號子網域>.workers.dev
+# 改名的話，Firebase 授權網域與兩支 Worker 的 ALLOWED_ORIGINS 要一起改
+name = "schedule-app"
+compatibility_date = "2026-11-01"
+
+workers_dev = true
+# 預覽網址不在 Firebase 授權網域內，開了也不能登入
+preview_urls = false
+
+[assets]
+directory = "./out"
+# /login 對應到 login.html，找不到的網址顯示 404.html
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"

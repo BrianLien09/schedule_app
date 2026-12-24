@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy to Cloudflare Workers
 
 on:
   # 當推送到 main 分支時觸發
@@ -8,9 +8,13 @@ on:
   # 允許在 Actions 頁面手動點擊按鈕觸發
   workflow_dispatch:
 
-# 設定權限，允許 Action 修改 Repository (為了推送 gh-pages)
+# 只需要讀程式碼；發布權限由 Cloudflare 的 API token 提供
 permissions:
-  contents: write
+  contents: read
+
+# 連續 push 時排隊，避免較舊的版本比較晚部署完，反而蓋掉新版
+concurrency:
+  group: deploy
 
 jobs:
   build-and-deploy:
@@ -25,7 +29,7 @@ jobs:
       - name: Setup Node.js ⚙️
         uses: actions/setup-node@v4
         with:
-          node-version: "20" # 建議使用 LTS 版本
+          node-version: "22" # wrangler 需要 22 以上
           cache: 'npm'
 
       # 3. 安裝依賴
@@ -49,15 +53,8 @@ jobs:
           NEXT_PUBLIC_FAMILY_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FAMILY_FIREBASE_APP_ID }}
         run: npm run build
 
-      # 5. 修正 GitHub Pages 的 Jekyll 問題
-      # Next.js 生成的 _next 資料夾會被 GitHub Pages 預設的 Jekyll 忽略
-      # 建立 .nojekyll 檔案可以關閉這個行為
-      - name: Create .nojekyll file
-        run: touch out/.nojekyll
-
-      # 6. 部署到 gh-pages 分支
+      # 5. 部署到 Cloudflare，設定在專案根目錄的 wrangler.toml
       - name: Deploy 🚀
-        uses: JamesIves/github-pages-deploy-action@v4
-        with:
-          folder: out # Next.js export 預設輸出的資料夾名稱
-          branch: gh-pages # 目標分支
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy

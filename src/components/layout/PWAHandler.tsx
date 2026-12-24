@@ -37,7 +37,7 @@ export default function PWAHandler() {
 
     const registerSW = () => {
       navigator.serviceWorker
-        .register('/schedule_app/sw.js')
+        .register('/sw.js')
         .then((registration) => {
           console.log('Service Worker 註冊成功:', registration.scope);
         })
