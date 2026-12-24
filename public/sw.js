@@ -1,5 +1,6 @@
 // Service Worker for PWA offline support
-const CACHE_NAME = 'daymate-cache-v7';
+const CACHE_PREFIX = 'daymate-cache-';
+const CACHE_NAME = `${CACHE_PREFIX}v7`;
 
 // Install event - 預先快取應用程式首頁，確保首次離線時仍有可載入的內容
 self.addEventListener('install', (event) => {
@@ -23,7 +24,8 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
+          // GitHub Pages 的專案共用同一個網域，只清自己的，才不會刪到其他網站的離線快取
+          if (cacheName.startsWith(CACHE_PREFIX) && cacheName !== CACHE_NAME) {
             return caches.delete(cacheName);
           }
         })
