@@ -1,4 +1,0 @@
-1:"$Sreact.fragment"
-2:I[39756,["/schedule_app/_next/static/chunks/ff1a16fafef87110.js","/schedule_app/_next/static/chunks/fdfcca6638c87bb8.js"],"default"]
-3:I[37457,["/schedule_app/_next/static/chunks/ff1a16fafef87110.js","/schedule_app/_next/static/chunks/fdfcca6638c87bb8.js"],"default"]
-0:{"buildId":"_-TVzsNS79YIPOvGyWPWV","rsc":["$","$1","c",{"children":[null,["$","$L2",null,{"parallelRouterKey":"children","template":["$","$L3",null,{}]}]]}],"loading":null,"isPartial":false}

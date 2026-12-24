@@ -1,6 +1,0 @@
-:HL["/schedule_app/_next/static/chunks/065e3cae9c746498.css","style"]
-:HL["/schedule_app/_next/static/chunks/df2f1d778e9ff620.css","style"]
-:HL["/schedule_app/_next/static/media/8495c7a64396f454-s.p.ad066a9e.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
-:HL["/schedule_app/_next/static/chunks/acdb9feb2916e1f0.css","style"]
-:HL["/schedule_app/_next/static/chunks/d697fd4b430156be.css","style"]
-0:{"buildId":"_-TVzsNS79YIPOvGyWPWV","tree":{"name":"","paramType":null,"paramKey":"","hasRuntimePrefetch":false,"slots":{"children":{"name":"schedule","paramType":null,"paramKey":"schedule","hasRuntimePrefetch":false,"slots":{"children":{"name":"work","paramType":null,"paramKey":"work","hasRuntimePrefetch":false,"slots":{"children":{"name":"__PAGE__","paramType":null,"paramKey":"__PAGE__","hasRuntimePrefetch":false,"slots":null,"isRootLayout":false}},"isRootLayout":false}},"isRootLayout":false}},"isRootLayout":true},"staleTime":300}
