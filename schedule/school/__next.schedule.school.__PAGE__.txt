@@ -1,11 +1,11 @@
 1:"$Sreact.fragment"
 2:I[47257,["/schedule_app/_next/static/chunks/ff1a16fafef87110.js","/schedule_app/_next/static/chunks/fdfcca6638c87bb8.js"],"ClientPageRoot"]
-3:I[38995,["/schedule_app/_next/static/chunks/5344a10b2ae9eb6e.js","/schedule_app/_next/static/chunks/ee356a2796181fa0.js","/schedule_app/_next/static/chunks/b257609d7fdd51bc.js","/schedule_app/_next/static/chunks/001794d9c3b3de09.js","/schedule_app/_next/static/chunks/be0fb29f705c88d4.js"],"default"]
+3:I[38995,["/schedule_app/_next/static/chunks/44c603573aae2939.js","/schedule_app/_next/static/chunks/2c1257dd89c00de0.js","/schedule_app/_next/static/chunks/b257609d7fdd51bc.js","/schedule_app/_next/static/chunks/faa995be78514cd5.js","/schedule_app/_next/static/chunks/d21f63ff26d528b1.js"],"default"]
 6:I[97367,["/schedule_app/_next/static/chunks/ff1a16fafef87110.js","/schedule_app/_next/static/chunks/fdfcca6638c87bb8.js"],"OutletBoundary"]
 7:"$Sreact.suspense"
-:HL["/schedule_app/_next/static/chunks/47522d610bb9a30b.css","style"]
+:HL["/schedule_app/_next/static/chunks/228ff1314885162d.css","style"]
 :HL["/schedule_app/_next/static/chunks/1de1507b41779928.css","style"]
-0:{"buildId":"SlgfGocku82hieH4HaWv_","rsc":["$","$1","c",{"children":[["$","$L2",null,{"Component":"$3","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@4","$@5"]}}],[["$","link","0",{"rel":"stylesheet","href":"/schedule_app/_next/static/chunks/47522d610bb9a30b.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/schedule_app/_next/static/chunks/1de1507b41779928.css","precedence":"next"}],["$","script","script-0",{"src":"/schedule_app/_next/static/chunks/be0fb29f705c88d4.js","async":true}]],["$","$L6",null,{"children":["$","$7",null,{"name":"Next.MetadataOutlet","children":"$@8"}]}]]}],"loading":null,"isPartial":false}
+0:{"buildId":"tF1guQHpeVVD55H-1AJ-S","rsc":["$","$1","c",{"children":[["$","$L2",null,{"Component":"$3","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@4","$@5"]}}],[["$","link","0",{"rel":"stylesheet","href":"/schedule_app/_next/static/chunks/228ff1314885162d.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/schedule_app/_next/static/chunks/1de1507b41779928.css","precedence":"next"}],["$","script","script-0",{"src":"/schedule_app/_next/static/chunks/d21f63ff26d528b1.js","async":true}]],["$","$L6",null,{"children":["$","$7",null,{"name":"Next.MetadataOutlet","children":"$@8"}]}]]}],"loading":null,"isPartial":false}
 4:{}
 5:"$0:rsc:props:children:0:props:serverProvidedParams:params"
 8:null

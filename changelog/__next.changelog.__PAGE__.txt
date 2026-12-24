@@ -1,0 +1,8 @@
+1:"$Sreact.fragment"
+2:I[24552,["/schedule_app/_next/static/chunks/44c603573aae2939.js","/schedule_app/_next/static/chunks/2c1257dd89c00de0.js","/schedule_app/_next/static/chunks/b257609d7fdd51bc.js","/schedule_app/_next/static/chunks/faa995be78514cd5.js","/schedule_app/_next/static/chunks/2ee35fa8ef4a0321.js","/schedule_app/_next/static/chunks/82abc0c1211f5060.js"],"default"]
+3:I[97367,["/schedule_app/_next/static/chunks/ff1a16fafef87110.js","/schedule_app/_next/static/chunks/fdfcca6638c87bb8.js"],"OutletBoundary"]
+4:"$Sreact.suspense"
+:HL["/schedule_app/_next/static/chunks/228ff1314885162d.css","style"]
+:HL["/schedule_app/_next/static/chunks/1a248a280f31ddc0.css","style"]
+0:{"buildId":"tF1guQHpeVVD55H-1AJ-S","rsc":["$","$1","c",{"children":[["$","$L2",null,{}],[["$","link","0",{"rel":"stylesheet","href":"/schedule_app/_next/static/chunks/228ff1314885162d.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/schedule_app/_next/static/chunks/1a248a280f31ddc0.css","precedence":"next"}],["$","script","script-0",{"src":"/schedule_app/_next/static/chunks/2ee35fa8ef4a0321.js","async":true}],["$","script","script-1",{"src":"/schedule_app/_next/static/chunks/82abc0c1211f5060.js","async":true}]],["$","$L3",null,{"children":["$","$4",null,{"name":"Next.MetadataOutlet","children":"$@5"}]}]]}],"loading":null,"isPartial":false}
+5:null
