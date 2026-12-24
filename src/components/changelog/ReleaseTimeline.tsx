@@ -76,8 +76,13 @@ export default function ReleaseTimeline({ releases, latestVersion }: ReleaseTime
   const railRef = useRef<HTMLSpanElement>(null);
 
   // 填色的前端大約落在畫面中下方，剛好是眼睛在看的位置；
-  // 結尾放寬到 80%，捲到底時最後一個圓點才亮得到
-  const { scrollYProgress } = useScroll({ target: railRef, offset: ['start 60%', 'end 80%'] });
+  // 結尾放寬到 80%，捲到底時最後一個圓點才亮得到。
+  // 卡片展開、載入更多會改變頁面高度，要開 trackContentSize 才會馬上重新量測，不然得等下次捲動
+  const { scrollYProgress } = useScroll({
+    target: railRef,
+    offset: ['start 60%', 'end 80%'],
+    trackContentSize: true,
+  });
 
   return (
     <div className={styles.timeline}>
