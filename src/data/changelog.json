@@ -1,8 +1,8 @@
 {
-  "generatedFrom": "2b007dc",
+  "generatedFrom": "337eb0b",
   "versions": [
     {
-      "version": "1.66.1",
+      "version": "1.66.3",
       "date": "2026-12-24",
       "level": "minor",
       "title": "開發日誌與問題回報",
@@ -54,15 +54,27 @@
         },
         {
           "type": "added",
-          "text": "自動合併：同一天做同一塊功能的更新會收在同一張卡片"
+          "text": "自動合併：同一天做同一塊功能的更新會收在同一張卡片",
+          "version": "1.66.1"
         },
         {
           "type": "added",
-          "text": "展開更新：內容較多的版本先顯示重點，按一下再看其餘項目"
+          "text": "展開更新：內容較多的版本先顯示重點，按一下再看其餘項目",
+          "version": "1.66.1"
         },
         {
           "type": "improved",
-          "text": "版本數量：過去的零碎小版本也合併整理，從 121 版減為 71 版"
+          "text": "版本數量：過去的零碎小版本也合併整理，從 121 版減為 71 版",
+          "version": "1.66.1"
+        },
+        {
+          "type": "fixed",
+          "text": "時間軸：展開卡片或載入更早的版本後，線條會立刻對上圓點，不用再捲動一下",
+          "version": "1.66.2"
+        },
+        {
+          "type": "improved",
+          "text": "版本標籤：「小版本」與「最新版本」改放在卡片標題旁邊，左側只留版本號與日期"
         }
       ],
       "commits": [
@@ -77,6 +89,14 @@
         {
           "hash": "2b007dc",
           "subject": "feat(changelog): 合併同一天的相關更新"
+        },
+        {
+          "hash": "8adac4b",
+          "subject": "fix(changelog): 修正展開卡片後時間軸沒對齊"
+        },
+        {
+          "hash": "337eb0b",
+          "subject": "style(changelog): 將版本標籤移到卡片標題旁"
         }
       ]
     },
