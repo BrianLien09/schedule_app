@@ -7,9 +7,8 @@ import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useConfirm } from '@/context/ConfirmContext';
 import LoginPrompt from '../../../components/shared/LoginPrompt';
-import WorkShiftEditor from '../../../components/schedule/work/WorkShiftEditor';
+import { TodoEditor, usePreloadEditors, WorkShiftEditor } from '@/components/schedule/LazyEditors';
 import EntryTypeTabs, { type EntryType } from '../../../components/schedule/work/EntryTypeTabs';
-import TodoEditor from '@/components/home/TodoEditor';
 import { useTodos } from '@/hooks/useTodos';
 import { hasFamilyWebSyncAccess } from '@/config/permissions';
 import type { Todo, TodoInput } from '@/data/todos';
@@ -89,6 +88,7 @@ export default function WorkSchedulePage() {
   const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
 
   // ========== 編輯器狀態 ==========
+  usePreloadEditors();
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editorMode, setEditorMode] = useState<'add' | 'edit' | 'batch'>('add');
   const [editingShift, setEditingShift] = useState<WorkShift | null>(null);

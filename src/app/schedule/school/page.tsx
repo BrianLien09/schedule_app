@@ -9,8 +9,7 @@ import { useCourseNotes } from '../../../hooks/useCourseNotes';
 import { Course, DEFAULT_COURSE_SEMESTER } from '../../../data/schedule';
 import type { CourseNote } from '../../../data/courseNotes';
 import LoginPrompt from '../../../components/shared/LoginPrompt';
-import CourseEditor from '../../../components/schedule/school/CourseEditor';
-import CourseNoteEditor from '../../../components/schedule/school/CourseNoteEditor';
+import { CourseEditor, CourseNoteEditor, usePreloadEditors } from '@/components/schedule/LazyEditors';
 import CourseNoteList from '../../../components/schedule/school/CourseNoteList';
 import ActionSheet from '../../../components/shared/ActionSheet';
 import { BookIcon, CalendarIcon, MoreIcon, PencilIcon, PlusIcon, SchoolIcon, TrashIcon } from '../../../components/shared/Icons';
@@ -60,6 +59,7 @@ export default function SchoolSchedulePage() {
   } = useCourseNotes();
 
   // 編輯器狀態
+  usePreloadEditors();
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [editorMode, setEditorMode] = useState<'add' | 'edit'>('add');

@@ -8,12 +8,10 @@ import type { CourseNote } from '@/data/courseNotes';
 import type { AgendaTask, Todo, TodoInput } from '@/data/todos';
 import { hasFamilyWebSyncAccess } from '@/config/permissions';
 import { useConfirm } from '@/context/ConfirmContext';
-import TodoEditor from '@/components/home/TodoEditor';
 import HomeOverview from '@/components/home/HomeOverview';
-import CourseNoteEditor from '@/components/schedule/school/CourseNoteEditor';
 import LoginPrompt from '@/components/shared/LoginPrompt';
 import { LoadingSpinner } from '@/components/shared/Loading';
-import WorkShiftEditor from '@/components/schedule/work/WorkShiftEditor';
+import { CourseNoteEditor, TodoEditor, usePreloadEditors, WorkShiftEditor } from '@/components/schedule/LazyEditors';
 import type { WorkShift } from '@/data/schedule';
 
 export default function Home() {
@@ -26,6 +24,8 @@ export default function Home() {
   const [todoEditor, setTodoEditor] = useState<Todo | 'new' | null>(null);
   const [editingShift, setEditingShift] = useState<WorkShift | null>(null);
   const openedLink = useRef(false);
+  usePreloadEditors();
+
   useEffect(() => {
     if (openedLink.current) return;
     const id = new URLSearchParams(window.location.search).get('todo');
