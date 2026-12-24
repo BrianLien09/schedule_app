@@ -1,6 +1,40 @@
 {
-  "generatedFrom": "f568237",
+  "generatedFrom": "94a541d",
   "versions": [
+    {
+      "version": "1.65.0",
+      "date": "2026-12-24",
+      "level": "minor",
+      "title": "新增開發日誌與問題回報",
+      "items": [
+        {
+          "type": "added",
+          "text": "開發日誌：每次更新改了什麼都看得到，可依分類與月份篩選"
+        },
+        {
+          "type": "added",
+          "text": "更新量圖表：用長條圖呈現每個月的新增、改善與修正"
+        },
+        {
+          "type": "added",
+          "text": "問題回報：分三步填寫，寫一句話就能送出，也能提功能建議"
+        },
+        {
+          "type": "added",
+          "text": "處理進度：回報頁會即時顯示處理狀態與說明"
+        },
+        {
+          "type": "improved",
+          "text": "導覽列：桌面與手機選單都加上日誌和回報入口"
+        }
+      ],
+      "commits": [
+        {
+          "hash": "94a541d",
+          "subject": "feat(feedback): 新增開發日誌與問題回報"
+        }
+      ]
+    },
     {
       "version": "1.64.0",
       "date": "2026-12-24",
