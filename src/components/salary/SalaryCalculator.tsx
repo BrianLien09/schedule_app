@@ -12,8 +12,7 @@ import { useConfirm } from '@/context/ConfirmContext';
 import { generateShiftTemplateId, type ShiftTemplate } from '@/data/shiftTemplates';
 import { getWorkRoleHourlyRate, getWorkRoleLabel, type RoleType } from '@/data/workRoles';
 import { buildMonthlyStats, calculateHours, calculatePay, calculateRangeTakeHome, calculateWorkHoursFromTimes } from '@/utils/salaryStats';
-import { exportElementToPdf, exportSalaryExcel } from '@/utils/salaryExport';
-import { parseExcelFile, type ImportValidation } from '@/utils/excelParser';
+import type { ImportValidation } from '@/utils/excelParser';
 
 import SalaryPayslip from './SalaryPayslip';
 import SalaryRecordForm from './SalaryRecordForm';
@@ -650,13 +649,20 @@ export default function SalaryCalculator() {
   const monthlyStats = buildMonthlyStats(records, statsFilter || monthRange.currentMonth);
   const maxMonthlyPay = Math.max(...monthlyStats.map(s => s.totalPay), 1);
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (filteredRecords.length === 0) {
       toast.warning('沒有可匯出的記錄！');
       return;
     }
-    exportSalaryExcel(filteredRecords, detailFilterMonth || '全部');
-    toast.success('已下載 Excel 檔案');
+    try {
+      // Excel 與 PDF 套件加起來超過 1MB，按下去才載入
+      const { exportSalaryExcel } = await import('@/utils/salaryExport');
+      exportSalaryExcel(filteredRecords, detailFilterMonth || '全部');
+      toast.success('已下載 Excel 檔案');
+    } catch (error) {
+      console.error('Excel 匯出失敗:', error);
+      toast.error('Excel 匯出失敗，請稍後再試！');
+    }
   };
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -670,6 +676,7 @@ export default function SalaryCalculator() {
 
     setIsImporting(true);
     try {
+      const { parseExcelFile } = await import('@/utils/excelParser');
       const validation = await parseExcelFile(file);
       setImportValidation(validation);
       setShowImportModal(true);
@@ -736,6 +743,7 @@ export default function SalaryCalculator() {
     }
 
     try {
+      const { exportElementToPdf } = await import('@/utils/salaryPdf');
       await exportElementToPdf(pdfContentRef.current);
       toast.success('已下載 PDF 報表');
     } catch (error) {
