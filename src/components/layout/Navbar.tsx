@@ -178,7 +178,7 @@ export default function Navbar() {
                       style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center' }}
                     >
                       <img
-                        src={user.photoURL || `${BASE_PATH}/avatar.jpg`}
+                        src={user.photoURL || `${BASE_PATH}/avatar-192.webp`}
                         alt="User Avatar"
                         style={{
                           width: '38px',
@@ -235,7 +235,7 @@ export default function Navbar() {
           {/* 手機版頂部列：左邊回首頁、中間頁名、右邊選單 */}
           <div className={styles.appBar}>
             <Link href="/" onClick={closeMenu} className={styles.appBarHome} aria-label="回首頁">
-              <img src={`${BASE_PATH}/avatar.jpg`} alt="" className={styles.appBarAvatar} />
+              <img src={`${BASE_PATH}/avatar-192.webp`} alt="" className={styles.appBarAvatar} />
             </Link>
 
             {/* key 跟著頁名換，切頁時標題會輕輕淡入 */}
@@ -384,7 +384,7 @@ export default function Navbar() {
                       >
                         <div className={styles.linkContentGroup}>
                           <img
-                            src={user.photoURL || `${BASE_PATH}/avatar.jpg`}
+                            src={user.photoURL || `${BASE_PATH}/avatar-192.webp`}
                             alt="User Avatar"
                             style={{
                               width: '28px',
