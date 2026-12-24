@@ -319,7 +319,9 @@ if (!user) {
 ### 開發日誌（`/changelog`）
 - commit 內文條列用 `[新增]`、`[改善]`、`[修正]` 標記分類，並寫成「重點：說明」；`[維護]` 條列不會出現在日誌。
 - chore／docs／test／ci／build 類型的 commit 不列入日誌；要列出、改寫或略過某筆，在 `scripts/changelog-notes.json` 以短 hash 覆寫。
-- commit 後執行 `npm run changelog`，再以 `docs(changelog): 更新開發日誌` 一起提交 `src/data/changelog.json`、`package.json`、`package-lock.json`。版本號由腳本同步，不要手動修改。
+- 同一天、同一塊功能的 commit 會自動併進同一張卡片，只升修補號；隔天或不同功能才開新的小版本。功能依 commit 的 scope 對照 `scripts/update-changelog.mjs` 的 `AREAS`，所以 **commit 一定要寫 scope**，出現新 scope 時補進對照表。
+- 寫日誌前先看同一天前幾筆 commit：內容相關卻沒併在一起，就在 notes 加 `"merge": "<短 hash>"`；不相關卻被併在一起，加 `"merge": false`。合併後標題不夠貼切時，用 `"cardTitle"` 指定。
+- commit 後執行 `npm run changelog`，確認印出的最新版本併得對不對，再以 `docs(changelog): 更新開發日誌` 一起提交 `src/data/changelog.json`、`package.json`、`package-lock.json`。版本號由腳本同步，不要手動修改。
 - 日誌 push 到 `main` 後，`.github/workflows/release.yml` 會自動建立 GitHub Release，不要手動建立。
 
 ### 處理使用者回報（使用者說「處理回饋」「看一下回報」時）

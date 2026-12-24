@@ -12,7 +12,12 @@
  * - 主要版本 major：第一筆 commit，或標題帶「!」、內文有 BREAKING CHANGE
  * - 小版本 minor：feat 且內文有條列說明（代表是一組完整的新功能）
  * - 修補版本 patch：fix／chore／style／refactor 等，以及只有一行標題的小 feat
- *   同一天連續的修補 commit 合併成一個版本，避免日誌被瑣碎的小改動洗版
+ *
+ * 合併規則（避免一天做同一件事卻冒出一堆小版本）：
+ * - 同一天、同一塊功能的 commit 併進同一張卡片，功能依 commit 的 scope 對照 AREAS 判斷
+ * - 修補版本找不到同功能的卡片時，併進當天最後一張，不自己開一版
+ * - 併入時只升修補號（1.66.0 → 1.66.1），卡片顯示最後的版本號
+ * - 主要版本永遠獨立
  *
  * 條列分成三類，頁面上分組顯示。commit 內文的條列可以直接標類型：
  *   - [新增] 補打卡：忘了打卡時可選擇時間補登
@@ -24,6 +29,10 @@
  * 想手動調整某筆 commit 的歸類或說明，在 scripts/changelog-notes.json 以短 hash 為鍵覆寫（items 同樣可標類型）：
  *   { "abc1234": { "level": "patch", "title": "…", "items": ["[修正] …"] } }
  * 想把某筆 commit 從日誌拿掉：{ "abc1234": { "skip": true } }
+ * 自動合併判斷不準時：
+ *   { "abc1234": { "merge": false } }        自己獨立一張，後面的 commit 也不會併進來
+ *   { "abc1234": { "merge": "def5678" } }    併進 def5678 所在的卡片（要同一天）
+ *   { "abc1234": { "cardTitle": "…" } }      指定合併後整張卡片的標題
  *
  * 內部維護不列入日誌：
  * - [維護] 標記的條列不列入日誌（產生器、規則測試等內部變更）
@@ -32,6 +41,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { pathToFileURL } from "node:url";
+import { compareVersions } from "./publish-release.mjs";
 
 const OUT = "src/data/changelog.json";
 const NOTES = "scripts/changelog-notes.json";
@@ -40,11 +51,34 @@ const LOCK = "package-lock.json";
 const FIELD = "\x1f";
 const RECORD = "\x1e";
 
+/**
+ * 功能對照表：不同 scope 其實在做同一塊功能時，要列在一起才合併得到。
+ * 沒列到的 scope 以自己的名稱當一塊；新增功能時記得補進來。
+ */
+const AREAS = {
+  遊戲: ["games", "game-codes"],
+  財務: ["expense", "assets", "stocks", "stock-quote", "allowance"],
+  打工薪資: ["salary", "work", "work-schedule", "work-calendar", "sync", "family-sync", "calendar"],
+  課表行程: ["schedule", "school", "notes", "todos", "agenda", "editor", "notify"],
+  介面: ["ui", "nav", "navbar", "mobile", "pwa", "styles", "css", "buttons", "modal", "confirm-dialog", "brand", "branding", "home", "dashboard"],
+  帳號資料: ["auth", "firebase", "firestore", "permissions", "security", "data"],
+  日誌回報: ["changelog", "feedback"],
+};
+const AREA_BY_SCOPE = new Map(Object.entries(AREAS).flatMap(([area, scopes]) => scopes.map((scope) => [scope, area])));
+
+/**
+ * 到這筆為止沿用舊的編號方式，只合併卡片、不重新編號。
+ * v1.66.0 已經發布成 Release，重編會讓版本號倒退，之後就不會再自動發布。
+ */
+const LAST_LEGACY_COMMIT = "90bb1b3bf6b82b3a5f18098ea132770bdbcf5591";
+
 /** @typedef {"major" | "minor" | "patch"} Level */
-/** @typedef {{ level?: Level; title?: string; items?: string[]; skip?: boolean }} Note */
+/** @typedef {{ level?: Level; title?: string; items?: string[]; skip?: boolean; merge?: false | string; cardTitle?: string }} Note */
 /** @typedef {{ hash: string; short: string; date: string; subject: string; body: string }} Commit */
 /** @typedef {"added" | "improved" | "fixed"} ItemType */
-/** @typedef {{ type: ItemType; text: string }} Item */
+/** @typedef {{ type: ItemType; text: string; version?: string }} Item version 只在條列早於卡片版本時才有，Release 靠它略過已發布的內容 */
+/** @typedef {{ title: string; level: Level; version: string; items: Item[] }} Part 合併前的單一更新 */
+/** @typedef {{ version: string; date: string; areas: Set<string>; solo: boolean; cardTitle?: string; parts: Part[]; commits: Array<{ hash: string; subject: string }> }} Card */
 /** @typedef {{ version: string; packages?: Record<string, { version?: string }> }} Manifest package.json 與 lock 檔會改到的欄位 */
 /** @typedef {{ version: string; date: string; level: Level; title: string; items: Item[]; commits: Array<{ hash: string; subject: string }> }} Version */
 
@@ -131,36 +165,111 @@ function bump(v, level) {
   return `${M}.${m}.${p + 1}`;
 }
 
-function build() {
-  const notes = readNotes();
-  const commits = readCommits().filter((c) => !isSkipped(c, notes[c.short]));
-  /** @type {Version[]} */
-  const versions = [];
+/** 「feat(home,school): …」→ 對應的功能名稱；沒寫 scope 就沒有 @param {string} subject */
+function areasOf(subject) {
+  const scopes = subject.match(/^\w+\(([^)]*)\)/)?.[1] ?? "";
+  return scopes
+    .split(",")
+    .map((scope) => scope.trim().toLowerCase())
+    .filter(Boolean)
+    .map((scope) => AREA_BY_SCOPE.get(scope) ?? scope);
+}
+
+/**
+ * 找出這筆 commit 要併進哪張卡片，沒有適合的就回傳 undefined（自己開一版）。
+ * @param {Card[]} cards @param {Commit} c @param {Note} note @param {Level} level
+ */
+function findCard(cards, c, note, level) {
+  if (note.merge === false || level === "major") return undefined;
+
+  if (note.merge) {
+    const target = cards.find((card) => card.commits.some(({ hash }) => hash === note.merge));
+    if (!target || target.date !== c.date) {
+      throw new Error(`${NOTES} 的 ${c.short} 指定併入 ${note.merge}，但同一天找不到這筆 commit`);
+    }
+    return target;
+  }
+
+  const areas = areasOf(c.subject);
+  const sameDay = cards.filter((card) => card.date === c.date && !card.solo);
+  return sameDay.findLast((card) => areas.some((area) => card.areas.has(area))) ?? (level === "patch" ? sameDay.at(-1) : undefined);
+}
+
+/** 合併後的標題：優先用指定的，其次用內容最多的那個小版本 @param {Card} card */
+function titleOf({ cardTitle, parts }) {
+  if (cardTitle) return cardTitle;
+  if (parts.length === 1) return parts[0].title;
+  const features = parts.filter(({ level }) => level !== "patch");
+  if (features.length === 0) return "小幅改進與修正";
+  return features.reduce((main, part) => (part.items.length > main.items.length ? part : main)).title;
+}
+
+/** @param {Card} card @returns {Version} */
+function toVersion(card) {
+  const level = /** @type {const} */ (["major", "minor", "patch"]).find((l) => card.parts.some((part) => part.level === l)) ?? "patch";
+  const items = card.parts.flatMap((part) =>
+    part.items.map((item) => (part.version === card.version ? item : { ...item, version: part.version })),
+  );
+  return { version: card.version, date: card.date, level, title: titleOf(card), items, commits: card.commits };
+}
+
+/**
+ * 把 commit（舊到新）歸成版本（新到舊）。
+ * @param {Commit[]} allCommits @param {Record<string, Note>} notes @param {string} [lastLegacy]
+ * @returns {Version[]}
+ */
+export function buildVersions(allCommits, notes, lastLegacy = LAST_LEGACY_COMMIT) {
+  const legacyEnd = allCommits.findIndex(({ hash }) => hash === lastLegacy);
+  const legacy = new Set(allCommits.slice(0, legacyEnd + 1).map(({ hash }) => hash));
+  const commits = allCommits.filter((c) => !isSkipped(c, notes[c.short]));
+
+  /** @type {Card[]} */
+  const cards = [];
+  /** @type {{ card: Card; level: Level } | undefined} */
+  let prev;
   let current = "0.0.0";
 
   commits.forEach((c, i) => {
+    // 這筆更新的等級、標題與條列
     const note = notes[c.short] ?? {};
     const level = levelOf(c, note, i === 0);
     const { type, desc } = parseSubject(c.subject);
     const title = note.title ?? desc;
     const raw = (note.items ?? bodyItems(c.body)).filter((l) => !isInternal(l));
     // 沒有條列說明的小改動，用標題當作那一點，合併到同一版時才看得出包含哪些修正
-    const lines = (raw.length > 0 ? raw : [title]).map((l) => classify(l, type));
-    const ref = { hash: c.short, subject: c.subject };
+    const items = (raw.length > 0 ? raw : [title]).map((l) => classify(l, type));
 
-    const prev = versions[versions.length - 1];
-    if (level === "patch" && prev && prev.level === "patch" && prev.date === c.date) {
-      prev.commits.push(ref);
-      prev.items.push(...lines);
-      prev.title = "小幅改進與修正";
-      return;
-    }
+    // 舊的編號方式裡，同一天連續的修補共用一個版本號，所以要待在同一張卡片，merge 要寫在第一筆
+    const sharesVersion = legacy.has(c.hash) && level === "patch" && prev?.level === "patch" && prev.card.date === c.date;
+    const found = sharesVersion ? prev?.card : findCard(cards, c, note, level);
+
     // 第一筆 commit 直接定為 1.0.0：專案一開始就是可上線使用的版本
-    current = i === 0 ? "1.0.0" : bump(current, level);
-    versions.push({ version: current, date: c.date, level, title, items: lines, commits: [ref] });
+    if (i === 0) current = "1.0.0";
+    else if (!sharesVersion) current = bump(current, found && !legacy.has(c.hash) ? "patch" : level);
+
+    const card = found ?? { version: current, date: c.date, areas: new Set(), solo: level === "major" || note.merge === false, parts: [], commits: [] };
+    if (!found) cards.push(card);
+
+    // 只是順便併進來的修補不算這張卡片的主題，不然整天的功能會一個牽一個全黏在一起
+    const areas = areasOf(c.subject);
+    if (!found || areas.some((area) => card.areas.has(area))) areas.forEach((area) => card.areas.add(area));
+
+    card.version = current;
+    card.cardTitle = note.cardTitle ?? card.cardTitle;
+    card.parts.push({ title, level, version: current, items });
+    card.commits.push({ hash: c.short, subject: c.subject });
+    prev = { card, level };
   });
 
-  return { generatedFrom: commits[commits.length - 1]?.short ?? null, versions: versions.reverse() };
+  // 併進較早的卡片時版本號會往上跳，所以最後依版本號重排
+  return cards.map(toVersion).sort((a, b) => compareVersions(b.version, a.version));
+}
+
+function build() {
+  const commits = readCommits();
+  const notes = readNotes();
+  const generatedFrom = commits.findLast((c) => !isSkipped(c, notes[c.short]))?.short ?? null;
+  return { generatedFrom, versions: buildVersions(commits, notes) };
 }
 
 /**
@@ -199,17 +308,26 @@ function syncPackageVersion(version) {
   if (changed.includes(true)) console.log(`已同步專案版本號為 ${version}`);
 }
 
-const log = build();
-const next = `${JSON.stringify(log, null, 2)}\n`;
-// git 在 Windows 可能把檔案轉成 CRLF，比對前統一換行，避免內容沒變卻判斷成有更新
-const prev = existsSync(OUT) ? readFileSync(OUT, "utf8").replace(/\r\n/g, "\n") : "";
-if (next === prev) {
-  console.log("開發日誌已是最新");
-} else {
-  mkdirSync(dirname(OUT), { recursive: true });
-  writeFileSync(OUT, next);
-  console.log(`已更新 ${OUT}`);
+function main() {
+  const log = build();
+  const next = `${JSON.stringify(log, null, 2)}\n`;
+  // git 在 Windows 可能把檔案轉成 CRLF，比對前統一換行，避免內容沒變卻判斷成有更新
+  const prev = existsSync(OUT) ? readFileSync(OUT, "utf8").replace(/\r\n/g, "\n") : "";
+  if (next === prev) {
+    console.log("開發日誌已是最新");
+  } else {
+    mkdirSync(dirname(OUT), { recursive: true });
+    writeFileSync(OUT, next);
+    console.log(`已更新 ${OUT}`);
+  }
+
+  // 印出最新一版併了哪些 commit，提交日誌前才看得出合併得對不對
+  const [newest] = log.versions;
+  if (newest) console.log(`最新版本 v${newest.version} ${newest.title}（${newest.commits.map(({ hash }) => hash).join("、")}）`);
+
+  // 日誌沒變也檢查一次，版本號被手動改掉時能自動修正回來
+  if (newest) syncPackageVersion(newest.version);
 }
 
-// 日誌沒變也檢查一次，版本號被手動改掉時能自動修正回來
-if (log.versions.length > 0) syncPackageVersion(log.versions[0].version);
+// 測試只需要 buildVersions，直接執行這支腳本時才寫檔
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

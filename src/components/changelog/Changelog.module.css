@@ -432,6 +432,33 @@
   color: var(--foreground);
 }
 
+/* 動畫時高度從 0 展開，內容不能先露出來 */
+.collapsible {
+  overflow: hidden;
+}
+
+.moreItems {
+  padding-top: 0.6rem;
+}
+
+.showAll {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--field-line-strong);
+  border-radius: 999px;
+  background-color: transparent;
+  color: #844834;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--dur-base) ease;
+}
+
+.showAll:hover {
+  background-color: rgba(184, 126, 107, 0.12);
+}
+
 /* ===== 提交紀錄 ===== */
 .commits {
   padding-top: 0.5rem;
@@ -453,10 +480,6 @@
 
 .chevron {
   display: inline-flex;
-}
-
-.commitsPanel {
-  overflow: hidden;
 }
 
 .commitList {

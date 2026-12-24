@@ -7,6 +7,7 @@
  *
  * 發布規則：
  * - 只處理比「目前最新 Release」更新的版本，所以重跑不會重複發布，也不會補建舊版本
+ * - 卡片併入後續修改時，只列還沒發布過的條列，不重複之前的內容
  * - 一次 push 含多個版本時合併成一個 Release，用最新的版本號，因為它們是同一批上線
  */
 import { execFileSync } from "node:child_process";
@@ -15,7 +16,7 @@ import { pathToFileURL } from "node:url";
 
 const CHANGELOG = "src/data/changelog.json";
 
-/** @typedef {{ type: "added" | "improved" | "fixed"; text: string }} Item */
+/** @typedef {{ type: "added" | "improved" | "fixed"; text: string; version?: string }} Item */
 /** @typedef {{ version: string; title: string; items: Item[] }} Version */
 
 const GROUPS = /** @type {const} */ ([
@@ -40,6 +41,15 @@ export function compareVersions(a, b) {
 }
 
 /**
+ * 卡片可能有一部分之前就發布過，只留下新的條列，標題也註明是後續更新。
+ * @param {Version} v @param {string} latest @returns {Version}
+ */
+function unreleasedPart(v, latest) {
+  const items = v.items.filter((item) => compareVersions(item.version ?? v.version, latest) > 0);
+  return items.length === v.items.length ? v : { ...v, title: `${v.title}（後續更新）`, items };
+}
+
+/**
  * 挑出還沒發布的版本，由新到舊排列。
  * 完全沒有 Release 時只發最新一版，避免把整份歷史塞進同一則說明。
  * @param {Version[]} versions @param {string[]} tags
@@ -53,7 +63,7 @@ export function pendingVersions(versions, tags) {
 
   const latest = released.at(-1);
   if (!latest) return sorted.slice(0, 1);
-  return sorted.filter((v) => compareVersions(v.version, latest) > 0);
+  return sorted.filter((v) => compareVersions(v.version, latest) > 0).map((v) => unreleasedPart(v, latest));
 }
 
 /* ---------- Release 說明 ---------- */
