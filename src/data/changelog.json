@@ -1,6 +1,36 @@
 {
-  "generatedFrom": "94a541d",
+  "generatedFrom": "90bb1b3",
   "versions": [
+    {
+      "version": "1.66.0",
+      "date": "2026-12-24",
+      "level": "minor",
+      "title": "新增會跟著捲動的時間軸",
+      "items": [
+        {
+          "type": "added",
+          "text": "時間軸動效：往下滑時軸線會漸漸填色，經過的圓點會亮起"
+        },
+        {
+          "type": "added",
+          "text": "卡片漸變：版本卡片滑進畫面時淡入上移"
+        },
+        {
+          "type": "improved",
+          "text": "版本資訊：電腦版移到左欄並停在畫面上方，看長內容也知道是哪一版"
+        },
+        {
+          "type": "fixed",
+          "text": "軸線位置：線與圓點中心對齊，不再偏左"
+        }
+      ],
+      "commits": [
+        {
+          "hash": "90bb1b3",
+          "subject": "feat(changelog): 新增會跟著捲動的時間軸"
+        }
+      ]
+    },
     {
       "version": "1.65.0",
       "date": "2026-12-24",
