@@ -2,17 +2,11 @@
 
 import { useId, useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
-import { CalendarIcon, ChevronRightIcon } from '@/components/shared/Icons';
-import { ITEM_TYPES, formatReleaseDate, splitLead, type Release, type ReleaseLevel } from '@/utils/changelog';
+import { ChevronRightIcon } from '@/components/shared/Icons';
+import { ITEM_TYPES, splitLead, type Release } from '@/utils/changelog';
 import { EASE_OUT, SPRING_SNAPPY } from '@/lib/motion';
 import { ITEM_TYPE_META } from './itemTypes';
 import styles from './Changelog.module.css';
-
-const LEVEL_LABEL: Record<ReleaseLevel, string> = {
-  major: '主要版本',
-  minor: '小版本',
-  patch: '修補版本',
-};
 
 function ItemText({ text }: { text: string }) {
   const { lead, body } = splitLead(text);
@@ -22,11 +16,10 @@ function ItemText({ text }: { text: string }) {
 
 interface ReleaseCardProps {
   release: Release;
-  isLatest: boolean;
 }
 
-/** 單一版本：版本號與日期、依分類分組的條列、可展開的提交紀錄 */
-export default function ReleaseCard({ release, isLatest }: ReleaseCardProps) {
+/** 單一版本的內容：依分類分組的條列、可展開的提交紀錄 */
+export default function ReleaseCard({ release }: ReleaseCardProps) {
   const [showCommits, setShowCommits] = useState(false);
   const commitsId = useId();
   const groups = ITEM_TYPES
@@ -35,17 +28,7 @@ export default function ReleaseCard({ release, isLatest }: ReleaseCardProps) {
 
   return (
     <article className={styles.card}>
-      {/* ========== 版本與日期 ========== */}
-      <header className={styles.cardHeader}>
-        <span className={styles.version} data-level={release.level}>v{release.version}</span>
-        <span className={styles.badge}>{LEVEL_LABEL[release.level]}</span>
-        {isLatest && <span className={`${styles.badge} ${styles.badgeLatest}`}>最新版本</span>}
-        <time className={styles.date} dateTime={release.date}>
-          <CalendarIcon size={16} />
-          {formatReleaseDate(release.date)}
-        </time>
-        <h2 className={styles.cardTitle}>{release.title}</h2>
-      </header>
+      <h2 className={styles.cardTitle}>{release.title}</h2>
 
       {/* ========== 更新內容 ========== */}
       <div className={styles.groups}>

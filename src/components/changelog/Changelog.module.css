@@ -23,7 +23,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
-  max-width: 880px;
+  max-width: 940px;
   margin: 0 auto;
   padding: 0.75rem 0 3rem;
 }
@@ -220,50 +220,95 @@
   background-color: var(--type-color);
 }
 
-/* ===== 時間軸 ===== */
+/* ===== 時間軸 =====
+   軸線和圓點的位置都從這幾個變數算，改尺寸時才不會又對不齊 */
 .timeline {
+  --dot-size: 18px;
+  --rail-width: 2px;
+  --version-height: 34px;
+  --entry-top: 1.25rem;
+  --content-left: 2.25rem;
+
   position: relative;
+}
+
+/* 從第一個圓點的中心往下畫 */
+.rail {
+  position: absolute;
+  top: calc(var(--entry-top) + var(--version-height) / 2);
+  bottom: 0;
+  left: calc((var(--dot-size) - var(--rail-width)) / 2);
+  width: var(--rail-width);
+  border-radius: 999px;
+  background-color: var(--field-line-strong);
+}
+
+.railFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background-image: linear-gradient(to bottom, #96543f, #c07a1e);
+  transform-origin: top;
+}
+
+.entries {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
+  gap: 1.5rem;
   list-style: none;
 }
 
-.timeline::before {
-  position: absolute;
-  top: 2rem;
-  bottom: 2rem;
-  left: 7px;
-  width: 2px;
-  background-color: var(--field-line-strong);
-  content: '';
-}
-
 .entry {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
   position: relative;
-  padding-left: 2rem;
 }
 
-/* 圓點依版本等級區分，滑過去就看得出哪幾次是比較大的更新 */
-.entry::before {
+/* 卡片比較長時，版本號停在導覽列下方，才知道正在看哪一版 */
+.when {
+  position: sticky;
+  top: 5.5rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: var(--entry-top) 0 0 var(--content-left);
+}
+
+.versionRow {
+  display: flex;
+  align-items: center;
+  height: var(--version-height);
+}
+
+/* 底色不透明，軸線才不會從圓點中間透出來 */
+.dot {
   position: absolute;
-  top: 2rem;
   left: 0;
-  width: 16px;
-  height: 16px;
+  box-sizing: border-box;
+  width: var(--dot-size);
+  height: var(--dot-size);
   border: 3px solid var(--field-line-strong);
   border-radius: 50%;
   background-color: var(--panel-bg);
-  content: '';
+  transition: border-color 0.35s ease, background-color 0.35s ease, box-shadow 0.35s ease;
 }
 
-.entry[data-level='minor']::before {
-  border-color: var(--color-primary);
+.entry[data-reached='true'] .dot {
+  border-color: #96543f;
+  box-shadow: 0 0 0 5px rgba(184, 126, 107, 0.25);
 }
 
-.entry[data-level='major']::before {
-  border-color: var(--color-primary);
-  background-color: var(--color-primary);
+.entry[data-reached='true'] .dot[data-level='major'] {
+  background-color: #96543f;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 
 /* ===== 版本卡片 ===== */
@@ -277,16 +322,10 @@
   background-color: var(--panel-bg);
 }
 
-.cardHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 .version {
   padding: 0.2rem 0.7rem;
   border-radius: 10px;
+  line-height: 1.5;
   background-color: #efe9df;
   font-size: 1.1rem;
   font-weight: 800;
@@ -321,10 +360,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  margin-left: auto;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .date svg {
@@ -332,8 +371,6 @@
 }
 
 .cardTitle {
-  flex-basis: 100%;
-  margin-top: 0.25rem;
   font-size: 1.2rem;
   font-weight: 700;
   line-height: 1.4;
@@ -482,22 +519,32 @@
     height: 120px;
   }
 
+  .timeline {
+    --dot-size: 16px;
+    --entry-top: 0px;
+    --content-left: 1.75rem;
+  }
+
+  .entries {
+    gap: 1.75rem;
+  }
+
+  /* 手機放不下左右兩欄：版本資訊移到卡片上方，跟著內容一起捲 */
   .entry {
-    padding-left: 1.4rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
   }
 
-  .timeline::before {
-    left: 5px;
+  .when {
+    position: relative;
+    top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
   }
 
-  .entry::before {
-    width: 12px;
-    height: 12px;
-  }
-
-  .date {
-    flex-basis: 100%;
-    margin-left: 0;
+  .cardWrap {
+    padding-left: var(--content-left);
   }
 
   .group {

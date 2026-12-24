@@ -10,7 +10,7 @@ import { FEEDBACK_LINK } from '@/config/navigation';
 import { EASE_OUT, SPRING_SNAPPY } from '@/lib/motion';
 import { ITEM_TYPES, RELEASES, filterReleases, monthlyActivity, type ItemType } from '@/utils/changelog';
 import ActivityChart from './ActivityChart';
-import ReleaseCard from './ReleaseCard';
+import ReleaseTimeline from './ReleaseTimeline';
 import { ITEM_TYPE_META } from './itemTypes';
 import styles from './Changelog.module.css';
 
@@ -93,20 +93,11 @@ export default function ChangelogBoard() {
         <p key="empty" className={styles.empty}>沒有符合條件的更新</p>
       ) : (
         // key 跟著條件換，切換篩選時整份清單重新進場
-        <ol key={`${type}-${month}`} className={styles.timeline}>
-          {releases.slice(0, visibleCount).map((release, index) => (
-            <m.li
-              key={release.version}
-              className={styles.entry}
-              data-level={release.level}
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...EASE_OUT, delay: (index % PAGE_SIZE) * 0.04 }}
-            >
-              <ReleaseCard release={release} isLatest={release.version === latest?.version} />
-            </m.li>
-          ))}
-        </ol>
+        <ReleaseTimeline
+          key={`${type}-${month}`}
+          releases={releases.slice(0, visibleCount)}
+          latestVersion={latest?.version}
+        />
       )}
 
       {hiddenCount > 0 && (
