@@ -236,6 +236,9 @@
 
     align-items: flex-end;
     padding: 0;
+    /* 抽屜自己會捲，遮罩不用捲；不然滑入途中手指一碰，整張抽屜會跟著遮罩跑 */
+    overflow: hidden;
+    overflow: clip;
   }
 
   /* 疊兩次 class：.glass 的圓角與邊框同權重，打包後先後不固定 */

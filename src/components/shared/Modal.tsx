@@ -109,7 +109,8 @@ export default function Modal({
     previousFocusRef.current = null;
 
     if (previousFocus && document.contains(previousFocus)) {
-      previousFocus.focus();
+      // 關閉時頁面停在原本的捲動位置，不要為了還原焦點又跳一下
+      previousFocus.focus({ preventScroll: true });
     }
   }, []);
 
@@ -144,7 +145,9 @@ export default function Modal({
       : null;
 
     focusFrameRef.current = window.requestAnimationFrame(() => {
-      closeButtonRef.current?.focus();
+      // 這時手機抽屜還在畫面下方，一般的 focus() 會讓瀏覽器急著把它捲進來，
+      // 捲動跟滑入動畫互相拉扯，看起來就是抽屜晃了好幾下
+      closeButtonRef.current?.focus({ preventScroll: true });
       focusFrameRef.current = null;
     });
 
