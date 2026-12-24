@@ -3,15 +3,9 @@
 import { useRef, useState, type RefObject } from 'react';
 import { m, useMotionValueEvent, useScroll, type MotionValue } from 'motion/react';
 import { CalendarIcon } from '@/components/shared/Icons';
-import { formatReleaseDate, type Release, type ReleaseLevel } from '@/utils/changelog';
+import { formatReleaseDate, type Release } from '@/utils/changelog';
 import ReleaseCard from './ReleaseCard';
 import styles from './Changelog.module.css';
-
-const LEVEL_LABEL: Record<ReleaseLevel, string> = {
-  major: '主要版本',
-  minor: '小版本',
-  patch: '修補版本',
-};
 
 /** 捲到才淡入上移，只播一次；往回捲時不再重播，不然會一直閃 */
 const REVEAL = {
@@ -52,15 +46,11 @@ function TimelineEntry({ release, isFirst, isLatest, progress, railRef }: Timeli
           <CalendarIcon size={16} />
           {formatReleaseDate(release.date)}
         </time>
-        <div className={styles.badges}>
-          <span className={styles.badge}>{LEVEL_LABEL[release.level]}</span>
-          {isLatest && <span className={`${styles.badge} ${styles.badgeLatest}`}>最新版本</span>}
-        </div>
       </m.div>
 
       {/* ========== 右側：更新內容 ========== */}
       <m.div className={styles.cardWrap} {...REVEAL}>
-        <ReleaseCard release={release} />
+        <ReleaseCard release={release} isLatest={isLatest} />
       </m.div>
     </li>
   );

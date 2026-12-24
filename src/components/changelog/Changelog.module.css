@@ -305,12 +305,6 @@
   background-color: #96543f;
 }
 
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
 /* ===== 版本卡片 ===== */
 .card {
   display: grid;
@@ -320,6 +314,19 @@
   border: 1px solid var(--field-line);
   border-radius: 18px;
   background-color: var(--panel-bg);
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 
 .version {
@@ -345,6 +352,7 @@
 .badge {
   padding: 0.15rem 0.5rem;
   border-radius: 6px;
+  white-space: nowrap;
   background-color: #efe9df;
   color: var(--muted);
   font-size: 0.75rem;
