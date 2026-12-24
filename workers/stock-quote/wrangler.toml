@@ -13,8 +13,7 @@ preview_urls = false
 [vars]
 # 只讓自己的網站呼叫，避免別的網站拿去用、吃掉每天 10 萬次的免費請求額度
 # localhost 與 192.168.x.x 由程式固定放行，不用寫在這裡
-# 舊的 GitHub Pages 還留著當備援，等它停用後再移除
-ALLOWED_ORIGINS = "https://schedule-app.brianlien09.workers.dev,https://brianlien09.github.io"
+ALLOWED_ORIGINS = "https://schedule-app.brianlien09.workers.dev"
 
 # 免費版內含 Workers Logs，上游 API 失敗時可以在後台看到原因
 [observability]

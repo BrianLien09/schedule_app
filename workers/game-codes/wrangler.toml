@@ -12,8 +12,7 @@ preview_urls = false
 
 [vars]
 # 只讓自己的網站呼叫；localhost 與 192.168.x.x 由程式固定放行
-# 舊的 GitHub Pages 還留著當備援，等它停用後再移除
-ALLOWED_ORIGINS = "https://schedule-app.brianlien09.workers.dev,https://brianlien09.github.io"
+ALLOWED_ORIGINS = "https://schedule-app.brianlien09.workers.dev"
 
 # 免費版內含 Workers Logs，巴哈改版導致解析失敗時可以在後台看到原因
 [observability]
