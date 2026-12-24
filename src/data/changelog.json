@@ -1,6 +1,143 @@
 {
-  "generatedFrom": "337eb0b",
+  "generatedFrom": "7cd049d",
   "versions": [
+    {
+      "version": "1.66.4",
+      "date": "2026-12-24",
+      "level": "minor",
+      "title": "手機版全面改版",
+      "items": [
+        {
+          "type": "added",
+          "text": "頂部列：手機改為貼頂窄列並顯示目前頁名",
+          "version": "1.59.0"
+        },
+        {
+          "type": "added",
+          "text": "底部抽屜：彈窗從底部滑出，可往下拖曳或按返回鍵關閉",
+          "version": "1.59.0"
+        },
+        {
+          "type": "added",
+          "text": "操作選單：次要操作收進底部選單",
+          "version": "1.59.0"
+        },
+        {
+          "type": "improved",
+          "text": "安全區：導覽列、浮動按鈕與通知不再互相遮擋",
+          "version": "1.59.0"
+        },
+        {
+          "type": "improved",
+          "text": "月薪資單：以實際到帳為主角，加大留白並收斂次要資訊",
+          "version": "1.60.0"
+        },
+        {
+          "type": "improved",
+          "text": "工作明細：改為兩行清單，點一筆可編輯、複製或刪除",
+          "version": "1.60.0"
+        },
+        {
+          "type": "added",
+          "text": "批次操作：勾選後浮在底部導覽列上方",
+          "version": "1.60.0"
+        },
+        {
+          "type": "improved",
+          "text": "新增表單：平常收成一列，複製記錄時自動展開",
+          "version": "1.60.0"
+        },
+        {
+          "type": "improved",
+          "text": "統計趨勢：點長條可查看該月數據",
+          "version": "1.60.0"
+        },
+        {
+          "type": "improved",
+          "text": "手機課表：五天平分寬度，不用左右滑動",
+          "version": "1.61.0"
+        },
+        {
+          "type": "added",
+          "text": "課程選單：點課程可查看資訊、記筆記、編輯與刪除",
+          "version": "1.61.0"
+        },
+        {
+          "type": "improved",
+          "text": "圖示：課表與筆記的 emoji 改用 SVG",
+          "version": "1.61.0"
+        },
+        {
+          "type": "improved",
+          "text": "首頁：行程、待辦與班次壓縮成清單，減少捲動",
+          "version": "1.61.1"
+        },
+        {
+          "type": "improved",
+          "text": "週視圖：週切換與類型篩選各收成一列",
+          "version": "1.61.1"
+        },
+        {
+          "type": "improved",
+          "text": "生活費：統計並排、記錄卡壓縮，彈窗貼齊底部",
+          "version": "1.61.1"
+        },
+        {
+          "type": "improved",
+          "text": "財務與遊戲：隱藏重複頁名，統一左右邊距",
+          "version": "1.61.1"
+        },
+        {
+          "type": "added",
+          "text": "液態玻璃分頁列：切換時底板化成透明鏡片滑到新分頁，圖示各有專屬動畫",
+          "version": "1.63.0"
+        },
+        {
+          "type": "improved",
+          "text": "分頁數量：六格縮為首頁、課表、班表、薪資，其餘收進「更多」選單",
+          "version": "1.63.0"
+        },
+        {
+          "type": "improved",
+          "text": "切換流暢度：鏡片動畫交給 GPU 播放，減少換頁時的卡頓",
+          "version": "1.63.0"
+        },
+        {
+          "type": "fixed",
+          "text": "底部抽屜：手機點開工作記錄等彈窗時會平順滑入，不再晃動"
+        },
+        {
+          "type": "fixed",
+          "text": "關閉彈窗：關閉後頁面停在原本的捲動位置"
+        }
+      ],
+      "commits": [
+        {
+          "hash": "b0f4ffd",
+          "subject": "feat(mobile): 改善手機外框與底部抽屜"
+        },
+        {
+          "hash": "291a0b4",
+          "subject": "feat(salary): 精簡手機薪資頁"
+        },
+        {
+          "hash": "d42c94a",
+          "subject": "feat(school): 課表五天縮進手機一個畫面"
+        },
+        {
+          "hash": "8045be8",
+          "subject": "style(ui): 調整其餘頁面的手機排版"
+        },
+        {
+          "hash": "90ad3a1",
+          "subject": "feat(nav): 重構手機底部導覽為液態玻璃"
+        },
+        {
+          "hash": "7cd049d",
+          "subject": "fix(modal): 修正手機底部抽屜彈出時晃動"
+        }
+      ]
+    },
     {
       "version": "1.66.3",
       "date": "2026-12-24",
@@ -203,128 +340,6 @@
         {
           "hash": "7371c68",
           "subject": "perf(schedule): 編輯彈窗改為背景預載"
-        }
-      ]
-    },
-    {
-      "version": "1.63.0",
-      "date": "2026-12-24",
-      "level": "minor",
-      "title": "手機版全面改版",
-      "items": [
-        {
-          "type": "added",
-          "text": "頂部列：手機改為貼頂窄列並顯示目前頁名",
-          "version": "1.59.0"
-        },
-        {
-          "type": "added",
-          "text": "底部抽屜：彈窗從底部滑出，可往下拖曳或按返回鍵關閉",
-          "version": "1.59.0"
-        },
-        {
-          "type": "added",
-          "text": "操作選單：次要操作收進底部選單",
-          "version": "1.59.0"
-        },
-        {
-          "type": "improved",
-          "text": "安全區：導覽列、浮動按鈕與通知不再互相遮擋",
-          "version": "1.59.0"
-        },
-        {
-          "type": "improved",
-          "text": "月薪資單：以實際到帳為主角，加大留白並收斂次要資訊",
-          "version": "1.60.0"
-        },
-        {
-          "type": "improved",
-          "text": "工作明細：改為兩行清單，點一筆可編輯、複製或刪除",
-          "version": "1.60.0"
-        },
-        {
-          "type": "added",
-          "text": "批次操作：勾選後浮在底部導覽列上方",
-          "version": "1.60.0"
-        },
-        {
-          "type": "improved",
-          "text": "新增表單：平常收成一列，複製記錄時自動展開",
-          "version": "1.60.0"
-        },
-        {
-          "type": "improved",
-          "text": "統計趨勢：點長條可查看該月數據",
-          "version": "1.60.0"
-        },
-        {
-          "type": "improved",
-          "text": "手機課表：五天平分寬度，不用左右滑動",
-          "version": "1.61.0"
-        },
-        {
-          "type": "added",
-          "text": "課程選單：點課程可查看資訊、記筆記、編輯與刪除",
-          "version": "1.61.0"
-        },
-        {
-          "type": "improved",
-          "text": "圖示：課表與筆記的 emoji 改用 SVG",
-          "version": "1.61.0"
-        },
-        {
-          "type": "improved",
-          "text": "首頁：行程、待辦與班次壓縮成清單，減少捲動",
-          "version": "1.61.1"
-        },
-        {
-          "type": "improved",
-          "text": "週視圖：週切換與類型篩選各收成一列",
-          "version": "1.61.1"
-        },
-        {
-          "type": "improved",
-          "text": "生活費：統計並排、記錄卡壓縮，彈窗貼齊底部",
-          "version": "1.61.1"
-        },
-        {
-          "type": "improved",
-          "text": "財務與遊戲：隱藏重複頁名，統一左右邊距",
-          "version": "1.61.1"
-        },
-        {
-          "type": "added",
-          "text": "液態玻璃分頁列：切換時底板化成透明鏡片滑到新分頁，圖示各有專屬動畫"
-        },
-        {
-          "type": "improved",
-          "text": "分頁數量：六格縮為首頁、課表、班表、薪資，其餘收進「更多」選單"
-        },
-        {
-          "type": "improved",
-          "text": "切換流暢度：鏡片動畫交給 GPU 播放，減少換頁時的卡頓"
-        }
-      ],
-      "commits": [
-        {
-          "hash": "b0f4ffd",
-          "subject": "feat(mobile): 改善手機外框與底部抽屜"
-        },
-        {
-          "hash": "291a0b4",
-          "subject": "feat(salary): 精簡手機薪資頁"
-        },
-        {
-          "hash": "d42c94a",
-          "subject": "feat(school): 課表五天縮進手機一個畫面"
-        },
-        {
-          "hash": "8045be8",
-          "subject": "style(ui): 調整其餘頁面的手機排版"
-        },
-        {
-          "hash": "90ad3a1",
-          "subject": "feat(nav): 重構手機底部導覽為液態玻璃"
         }
       ]
     },
