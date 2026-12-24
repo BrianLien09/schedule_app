@@ -1,6 +1,28 @@
 {
-  "generatedFrom": "7cd049d",
+  "generatedFrom": "5ff7d43",
   "versions": [
+    {
+      "version": "1.67.0",
+      "date": "2026-12-24",
+      "level": "minor",
+      "title": "將網站搬到 Cloudflare",
+      "items": [
+        {
+          "type": "added",
+          "text": "新網址：網站搬到 schedule-app.brianlien09.workers.dev，需要重新登入並重新加到手機主畫面"
+        },
+        {
+          "type": "improved",
+          "text": "開啟速度：不會變動的檔案改為長期快取，再次開啟時不用重新下載"
+        }
+      ],
+      "commits": [
+        {
+          "hash": "5ff7d43",
+          "subject": "feat(deploy): 將網站搬到 Cloudflare"
+        }
+      ]
+    },
     {
       "version": "1.66.4",
       "date": "2026-12-24",
