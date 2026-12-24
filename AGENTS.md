@@ -6,7 +6,7 @@
 
 **類型**: Next.js 16.1.1 (App Router) + TypeScript + Firebase  
 **用途**: 個人日程管理助手（學校課表、打工班表、遊戲攻略、薪資計算、課程筆記）  
-**部署**: GitHub Pages 靜態匯出 (`output: "export"`)  
+**部署**: Cloudflare Workers Static Assets，靜態匯出 (`output: "export"`)，設定在根目錄 `wrangler.toml`  
 **共用資料策略**: Firestore `/shared/data/{collection}` 路徑（家庭/小團隊共用）
 
 ---
@@ -18,7 +18,7 @@
 npm run dev              # 啟動開發伺服器（http://localhost:3000）
 npm run lint             # ESLint 檢查
 npm run build            # 建置靜態網站（輸出至 ./out）
-npm run deploy           # 建置並部署到 GitHub Pages
+npm run deploy           # 建置並部署到 Cloudflare（平常 push 到 main 就會自動部署）
 npm test                 # 執行 tests/ 的單元測試
 npm run changelog        # 依 commit 歷史更新開發日誌與版本號
 npm run release:preview  # 預覽即將發布的 GitHub Release
@@ -303,8 +303,11 @@ if (!user) {
 1. **覆用優先**：新增功能前先搜尋是否已有類似實現
 2. **避免重複渲染**：使用 `useCallback`, `useMemo` 優化（但不過度）
 3. **清理副作用**：`useEffect` 必須 return cleanup function
-4. **圖片優化**：因為 GitHub Pages 限制，已設定 `images.unoptimized: true`
-5. **Base Path**：生產環境自動加上 `/schedule_app`，開發環境不加
+4. **圖片優化**：因為是靜態匯出，已設定 `images.unoptimized: true`
+5. **路徑**：網站放在網域根目錄，沒有 basePath，`public/` 的檔案直接用 `/檔名`
+6. **換網域時**：Firebase 的 Authorized domains 與兩支 Worker 的 `ALLOWED_ORIGINS` 要一起改，不然登入、股價與兌換碼會失效
+7. **回應標頭**：寫在 `public/_headers`；不要加 `Cross-Origin-Opener-Policy: same-origin`，會讓 Google 登入彈窗失效
+8. **Windows 建置**：`scripts/fix-export-paths.mjs` 會在 build 後修正預先載入檔的檔名，不要移除
 
 ### ⚠️ 跨專案 Firebase 寫入權限避坑指南 (Bug Archive)
 1. **跨專案 Auth 獨立性**：當在 `schedule-app` 使用 Secondary Firebase App 連線寫入其他 Firebase 專案（如 `family-web` 的 Firestore）時，主專案的 `auth` 憑證不會自動傳遞至 Secondary App。

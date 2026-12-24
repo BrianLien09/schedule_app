@@ -1,6 +1,6 @@
 # stock-quote：台股報價 Worker
 
-schedule-app 資產頁用的台股報價代理。證交所、FinMind、Yahoo 的 API 不開放瀏覽器跨網域讀取（或需要金鑰），GitHub Pages 又是純靜態網站，所以由這個 Cloudflare Worker 轉一手。
+schedule-app 資產頁用的台股報價代理。證交所、FinMind、Yahoo 的 API 不開放瀏覽器跨網域讀取（或需要金鑰），網站本身又是純靜態檔，所以由這個 Cloudflare Worker 轉一手。
 
 ## 端點
 

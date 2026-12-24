@@ -4,7 +4,7 @@
 
 DayMate 是一個網頁 App，把課表、打工班表、薪資和日常花費放在一起。在月曆上排好班，當月薪資單就會跟著更新，不必再抄一次工時。
 
-**[開啟 DayMate](https://brianlien09.github.io/schedule_app/)**（資料功能限白名單內的 Google 帳號；想自己用，請看[快速開始](#快速開始)）
+**[開啟 DayMate](https://schedule-app.brianlien09.workers.dev/)**（資料功能限白名單內的 Google 帳號；想自己用，請看[快速開始](#快速開始)）
 
 ## 排班與薪資
 
@@ -58,7 +58,7 @@ App 可以安裝到手機桌面。
 
 ## 快速開始
 
-需要 Node.js 20.9 以上。
+需要 Node.js 22.19 以上。
 
 ```bash
 git clone https://github.com/BrianLien09/schedule_app.git
@@ -95,7 +95,13 @@ npm run dev
 | `npm run lint` | ESLint 檢查 |
 | `npm run build` | 靜態匯出到 `out/` |
 
-推送到 `main` 後，GitHub Actions 會自動建置並發布到 GitHub Pages，路徑為 `/schedule_app`。Firebase 設定值要先加到儲存庫的 Actions Secrets。需要手動發布時，可以用 `npm run deploy`。
+推送到 `main` 後，GitHub Actions 會自動建置並發布到 Cloudflare Workers（只有靜態檔，請求免費且不限次數）。需要手動發布時，先執行 `npx wrangler login`，再用 `npm run deploy`。
+
+第一次部署前要準備：
+
+1. 把 Firebase 設定值與 `CLOUDFLARE_API_TOKEN` 加到儲存庫的 Actions Secrets。token 用 Cloudflare 的「Edit Cloudflare Workers」範本建立。
+2. 到 Firebase Console 的 Authentication → Settings → Authorized domains 加入網站網域，否則 Google 登入會出現 `auth/unauthorized-domain`。
+3. 把網站網址加進兩支 Worker 的 `ALLOWED_ORIGINS`，再各自重新部署。
 
 使用 Next.js 16（App Router）、React 19、TypeScript、Firebase、Motion 與 CSS Modules。
 
