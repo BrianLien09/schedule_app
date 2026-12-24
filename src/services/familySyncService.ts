@@ -5,8 +5,7 @@
  * 複製到 family-web，並在標題前加入可辨識的家庭成員前綴。
  */
 
-import { doc, setDoc, deleteDoc } from 'firebase/firestore';
-import { familyDb } from '@/lib/firebase';
+import { isFamilyFirebaseConfigured, loadFirebase } from '@/lib/firebase';
 import { FAMILY_COLLECTIONS } from '@/services/firestoreCollections';
 import {
   getFamilyWebScheduleCategory,
@@ -57,8 +56,16 @@ function mapShiftToFamilySchedule(
 function getSyncContext(email: string | null | undefined) {
   const titlePrefix = getFamilyWebTitlePrefix(email);
   const category = getFamilyWebScheduleCategory(email);
-  if (!familyDb || !titlePrefix || !category) return null;
-  return { db: familyDb, titlePrefix, category };
+  if (!isFamilyFirebaseConfigured || !titlePrefix || !category) return null;
+  return { titlePrefix, category };
+}
+
+/** 取得 family-web 中對應這筆班表的文件，連同寫入函式一起回傳 */
+async function openFamilyDocument(workShiftId: string, titlePrefix: string) {
+  const { deleteDoc, doc, familyDb, setDoc } = await loadFirebase();
+  if (!familyDb) throw new Error('family-web 的 Firebase 尚未設定');
+  const docRef = doc(familyDb, FAMILY_COLLECTIONS.schedules, getFamilyDocId(workShiftId, titlePrefix));
+  return { deleteDoc, docRef, setDoc };
 }
 
 /**
@@ -73,11 +80,7 @@ export async function syncWorkShiftToFamilyWeb(
   if (!context) return false;
 
   try {
-    const docRef = doc(
-      context.db,
-      FAMILY_COLLECTIONS.schedules,
-      getFamilyDocId(shift.id, context.titlePrefix)
-    );
+    const { docRef, setDoc } = await openFamilyDocument(shift.id, context.titlePrefix);
     await trackDataOperation('family', docRef.path, () => setDoc(
       docRef,
       mapShiftToFamilySchedule(shift, context.titlePrefix, context.category),
@@ -102,11 +105,7 @@ export async function updateWorkShiftInFamilyWeb(
   if (!context) return;
 
   try {
-    const docRef = doc(
-      context.db,
-      FAMILY_COLLECTIONS.schedules,
-      getFamilyDocId(id, context.titlePrefix)
-    );
+    const { docRef, setDoc } = await openFamilyDocument(id, context.titlePrefix);
     const updatePayload: Record<string, string> = {
       updatedAt: new Date().toISOString(),
       category: context.category,
@@ -143,7 +142,7 @@ export async function deleteWorkShiftFromFamilyWeb(
   if (!context) return;
 
   try {
-    const docRef = doc(context.db, FAMILY_COLLECTIONS.schedules, getFamilyDocId(id, context.titlePrefix));
+    const { deleteDoc, docRef } = await openFamilyDocument(id, context.titlePrefix);
     await trackDataOperation('family', docRef.path, () => deleteDoc(docRef));
   } catch (error) {
     console.error('[FamilySync] 刪除 family-web 項目失敗:', error);

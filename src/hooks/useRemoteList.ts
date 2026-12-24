@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchGameSource } from '@/services/gameCodeService';
 
 export type RemoteState<T> =
@@ -59,6 +59,8 @@ export function useRemoteList<T>(path: string | undefined) {
     setAttempt((value) => value + 1);
   }, [path]);
 
-  const state: RemoteState<T> | null = path ? (results[path] ?? { status: 'loading', list: null }) : null;
+  // 還在抓的時候先顯示上次的結果，抓到新的再換掉
+  const cachedList = useMemo(() => (path ? readCache<T>(path) : null), [path]);
+  const state: RemoteState<T> | null = path ? (results[path] ?? { status: 'loading', list: cachedList }) : null;
   return { state, retry };
 }

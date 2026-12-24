@@ -74,7 +74,7 @@ export function useAllowanceData() {
       '生活費',
       (data) => {
         // 按時間戳記排序（最新在前）
-        const sorted = data.sort((a, b) => b.timestamp - a.timestamp);
+        const sorted = [...data].sort((a, b) => b.timestamp - a.timestamp);
         setRecords(sorted);
       }
     );

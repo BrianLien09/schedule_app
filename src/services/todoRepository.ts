@@ -1,6 +1,5 @@
-import { collection, doc, getDocsFromServer, query, where, writeBatch } from 'firebase/firestore';
 import type { Todo } from '@/data/todos';
-import { familyDb } from '@/lib/firebase';
+import { isFamilyFirebaseConfigured, loadFirebase } from '@/lib/firebase';
 import { hasFamilyWebSyncAccess } from '@/config/permissions';
 import { FAMILY_COLLECTIONS, PERSONAL_COLLECTIONS } from '@/services/firestoreCollections';
 import { setDocument, deleteDocument, subscribeToCollectionWithError } from '@/services/firestoreService';
@@ -19,8 +18,10 @@ export async function removeTodo(uid: string, id: string): Promise<void> {
 
 /** 只保留同一待辦的起訖日，重新同步時移除原有的中間日期與舊日期。 */
 export async function syncTodoToFamily(uid: string, email: string | null | undefined, todo: Todo, remove = false): Promise<void> {
-  const database = familyDb;
-  if (!database || !hasFamilyWebSyncAccess(email)) throw new Error('家庭同步尚未設定或此帳號沒有同步權限');
+  const notAllowed = '家庭同步尚未設定或此帳號沒有同步權限';
+  if (!isFamilyFirebaseConfigured || !hasFamilyWebSyncAccess(email)) throw new Error(notAllowed);
+  const { collection, doc, familyDb: database, getDocsFromServer, query, where, writeBatch } = await loadFirebase();
+  if (!database) throw new Error(notAllowed);
   await trackDataOperation('family', `todo:${uid}:${todo.id}`, async () => {
     const target = collection(database, FAMILY_COLLECTIONS.schedules);
     const existing = await getDocsFromServer(query(target, where('ownerUid', '==', uid), where('todoId', '==', todo.id)));

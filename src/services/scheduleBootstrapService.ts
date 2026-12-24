@@ -17,6 +17,9 @@ import {
   type SalaryRecord,
 } from '@/data/workRecords';
 
+/** 這次開啟網站後已經檢查過的帳號 */
+const checkedUserIds = new Set<string>();
+
 async function migrateLegacyWorkShifts(
   userId: string,
   existingSalaryRecords: SalaryRecord[],
@@ -45,19 +48,25 @@ async function migrateLegacyWorkShifts(
  * 空白帳號維持空白；舊班表只補上尚未連結的薪資記錄，避免重複建立資料。
  */
 export async function bootstrapScheduleData(userId: string): Promise<void> {
+  // 每次換頁都會呼叫；同一次開啟只需檢查一次，不然每換一頁就重新下載整份薪資記錄
+  if (checkedUserIds.has(userId)) return;
+  checkedUserIds.add(userId);
+
   try {
     const existingLegacyShifts = await getDocuments<WorkShift>(
       userId,
       PERSONAL_COLLECTIONS.workShifts
     );
+    if (existingLegacyShifts.length === 0) return;
+
     const existingSalaryRecords = await getDocuments<SalaryRecord>(
       userId,
       PERSONAL_COLLECTIONS.salaryRecords
     );
-    if (existingLegacyShifts.length > 0) {
-      await migrateLegacyWorkShifts(userId, existingSalaryRecords, existingLegacyShifts);
-    }
+    await migrateLegacyWorkShifts(userId, existingSalaryRecords, existingLegacyShifts);
   } catch (error) {
+    // 失敗時下次進頁面要能再試
+    checkedUserIds.delete(userId);
     console.error('初始化個人資料失敗', error);
   }
 }

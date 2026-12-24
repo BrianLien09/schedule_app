@@ -103,10 +103,12 @@ export function useWorkRoles() {
     return subscribeToCollectionWithError<StoredWorkRole>(
       user.uid,
       WORK_ROLES_COLLECTION,
-      (data) => {
+      (data, { confirmed }) => {
         const normalizedRoles = normalizeWorkRoles(data);
         setRoleState({ userId: user.uid, roles: normalizedRoles, loading: false, loadError: null });
 
+        // 快取或離線資料可能缺設定文件，這時補預設值會蓋掉使用者改過的時薪
+        if (!confirmed) return;
         const hasInitialized = data.some((item) => item.id === WORK_ROLES_CONFIG_ID);
         if (!hasInitialized && writable && initializationRef.current !== user.uid) {
           initializationRef.current = user.uid;

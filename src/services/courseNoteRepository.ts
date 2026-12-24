@@ -1,4 +1,3 @@
-import { orderBy, where } from 'firebase/firestore';
 import type { CourseNote } from '@/data/courseNotes';
 import {
   addDocument,
@@ -6,10 +5,16 @@ import {
   getDocuments,
   subscribeToCollectionWithError,
   updateDocument,
+  type QueryRule,
 } from '@/services/firestoreService';
 import { PERSONAL_COLLECTIONS } from '@/services/firestoreCollections';
 
 const COURSE_NOTES_COLLECTION = PERSONAL_COLLECTIONS.courseNotes;
+
+const NEWEST_FIRST: QueryRule = { type: 'orderBy', field: 'createdAt', direction: 'desc' };
+const ofCourse = (courseId: string): QueryRule => (
+  { type: 'where', field: 'courseId', operator: '==', value: courseId }
+);
 
 export function getAllCourseNotes(userId: string): Promise<CourseNote[]> {
   return getDocuments<CourseNote>(userId, COURSE_NOTES_COLLECTION);
@@ -22,8 +27,8 @@ export function getCourseNotesByCourse(
   return getDocuments<CourseNote>(
     userId,
     COURSE_NOTES_COLLECTION,
-    where('courseId', '==', courseId),
-    orderBy('createdAt', 'desc')
+    ofCourse(courseId),
+    NEWEST_FIRST
   );
 }
 
@@ -37,7 +42,7 @@ export function subscribeToCourseNotes(
     COURSE_NOTES_COLLECTION,
     callback,
     onError,
-    orderBy('createdAt', 'desc')
+    NEWEST_FIRST
   );
 }
 
@@ -52,8 +57,8 @@ export function subscribeToCourseNotesByCourse(
     COURSE_NOTES_COLLECTION,
     callback,
     onError,
-    where('courseId', '==', courseId),
-    orderBy('createdAt', 'desc')
+    ofCourse(courseId),
+    NEWEST_FIRST
   );
 }
 
@@ -88,8 +93,8 @@ export async function getIncompleteTasks(userId: string): Promise<CourseNote[]> 
   const notes = await getDocuments<CourseNote>(
     userId,
     COURSE_NOTES_COLLECTION,
-    where('completed', '==', false),
-    where('type', 'in', ['homework', 'exam'])
+    { type: 'where', field: 'completed', operator: '==', value: false },
+    { type: 'where', field: 'type', operator: 'in', value: ['homework', 'exam'] }
   );
 
   return notes

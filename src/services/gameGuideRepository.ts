@@ -1,4 +1,3 @@
-import { orderBy } from 'firebase/firestore';
 import type { Game, GameInput } from '@/data/games';
 import type { GameCode, GameCodeInput } from '@/data/gameCodes';
 import type { GameGuide, GuideInput } from '@/data/gameGuides';
@@ -20,7 +19,11 @@ type ErrorListener = (error: Error) => void;
 // ========== 攻略 ==========
 
 export function subscribeToGameGuides(callback: Listener<GameGuide>, onError: ErrorListener) {
-  return subscribeToSharedCollection<GameGuide>(gameGuides, callback, onError, orderBy('order', 'desc'));
+  return subscribeToSharedCollection<GameGuide>(gameGuides, callback, onError, {
+    type: 'orderBy',
+    field: 'order',
+    direction: 'desc',
+  });
 }
 
 export function addGameGuide(guide: GuideInput): Promise<string> {

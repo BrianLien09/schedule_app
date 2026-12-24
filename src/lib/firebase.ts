@@ -1,33 +1,18 @@
 /**
- * Firebase 初始化設定
- * 
- * 此檔案負責初始化 Firebase SDK，包含：
- * - Firebase App 初始化
- * - Firestore 資料庫連接
- * - Authentication 身份驗證
- * 
- * 使用方式：
- * import { db, auth } from '@/lib/firebase';
+ * Firebase 設定與延後載入
+ *
+ * 這裡只放設定值，不 import SDK，任何頁面引用都不會變重。
+ * 需要 SDK 時用 `const { db, doc } = await loadFirebase()`。
  */
 
-import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { getFirestore, Firestore } from 'firebase/firestore';
-import { getAuth, Auth } from 'firebase/auth';
+import { readAuthProfile } from '@/services/authProfileCache';
 
 /**
  * Firebase 專案設定
- * 
- * 這些設定值應該從環境變數讀取，而非硬編碼在程式碼中。
- * 請在專案根目錄建立 .env.local 檔案，並填入你的 Firebase 設定。
- * 
- * 取得設定的方式：
- * 1. 前往 Firebase Console: https://console.firebase.google.com/
- * 2. 選擇你的專案 (如果沒有請先建立一個)
- * 3. 點選「專案設定」(齒輪圖示)
- * 4. 在「一般」分頁中找到「你的應用程式」區塊
- * 5. 選擇「網頁應用程式」並複製 firebaseConfig
+ *
+ * 值來自專案根目錄的 .env.local，可在 Firebase Console 的「專案設定 → 一般 → 你的應用程式」取得。
  */
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
@@ -36,68 +21,15 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-/**
- * 檢查 Firebase 是否已正確設定
- * 
- * 在未設定環境變數時（例如 GitHub Actions build），
- * 應用程式仍可正常 build，但無法使用 Firebase 功能。
- */
+/** 沒設定環境變數時仍可 build，只是不能用 Firebase 功能 */
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey &&
   firebaseConfig.authDomain &&
   firebaseConfig.projectId
 );
 
-/**
- * 初始化 Firebase App
- * 
- * 使用 getApps() 檢查是否已經初始化，避免在開發環境中
- * 因 Hot Reload 而重複初始化導致錯誤。
- */
-let app: FirebaseApp | null = null;
-if (isFirebaseConfigured) {
-  if (!getApps().length) {
-    app = initializeApp(firebaseConfig);
-  } else {
-    app = getApps()[0];
-  }
-}
-
-/**
- * Firestore Database 實例
- * 
- * 用於存取雲端資料庫，所有的課表、打工班表、薪資記錄
- * 都會儲存在 Firestore 中。
- * 
- * 注意：如果 Firebase 未設定，此值為 null
- */
-export const db: Firestore | null = app ? getFirestore(app) : null;
-
-/**
- * Firebase Authentication 實例
- * 
- * 用於使用者登入/登出，確保每個使用者只能存取自己的資料。
- * 
- * 注意：如果 Firebase 未設定，此值為 null
- */
-export const auth: Auth | null = app ? getAuth(app) : null;
-
-/**
- * 匯出 Firebase App 實例
- * 
- * 某些進階功能可能需要直接存取 app 實例。
- * 
- * 注意：如果 Firebase 未設定，此值為 null
- */
-export default app;
-
-/**
- * family-web 的 Firebase 二次實例。
- *
- * 這個資料庫只接收指定家庭帳號的打工月曆同步副本；主資料仍留在
- * schedule-app 的 /users/{uid}/salaryRecords 個人路徑。
- */
-const familyFirebaseConfig = {
+/** family-web 的設定，只用來同步打工月曆副本 */
+export const familyFirebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FAMILY_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FAMILY_FIREBASE_AUTH_DOMAIN,
   projectId: process.env.NEXT_PUBLIC_FAMILY_FIREBASE_PROJECT_ID,
@@ -106,18 +38,31 @@ const familyFirebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FAMILY_FIREBASE_APP_ID,
 };
 
-const isFamilyFirebaseConfigured = Boolean(
+export const isFamilyFirebaseConfigured = Boolean(
   familyFirebaseConfig.apiKey &&
   familyFirebaseConfig.authDomain &&
   familyFirebaseConfig.projectId
 );
 
-let familyApp: FirebaseApp | null = null;
-if (isFamilyFirebaseConfigured) {
-  const familyApps = getApps().filter((firebaseApp) => firebaseApp.name === 'familyApp');
-  familyApp = familyApps.length
-    ? familyApps[0]
-    : initializeApp(familyFirebaseConfig, 'familyApp');
+type FirebaseClient = typeof import('./firebaseClient');
+
+let clientPromise: Promise<FirebaseClient> | null = null;
+
+/** 載入 Firebase SDK；全站共用同一次載入 */
+export function loadFirebase(): Promise<FirebaseClient> {
+  if (!isFirebaseConfigured) {
+    return Promise.reject(new Error('Firebase 未設定，請檢查環境變數'));
+  }
+  clientPromise ??= import('./firebaseClient').catch((error: unknown) => {
+    // 網路斷掉時的失敗不能記住，否則恢復連線後永遠載不到
+    clientPromise = null;
+    throw error;
+  });
+  return clientPromise;
 }
 
-export const familyDb: Firestore | null = familyApp ? getFirestore(familyApp) : null;
+// 沒有登入快取就沒有東西可以先顯示，趁畫面還在啟動時同步下載，縮短等待。
+// 有快取的人則等畫面出來後才載入，避免跟首屏搶主執行緒。
+if (typeof window !== 'undefined' && isFirebaseConfigured && readAuthProfile() === null) {
+  loadFirebase().catch(() => { /* AuthContext 會再載入一次並處理錯誤 */ });
+}

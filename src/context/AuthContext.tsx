@@ -14,15 +14,15 @@
  * ```
  */
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { 
-  User, 
-  GoogleAuthProvider, 
-  signInWithPopup, 
-  signOut as firebaseSignOut,
-  onAuthStateChanged 
-} from 'firebase/auth';
-import { auth, isFirebaseConfigured } from '@/lib/firebase';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, ReactNode } from 'react';
+import { isFirebaseConfigured, loadFirebase } from '@/lib/firebase';
+import {
+  clearAuthProfile,
+  readAuthProfile,
+  writeAuthProfile,
+  type AuthUser,
+} from '@/services/authProfileCache';
+import { resetCollections } from '@/services/collectionSync';
 import { resetDataStatus } from '@/services/dataStatusStore';
 
 /**
@@ -30,7 +30,7 @@ import { resetDataStatus } from '@/services/dataStatusStore';
  */
 interface AuthContextType {
   /** 當前登入的使用者，未登入時為 null */
-  user: User | null;
+  user: AuthUser | null;
   /** 是否正在載入驗證狀態 */
   loading: boolean;
   /** Google 登入方法 */
@@ -43,6 +43,34 @@ interface AuthContextType {
  * 建立 AuthContext
  */
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+/** Firebase SDK 載入失敗後多久重試 */
+const RETRY_DELAY_MS = 5000;
+
+// ========== 上次登入的身分 ==========
+// 靜態頁面產生時沒有 localStorage，要用 useSyncExternalStore 才不會跟伺服器的 HTML 對不起來
+let cachedUserSnapshot: AuthUser | null | undefined;
+
+const subscribeNothing = (): (() => void) => () => {};
+const getServerCachedUser = (): AuthUser | null => null;
+const getCachedUser = (): AuthUser | null => {
+  // 只讀一次，之後都回傳同一個物件，React 才不會以為資料一直在變
+  if (cachedUserSnapshot === undefined) {
+    cachedUserSnapshot = isFirebaseConfigured ? readAuthProfile() : null;
+  }
+  return cachedUserSnapshot;
+};
+
+const toAuthUser = ({ uid, email, displayName, photoURL }: AuthUser): AuthUser => (
+  { uid, email, displayName, photoURL }
+);
+
+const isSameUser = (a: AuthUser | null, b: AuthUser | null): boolean => (
+  a?.uid === b?.uid
+  && a?.email === b?.email
+  && a?.displayName === b?.displayName
+  && a?.photoURL === b?.photoURL
+);
 
 /**
  * AuthProvider Props
@@ -58,29 +86,70 @@ interface AuthProviderProps {
  * 會自動監聽 Firebase Auth 狀態變化。
  */
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(isFirebaseConfigured && Boolean(auth));
+  // null 代表 Firebase 還沒回報；回報前先用上次登入的身分，畫面不用等網路
+  const [session, setSession] = useState<{ user: AuthUser | null } | null>(null);
+  const cachedUser = useSyncExternalStore(subscribeNothing, getCachedUser, getServerCachedUser);
+  const user = session ? session.user : cachedUser;
+  const loading = isFirebaseConfigured && !session && !cachedUser;
 
   /**
    * 監聽 Firebase Auth 狀態變化
-   * 
+   *
    * 當使用者登入/登出時，Firebase 會自動觸發回呼函數。
    * 這確保了即使使用者重新整理頁面，登入狀態也能保持。
    */
   useEffect(() => {
-    // Firebase 未設定時初始值已是非載入狀態，不需要額外觸發 render。
-    if (!isFirebaseConfigured || !auth) {
-      return;
-    }
+    if (!isFirebaseConfigured) return;
 
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      resetDataStatus();
-      setUser(user);
-      setLoading(false);
-    });
+    let isCancelled = false;
+    let unsubscribe: () => void = () => {};
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let currentUser = getCachedUser();
+
+    const handleUser = (nextUser: AuthUser | null, hasPopupResolver: boolean): void => {
+      // 換人或登出時，上一個帳號的連線、快取與狀態都不能留下
+      if (nextUser?.uid !== currentUser?.uid) {
+        resetCollections();
+        resetDataStatus();
+      }
+
+      if (nextUser) {
+        writeAuthProfile(nextUser);
+      } else {
+        clearAuthProfile();
+        // 這次開啟時略過了彈窗登入元件，重新整理讓它先準備好，再登入才不會被手機瀏覽器擋下
+        if (!hasPopupResolver && readAuthProfile() === null) {
+          window.location.reload();
+          return;
+        }
+      }
+
+      // 身分沒變就沿用同一個物件，避免所有資料 hook 重新訂閱
+      if (!isSameUser(currentUser, nextUser)) currentUser = nextUser;
+      setSession({ user: currentUser });
+    };
+
+    const connect = async (): Promise<void> => {
+      try {
+        const { auth, hasPopupResolver, onAuthStateChanged } = await loadFirebase();
+        if (isCancelled) return;
+        unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+          handleUser(firebaseUser && toAuthUser(firebaseUser), hasPopupResolver);
+        });
+      } catch (error) {
+        if (isCancelled) return;
+        console.error('Firebase 載入失敗，稍後重試:', error);
+        retryTimer = setTimeout(() => { void connect(); }, RETRY_DELAY_MS);
+      }
+    };
+    void connect();
 
     // 清理函數：元件卸載時取消監聽
-    return () => unsubscribe();
+    return () => {
+      isCancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      unsubscribe();
+    };
   }, []);
 
   /**
@@ -90,17 +159,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * 會彈出 Google 登入視窗，使用者選擇帳號後完成登入。
    */
   const signInWithGoogle = async () => {
-    if (!isFirebaseConfigured || !auth) {
+    if (!isFirebaseConfigured) {
       throw new Error('Firebase 未設定，無法使用登入功能');
     }
     
     try {
-      const provider = new GoogleAuthProvider();
-      // 設定為繁體中文介面
-      provider.setCustomParameters({
-        prompt: 'select_account', // 每次都顯示帳號選擇畫面
-      });
-      await signInWithPopup(auth, provider);
+      const { openGoogleSignIn } = await loadFirebase();
+      await openGoogleSignIn();
     } catch (error) {
       // 以下錯誤碼均屬正常使用者行為，靜默處理即可，不向上拋出：
       // - cancelled-popup-request：使用者重複點擊或頁面重整觸發
@@ -132,11 +197,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * 清除 Firebase Auth 的登入狀態。
    */
   const signOut = async () => {
-    if (!isFirebaseConfigured || !auth) {
+    if (!isFirebaseConfigured) {
       throw new Error('Firebase 未設定，無法使用登出功能');
     }
     
     try {
+      const { auth, signOut: firebaseSignOut } = await loadFirebase();
       await firebaseSignOut(auth);
     } catch (error) {
       console.error('登出失敗:', error);

@@ -22,22 +22,16 @@
  * /shared/data/gameCodes/{codeId}
  */
 
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  writeBatch,
-  query,
-  onSnapshot,
-  QueryConstraint,
+import type {
+  CollectionReference,
   DocumentData,
+  OrderByDirection,
+  Query,
   Unsubscribe,
+  WhereFilterOp,
 } from 'firebase/firestore';
-import { db, isFirebaseConfigured } from '@/lib/firebase';
+import { isFirebaseConfigured, loadFirebase } from '@/lib/firebase';
+import { subscribeSharedSource, type OpenSource, type SnapshotListener } from '@/services/collectionSync';
 import { registerDataRead, trackDataOperation } from '@/services/dataStatusStore';
 import {
   FIRESTORE_PATHS,
@@ -60,36 +54,124 @@ function cleanUndefined<T extends DocumentData>(data: T): DocumentData {
 }
 
 /**
+ * 查詢條件
+ *
+ * 用純資料描述而不是 SDK 物件：呼叫端不必先載入 Firebase，內容也能直接當快取的 key。
+ */
+export type QueryRule =
+  | { type: 'where'; field: string; operator: WhereFilterOp; value: string | number | boolean | string[] }
+  | { type: 'orderBy'; field: string; direction: OrderByDirection };
+
+function assertConfigured(): void {
+  if (!isFirebaseConfigured) throw new Error('Firebase 未設定，請檢查環境變數');
+}
+
+/** 個人集合的路徑；訂閱前同步檢查，設定有誤時呼叫端才能立刻處理 */
+function userCollectionPath(userId: string, collectionName: PersonalCollectionName): string {
+  assertConfigured();
+  if (!userId.trim()) {
+    throw new Error('缺少使用者 UID，無法取得個人資料');
+  }
+  return `${FIRESTORE_PATHS.usersCollection}/${userId}/${collectionName}`;
+}
+
+/** shared/data 下的共用集合路徑 */
+function sharedCollectionPath(collectionName: SharedCollectionName): string {
+  assertConfigured();
+  return `${FIRESTORE_PATHS.sharedCollection}/${FIRESTORE_PATHS.sharedDataDocument}/${collectionName}`;
+}
+
+/**
  * 取得指定使用者的個人 Collection 參考
  *
  * @param userId - Firebase Authentication 的使用者 UID
  * @param collectionName - Collection 名稱
  * @throws 如果 Firebase 未設定
  */
-export function getUserCollection(
+async function getUserCollection(
   userId: string,
   collectionName: PersonalCollectionName
-) {
-  if (!isFirebaseConfigured || !db) {
-    throw new Error('Firebase 未設定，請檢查環境變數');
-  }
-  if (!userId.trim()) {
-    throw new Error('缺少使用者 UID，無法取得個人資料');
-  }
-  return collection(db, FIRESTORE_PATHS.usersCollection, userId, collectionName);
+): Promise<CollectionReference> {
+  const path = userCollectionPath(userId, collectionName);
+  const { collection, db } = await loadFirebase();
+  return collection(db, path);
 }
 
 /** 取得 shared/data 下的共用 Collection 參考。 */
-function getSharedCollection(collectionName: SharedCollectionName) {
-  if (!isFirebaseConfigured || !db) {
-    throw new Error('Firebase 未設定，請檢查環境變數');
-  }
-  return collection(
-    db,
-    FIRESTORE_PATHS.sharedCollection,
-    FIRESTORE_PATHS.sharedDataDocument,
-    collectionName
-  );
+async function getSharedCollection(collectionName: SharedCollectionName): Promise<CollectionReference> {
+  const path = sharedCollectionPath(collectionName);
+  const { collection, db } = await loadFirebase();
+  return collection(db, path);
+}
+
+/** 把查詢條件套到集合上 */
+async function buildQuery(path: string, rules: QueryRule[]): Promise<Query> {
+  const { collection, db, orderBy, query, where } = await loadFirebase();
+  const constraints = rules.map((rule) => (
+    rule.type === 'where'
+      ? where(rule.field, rule.operator, rule.value)
+      : orderBy(rule.field, rule.direction)
+  ));
+  return query(collection(db, path), ...constraints);
+}
+
+/** 開啟 Firestore 即時連線；SDK 是動態載入，載入途中取消也要能正確收掉 */
+function openFirestoreSource(path: string, rules: QueryRule[]): OpenSource {
+  return (onNext, onError) => {
+    const read = registerDataRead();
+    let isClosed = false;
+    let unsubscribe: Unsubscribe = () => {};
+
+    const fail = (error: Error): void => {
+      if (isClosed) return;
+      read.update({ fromCache: true, pending: false, failed: true });
+      // 即時監聽被 rules 拒絕時，不能默默維持空陣列，否則會誤判成沒有資料。
+      console.error(`[Firestore] 讀取 ${path} 失敗:`, error);
+      onError(error);
+    };
+
+    const start = async (): Promise<void> => {
+      const { onSnapshot } = await loadFirebase();
+      const source = await buildQuery(path, rules);
+      if (isClosed) return;
+
+      unsubscribe = onSnapshot(
+        source,
+        { includeMetadataChanges: true },
+        (snapshot) => {
+          const { fromCache, hasPendingWrites } = snapshot.metadata;
+          read.update({ fromCache, pending: hasPendingWrites, failed: false });
+          onNext({
+            documents: snapshot.docs.map((documentSnapshot) => ({
+              ...documentSnapshot.data(),
+              // 文件路徑才是唯一識別值，不能讓舊資料欄位覆蓋它。
+              id: documentSnapshot.id,
+            })),
+            fromCache,
+            hasChanges: snapshot.docChanges().length > 0,
+          });
+        },
+        fail,
+      );
+    };
+    start().catch((error: unknown) => fail(error instanceof Error ? error : new Error(String(error))));
+
+    return () => {
+      isClosed = true;
+      unsubscribe();
+      read.remove();
+    };
+  };
+}
+
+function subscribeToPath<T>(
+  path: string,
+  callback: SnapshotListener<T>,
+  onError: ((error: Error) => void) | undefined,
+  rules: QueryRule[],
+): Unsubscribe {
+  const key = rules.length > 0 ? `${path}?${JSON.stringify(rules)}` : path;
+  return subscribeSharedSource<T>(key, openFirestoreSource(path, rules), callback, onError);
 }
 
 /**
@@ -97,49 +179,11 @@ function getSharedCollection(collectionName: SharedCollectionName) {
  */
 export function subscribeToSharedCollection<T>(
   collectionName: SharedCollectionName,
-  callback: (data: T[]) => void,
+  callback: SnapshotListener<T>,
   onError: ((error: Error) => void) | undefined,
-  ...constraints: QueryConstraint[]
+  ...rules: QueryRule[]
 ): Unsubscribe {
-  const colRef = getSharedCollection(collectionName);
-  const q = constraints.length > 0 ? query(colRef, ...constraints) : colRef;
-
-  const read = registerDataRead();
-  const unsubscribe = onSnapshot(
-    q,
-    { includeMetadataChanges: true },
-    (querySnapshot) => {
-      read.update({ fromCache: querySnapshot.metadata.fromCache, pending: querySnapshot.metadata.hasPendingWrites, failed: false });
-      const data = querySnapshot.docs.map((documentSnapshot) => ({
-        ...documentSnapshot.data(),
-        // 文件路徑才是唯一識別值，不能讓舊資料欄位覆蓋它。
-        id: documentSnapshot.id,
-      })) as T[];
-      callback(data);
-    },
-    (error) => {
-      read.update({ fromCache: true, pending: false, failed: true });
-      console.error(`[Firestore] 讀取共用 ${collectionName} 失敗:`, error);
-      onError?.(error);
-    }
-  );
-  return () => { unsubscribe(); read.remove(); };
-}
-
-/** 取得共用 Collection 中的文件。 */
-export async function getSharedDocuments<T>(
-  collectionName: SharedCollectionName,
-  ...constraints: QueryConstraint[]
-): Promise<T[]> {
-  const colRef = getSharedCollection(collectionName);
-  const q = constraints.length > 0 ? query(colRef, ...constraints) : colRef;
-  const querySnapshot = await getDocs(q);
-
-  return querySnapshot.docs.map((documentSnapshot) => ({
-    ...documentSnapshot.data(),
-    // 文件路徑才是唯一識別值，不能讓舊資料欄位覆蓋它。
-    id: documentSnapshot.id,
-  })) as T[];
+  return subscribeToPath(sharedCollectionPath(collectionName), callback, onError, rules);
 }
 
 /** 新增共用文件，並維持與個人資料一致的時間欄位。 */
@@ -148,7 +192,8 @@ export async function addSharedDocument(
   data: DocumentData
 ): Promise<string> {
   const timestamp = new Date().toISOString();
-  const colRef = getSharedCollection(collectionName);
+  const { doc, setDoc } = await loadFirebase();
+  const colRef = await getSharedCollection(collectionName);
   const docRef = doc(colRef);
   await trackDataOperation('save', docRef.path, () => setDoc(
     docRef,
@@ -163,7 +208,8 @@ export async function updateSharedDocument(
   docId: string,
   data: Partial<DocumentData>
 ): Promise<void> {
-  const docRef = doc(getSharedCollection(collectionName), docId);
+  const { doc, updateDoc } = await loadFirebase();
+  const docRef = doc(await getSharedCollection(collectionName), docId);
   await trackDataOperation('save', docRef.path, () => updateDoc(
     docRef,
     cleanUndefined({ ...data, updatedAt: new Date().toISOString() })
@@ -187,7 +233,8 @@ export async function writeSharedDocuments(
   collectionName: SharedCollectionName,
   writes: SharedBatchWrite[]
 ): Promise<void> {
-  const colRef = getSharedCollection(collectionName);
+  const { doc, writeBatch } = await loadFirebase();
+  const colRef = await getSharedCollection(collectionName);
   const timestamp = new Date().toISOString();
 
   for (let start = 0; start < writes.length; start += BATCH_LIMIT) {
@@ -205,7 +252,8 @@ export async function deleteSharedDocument(
   collectionName: SharedCollectionName,
   docId: string
 ): Promise<void> {
-  const docRef = doc(getSharedCollection(collectionName), docId);
+  const { deleteDoc, doc } = await loadFirebase();
+  const docRef = doc(await getSharedCollection(collectionName), docId);
   await trackDataOperation('save', docRef.path, () => deleteDoc(docRef));
 }
 
@@ -222,7 +270,8 @@ export async function addDocument(
   collectionName: PersonalCollectionName,
   data: DocumentData
 ): Promise<string> {
-  const colRef = getUserCollection(userId, collectionName);
+  const { doc, setDoc } = await loadFirebase();
+  const colRef = await getUserCollection(userId, collectionName);
   const cleanedData = cleanUndefined({
     ...data,
     createdAt: new Date().toISOString(),
@@ -250,10 +299,8 @@ export async function setDocument(
   docId: string,
   data: DocumentData
 ): Promise<void> {
-  if (!isFirebaseConfigured || !db) {
-    throw new Error('Firebase 未設定，請檢查環境變數');
-  }
-  const docRef = doc(getUserCollection(userId, collectionName), docId);
+  const { doc, setDoc } = await loadFirebase();
+  const docRef = doc(await getUserCollection(userId, collectionName), docId);
   const cleanedData = cleanUndefined({
     ...data,
     updatedAt: new Date().toISOString(),
@@ -275,10 +322,8 @@ export async function getDocument<T>(
   collectionName: PersonalCollectionName,
   docId: string
 ): Promise<T | null> {
-  if (!isFirebaseConfigured || !db) {
-    throw new Error('Firebase 未設定，請檢查環境變數');
-  }
-  const docRef = doc(getUserCollection(userId, collectionName), docId);
+  const { doc, getDoc } = await loadFirebase();
+  const docRef = doc(await getUserCollection(userId, collectionName), docId);
   const docSnap = await getDoc(docRef);
   
   if (docSnap.exists()) {
@@ -292,17 +337,17 @@ export async function getDocument<T>(
  * 
  * @param userId - 使用者 UID
  * @param collectionName - Collection 名稱
- * @param constraints - 可選的查詢條件（where, orderBy 等）
+ * @param rules - 可選的查詢條件（where, orderBy 等）
  * @returns 文件陣列
  */
 export async function getDocuments<T>(
   userId: string,
   collectionName: PersonalCollectionName,
-  ...constraints: QueryConstraint[]
+  ...rules: QueryRule[]
 ): Promise<T[]> {
-  const colRef = getUserCollection(userId, collectionName);
-  const q = constraints.length > 0 ? query(colRef, ...constraints) : colRef;
-  const querySnapshot = await getDocs(q);
+  const path = userCollectionPath(userId, collectionName);
+  const { getDocs } = await loadFirebase();
+  const querySnapshot = await getDocs(await buildQuery(path, rules));
   
   return querySnapshot.docs.map(doc => ({
     ...doc.data(),
@@ -326,10 +371,8 @@ export async function updateDocument(
   docId: string,
   data: Partial<DocumentData>
 ): Promise<void> {
-  if (!isFirebaseConfigured || !db) {
-    throw new Error('Firebase 未設定，請檢查環境變數');
-  }
-  const docRef = doc(getUserCollection(userId, collectionName), docId);
+  const { doc, updateDoc } = await loadFirebase();
+  const docRef = doc(await getUserCollection(userId, collectionName), docId);
   const cleanedData = cleanUndefined({
     ...data,
     updatedAt: new Date().toISOString(),
@@ -350,10 +393,8 @@ export async function deleteDocument(
   collectionName: PersonalCollectionName,
   docId: string
 ): Promise<void> {
-  if (!isFirebaseConfigured || !db) {
-    throw new Error('Firebase 未設定，請檢查環境變數');
-  }
-  const docRef = doc(getUserCollection(userId, collectionName), docId);
+  const { deleteDoc, doc } = await loadFirebase();
+  const docRef = doc(await getUserCollection(userId, collectionName), docId);
   await trackDataOperation('save', docRef.path, () => deleteDoc(docRef));
 }
 
@@ -362,81 +403,37 @@ export async function deleteRelatedDocuments(
   userId: string,
   documents: Array<{ collectionName: PersonalCollectionName; id: string }>
 ): Promise<void> {
-  if (!isFirebaseConfigured || !db) {
-    throw new Error('Firebase 未設定，請檢查環境變數');
-  }
   if (documents.length === 0) return;
+  const { db, doc, writeBatch } = await loadFirebase();
   const batch = writeBatch(db);
-  const refs = documents.map(({ collectionName, id }) => doc(getUserCollection(userId, collectionName), id));
+  const refs = await Promise.all(documents.map(async ({ collectionName, id }) => (
+    doc(await getUserCollection(userId, collectionName), id)
+  )));
   refs.forEach((ref) => batch.delete(ref));
   await trackDataOperation('save', refs.map((ref) => ref.path).join(','), () => batch.commit());
 }
 
 /**
  * 監聽 Collection 變更
- * 
- * 當資料有任何變更時，會自動觸發 callback 函數。
- * 這是實作即時同步的核心功能。
- * 
+ *
+ * 有本機快取時會先同步回呼一次（meta.confirmed 為 false），雲端回應後再回呼最新內容。
+ * 相同的集合與條件會共用連線，回呼收到的陣列也是共用的，要排序請先複製。
+ *
  * @param userId - 使用者 UID
  * @param collectionName - Collection 名稱
  * @param callback - 當資料變更時執行的函數
- * @param constraints - 可選的查詢條件
+ * @param onError - 讀取失敗時執行，讓畫面能結束等待
+ * @param rules - 可選的查詢條件
  * @returns 取消監聽的函數
- * 
- * @example
- * ```tsx
- * const unsubscribe = subscribeToCollection(
- *   userId,
- *   'courses',
- *   (courses) => setCourses(courses)
- * );
- * 
- * // 記得在元件卸載時取消監聽
- * return () => unsubscribe();
- * ```
  */
-export function subscribeToCollection<T>(
-  userId: string,
-  collectionName: PersonalCollectionName,
-  callback: (data: T[]) => void,
-  ...constraints: QueryConstraint[]
-): Unsubscribe {
-  return subscribeToCollectionWithError(userId, collectionName, callback, undefined, ...constraints);
-}
-
-/** 讓需要區分載入失敗的畫面結束等待，仍共用相同訂閱與狀態追蹤。 */
 export function subscribeToCollectionWithError<T>(
   userId: string,
   collectionName: PersonalCollectionName,
-  callback: (data: T[]) => void,
+  callback: SnapshotListener<T>,
   onError: ((error: Error) => void) | undefined,
-  ...constraints: QueryConstraint[]
+  ...rules: QueryRule[]
 ): Unsubscribe {
-  const colRef = getUserCollection(userId, collectionName);
-  const q = constraints.length > 0 ? query(colRef, ...constraints) : colRef;
-  
-  const read = registerDataRead();
-  const unsubscribe = onSnapshot(
-    q,
-    { includeMetadataChanges: true },
-    (querySnapshot) => {
-      read.update({ fromCache: querySnapshot.metadata.fromCache, pending: querySnapshot.metadata.hasPendingWrites, failed: false });
-      const data = querySnapshot.docs.map(doc => ({
-        ...doc.data(),
-        // 文件路徑才是唯一識別值，不能讓舊資料欄位覆蓋它。
-        id: doc.id,
-      })) as T[];
-      callback(data);
-    },
-    (error) => {
-      read.update({ fromCache: true, pending: false, failed: true });
-      // 即時監聽被 rules 拒絕時，不能默默維持空陣列，否則會誤判成沒有資料。
-      console.error(`[Firestore] 讀取 ${collectionName} 失敗:`, error);
-      onError?.(error);
-    }
-  );
-  return () => { unsubscribe(); read.remove(); };
+  return subscribeToPath(userCollectionPath(userId, collectionName), callback, onError, rules);
 }
 
 /**
@@ -474,8 +471,8 @@ export async function clearCollection(
   userId: string,
   collectionName: PersonalCollectionName
 ): Promise<void> {
-  const colRef = getUserCollection(userId, collectionName);
-  const querySnapshot = await getDocs(colRef);
+  const { deleteDoc, getDocs } = await loadFirebase();
+  const querySnapshot = await getDocs(await getUserCollection(userId, collectionName));
   
   const promises = querySnapshot.docs.map(document =>
     trackDataOperation('save', document.ref.path, () => deleteDoc(document.ref))
