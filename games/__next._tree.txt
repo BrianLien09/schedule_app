@@ -5,4 +5,4 @@
 :HL["/schedule_app/_next/static/chunks/f0a6ce67db63c8e8.css","style"]
 :HL["/schedule_app/_next/static/chunks/4c63c38576b4797f.css","style"]
 :HL["/schedule_app/_next/static/chunks/7d101f80792a9423.css","style"]
-0:{"buildId":"i1jIETYPOdNJDHBrROF8X","tree":{"name":"","paramType":null,"paramKey":"","hasRuntimePrefetch":false,"slots":{"children":{"name":"games","paramType":null,"paramKey":"games","hasRuntimePrefetch":false,"slots":{"children":{"name":"__PAGE__","paramType":null,"paramKey":"__PAGE__","hasRuntimePrefetch":false,"slots":null,"isRootLayout":false}},"isRootLayout":false}},"isRootLayout":true},"staleTime":300}
+0:{"buildId":"YN02fYVmAMx4eQNxMjM_C","tree":{"name":"","paramType":null,"paramKey":"","hasRuntimePrefetch":false,"slots":{"children":{"name":"games","paramType":null,"paramKey":"games","hasRuntimePrefetch":false,"slots":{"children":{"name":"__PAGE__","paramType":null,"paramKey":"__PAGE__","hasRuntimePrefetch":false,"slots":null,"isRootLayout":false}},"isRootLayout":false}},"isRootLayout":true},"staleTime":300}
